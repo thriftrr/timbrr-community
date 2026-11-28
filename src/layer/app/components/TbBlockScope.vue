@@ -27,6 +27,7 @@
  // design's own text at full strength under a tint and a dashed outline, and
  // a pill, "From the Program page design · Edit design", on its first block.
  import { blockData, componentName } from '#timbrr/manifest';
+ import { showLabel, showState } from '../../schema/show.js';
  import TbOwnBlock from './TbOwnBlock.vue';
 
  const props = defineProps({
@@ -78,6 +79,23 @@
  const tabbed = computed(() => !props.block.lock || props.block.lock.index === 0);
  // A reviewer's canvas: the block differs from the live copy (canvas.changed).
  const changed = computed(() => Boolean(canvas?.changed?.value && Object.hasOwn(canvas.changed.value, placement.value)) && tabbed.value);
+
+ // A show window (schema/show.js): in the canvas a chip on the block's top
+ // edge says when it shows, and while visitors don't see it the block gets a
+ // quiet hatch and a "Hidden now" label, its text at full strength, read
+ // by its UTC instants against now, checked again each minute. The chip says
+ // the window in the viewer's own time zone (the browser's: the studio's
+ // docs/times.md), so only once mounted, never on a server.
+ const mounted = ref(false);
+ const showChip = computed(() => (mounted.value && canvas && props.block.show && tabbed.value ? showLabel(props.block.show) : ''));
+ const minute = ref(Date.now());
+ let ticking = null;
+ onMounted(() => {
+  mounted.value = true;
+  if (canvas && props.block.show) ticking = setInterval(() => (minute.value = Date.now()), 60_000);
+ });
+ onBeforeUnmount(() => clearInterval(ticking));
+ const outside = computed(() => Boolean(canvas && props.block.show) && showState(props.block.show, minute.value) !== 'on');
 
  // The pointer is over any block of a locked piece: its tab shows, however
  // far down the piece that is.
@@ -150,6 +168,7 @@
    'is-first': block.lock?.index === 0,
    'is-last': block.lock && block.lock.index === block.lock.count - 1,
    'is-changed': changed,
+   'is-outside': outside,
   }"
   :data-block-id="block.id"
   :data-block-type="block.type"
@@ -162,6 +181,14 @@
   <div v-else-if="block.type.startsWith('own_')" class="tb-frame__missing">This block isn't published yet, or was deleted. Publish it in the Library to show it here.</div>
   <div v-else class="tb-frame__missing">This site can't show “{{ block.type }}” blocks. Its code doesn't have them.</div>
   <span v-if="changed" class="tb-frame__changed">Changed</span>
+  <span v-if="showChip" class="tb-frame__show" :title="outside ? 'Visitors don\'t see it now' : 'Visitors see it now'">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+   {{ showChip }}
+  </span>
+  <span v-if="showChip && outside" class="tb-frame__hidden-now">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20" /></svg>
+   Hidden now
+  </span>
   <span
    v-if="tabbed"
    class="tb-frame__tab"

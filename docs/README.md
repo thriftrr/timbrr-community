@@ -459,6 +459,33 @@ to some paid plans. What the layer does:
   live; `?as=visitor|member|<plan id>` on the page's address is passed to the
   draft read, which is the studio's Preview as.
 
+## Show windows
+
+A block can carry `show: { from?, until? }`: UTC instants, ISO strings to the
+minute (`'2026-12-20T06:00:00.000Z'`), `until` the first minute it no longer
+shows. No time zone is involved: the layer compares the instants with now, and
+`site.details.timezone` plays no part. Anything else, the old wall-clock form
+`'YYYY-MM-DDTHH:mm'` included, is no window (nothing used it in production). It's the
+studio's "Show from" and "Show until" (its docs/scheduling.md): holiday hours,
+a sale banner. `schema/show.js` reads them and is the same file, byte for
+byte, as the studio's `shared/utils/block-show.js`.
+
+- **Decided at each request.** `/__timbrr/page` sends a block on only while
+  it's inside its window, read now, so the minute-long edge copy of the
+  studio's answer never holds the decision. `TbBlocks` checks again as it
+  draws, so a preview or a page drawn some other way agrees.
+- **About a minute.** The studio leaves out a block whose window ended or
+  opens more than ten minutes ahead, so a copy kept from before that lacks
+  it until the copy is fetched again, and the browser keeps
+  `/__timbrr/page` for a minute. A window can open or close up to about a
+  minute late.
+- **The canvas** draws every block, with a chip on its top edge, "Shows Dec 20
+  – Dec 26". Outside its window (`.tb-frame.is-outside`) a block is hidden, not
+  faded: its text stays at full strength under a quiet hatch, with a "Hidden
+  now" label, so the owner can still read and edit it. The chip is in the
+  viewer's own time zone, the browser's, set once mounted (the studio's
+  docs/times.md: store UTC, format in the viewer's zone on the client).
+
 ## Closed days, special hours and not-found reports
 
 Both come from the studio's Business details and the Worker's own 404s.

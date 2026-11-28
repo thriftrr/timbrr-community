@@ -821,6 +821,59 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
  opacity: 0.45;
 }
 
+/* Outside its show window (schema/show.js): hidden, not faded. The block's
+   own text stays at full strength under a quiet hatch, so the owner can still
+   read and edit it, with a "Hidden now" label; its chip, on the block's top
+   edge, says when it shows (in the viewer's own time zone). */
+.tb-frame.is-outside::after {
+ content: '';
+ position: absolute;
+ inset: 0;
+ z-index: 3;
+ background: repeating-linear-gradient(135deg, rgb(37 72 50 / 0.07) 0 calc(6px * var(--tb-ui, 1)), transparent calc(6px * var(--tb-ui, 1)) calc(14px * var(--tb-ui, 1)));
+ box-shadow: inset 0 0 0 calc(1.5px * var(--tb-ui, 1)) rgb(37 72 50 / 0.35);
+ pointer-events: none;
+}
+
+.tb-frame__show,
+.tb-frame__hidden-now {
+ position: absolute;
+ z-index: 5;
+ display: inline-flex;
+ align-items: center;
+ gap: calc(6px * var(--tb-ui, 1));
+ height: calc(24px * var(--tb-ui, 1));
+ border: calc(1px * var(--tb-ui, 1)) solid #868e84;
+ border-radius: 999px;
+ padding: 0 calc(8px * var(--tb-ui, 1));
+ background: #ffffff;
+ font: 600 calc(12px * var(--tb-ui, 1)) / 1 'Public Sans', system-ui, sans-serif;
+ font-variant-numeric: tabular-nums;
+ color: #254832;
+ white-space: nowrap;
+ pointer-events: none;
+}
+
+/* The window chip sits on the top edge, at the right. */
+.tb-frame__show {
+ top: calc(-12px * var(--tb-ui, 1));
+ right: calc(12px * var(--tb-ui, 1));
+}
+
+.tb-frame__show svg,
+.tb-frame__hidden-now svg {
+ flex: none;
+ width: calc(13px * var(--tb-ui, 1));
+ height: calc(13px * var(--tb-ui, 1));
+}
+
+/* "Hidden now", inside the block at its right, over the hatch. */
+.tb-frame__hidden-now {
+ top: 50%;
+ right: calc(24px * var(--tb-ui, 1));
+ transform: translateY(-50%);
+}
+
 .tb-frame.is-dragging {
  opacity: 0.5;
 }
