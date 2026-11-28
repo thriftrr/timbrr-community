@@ -478,8 +478,10 @@ byte, as the studio's `shared/utils/block-show.js`.
   it until the copy is fetched again, and the browser keeps
   `/__timbrr/page` for a minute. A window can open or close up to about a
   minute late.
-- **The canvas** draws every block, with a chip, "Shows Dec 20 – Dec 26", and
-  dims one outside its window (`.tb-frame.is-outside`). The chip is in the
+- **The canvas** draws every block, with a chip on its top edge, "Shows Dec 20
+  – Dec 26". Outside its window (`.tb-frame.is-outside`) a block is hidden, not
+  faded: its text stays at full strength under a quiet hatch, with a "Hidden
+  now" label, so the owner can still read and edit it. The chip is in the
   viewer's own time zone, the browser's, set once mounted (the studio's
   docs/times.md: store UTC, format in the viewer's zone on the client).
 
