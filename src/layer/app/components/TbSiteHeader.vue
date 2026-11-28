@@ -81,7 +81,7 @@
   const notice = header.value?.announce;
   if (notice?.on && notice.text.trim()) return linked(notice);
   const details = props.site.details;
-  const text = header.value && details?.notice === true ? closureNotice(details.closedDays, details.timezone, new Date()) : '';
+  const text = header.value && details?.notice === true ? closureNotice(details.closedDays, details.timezone, new Date(), 7, details.hours) : '';
   return text ? { text, link: { is: 'span' } } : null;
  });
  const utility = computed(() => (header.value?.utility.on ? named(header.value.utility.links).map(linked) : []));

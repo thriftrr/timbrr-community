@@ -171,6 +171,17 @@ const cases = {
   assert.equal(closureNotice(days, ZONE, new Date('2026-12-26T16:00:00Z')), '');
   assert.equal(closureNotice([days[0]], ZONE, new Date('2026-12-23T16:00:00Z')), '', 'special hours are no closure');
  },
+ 'the header on a closure day says when it opens again (Jon, 2026-11-28)': () => {
+  // Harbour Bakery: Mon–Fri 6:30 am – 5:00 pm, Sat 7:00 am – 5:00 pm, Sun 7:00 am – 4:00 pm.
+  const bakery = [...Array(5).fill({ closed: false, open: '06:30', close: '17:00' }), { closed: false, open: '07:00', close: '17:00' }, { closed: false, open: '07:00', close: '16:00' }];
+  const days = [{ from: '2026-12-25', to: '2026-12-26', note: 'Christmas' }];
+  const christmas = new Date('2026-12-25T16:00:00Z');
+  assert.equal(closureNotice(days, ZONE, christmas, 7, bakery), 'Closed today · Open again Sun Dec 27 at 7 am');
+  assert.equal(closureNotice(days, ZONE, new Date('2026-12-26T16:00:00Z'), 7, bakery), 'Closed today · Open again Sun Dec 27 at 7 am', 'the second day too');
+  assert.equal(closureNotice([{ from: '2026-12-31', to: '2026-12-31', note: '' }], ZONE, new Date('2026-12-31T16:00:00Z'), 7, bakery), 'Closed today · Open again Fri Jan 1 at 6:30 am');
+  assert.equal(closureNotice(days, ZONE, new Date('2026-12-19T16:00:00Z'), 7, bakery), 'Closed Fri Dec 25 – Sat Dec 26 (Christmas)', 'before it, the closure itself');
+  assert.equal(closureNotice(days, ZONE, christmas), 'Closed through Sat Dec 26 (Christmas)', 'without the week, the closure line');
+ },
  'no hours, no lines': () => {
   assert.deepEqual(groupHours([]), []);
  },

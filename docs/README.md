@@ -481,8 +481,10 @@ the weekly hours. In `app/utils/hours.js`:
   2:00 pm (Christmas Eve)", "Closed today", "Closed through Sat Dec 26",
   "Today: 9:00 am – 2:00 pm". `upcomingClosures` (closed spans only) stays
   for older callers.
-- `closureNotice(closedDays, timezone, now, within = 7)`: the soonest
-  closure's line, or `''`.
+- `closureNotice(closedDays, timezone, now, within = 7, hours)`: the soonest
+  closure's line, or `''`. On the closure itself, given the week's `hours`,
+  it says when the doors open again, skipping closed days: "Closed today ·
+  Open again Sun Dec 27 at 7 am". The header passes `details.hours`.
 
 Where they show:
 
