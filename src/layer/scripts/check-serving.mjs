@@ -10,7 +10,7 @@ import { equal, ok } from 'node:assert/strict';
 // '#imports' is Nuxt's; here it's just the runtime config on the event.
 registerHooks({ resolve: (name, context, next) => (name === '#imports' ? { url: 'data:text/javascript,export const useRuntimeConfig = (e) => e.config;', shortCircuit: true } : next(name, context)) });
 
-const { HOSTED_HOST_HEADER, hostAnswer, hostedHost, siteForHost } = await import('../server/utils/hosted.js');
+const { HOSTED_HOST_HEADER, forwardLocation, hostAnswer, hostedHost, siteForHost } = await import('../server/utils/hosted.js');
 const { breakPageHtml } = await import('../server/utils/break-page.js');
 const { passHost } = await import('../server/utils/preview.js');
 const { fetchPublished } = await import('../server/utils/studio.js');
@@ -44,6 +44,8 @@ globalThis.fetch = async (url, init = {}) => {
  if (pathname.startsWith('/api/public/hosts/')) {
   const host = decodeURIComponent(pathname.slice(18));
   if (host === 'gym.example.com') return Response.json({ slug: 'north' });
+  if (host === 'old-gym.example.com') return Response.json({ slug: null, forward: 'gym.example.com' });
+  if (host === 'odd-forward.example.com') return Response.json({ slug: null, forward: 'javascript:alert(1)' });
   if (host === 'paused.example.com') return Response.json({ slug: null, paused: { name: 'Bakery <b>', phone: '(503) 555-0142', email: '', address: '14 Front St', hours: [{ day: 'Monday', text: 'Closed' }] } });
   return new Response('', { status: 404 });
  }
@@ -102,6 +104,16 @@ ok(html.includes('Bakery &lt;b&gt; is taking a short break online'));
 ok(html.includes('tel:5035550142') && html.includes('Mon Closed') && html.includes('14 Front St'));
 ok(!html.includes('<script'));
 ok(breakPageHtml({ name: 'X', hours: [] }).includes('Please check back soon.'));
+
+// A site's old address after it moved: no slug, a forward to its address
+// now, and the visitor lands on the same path and query there. A forward
+// that isn't a domain is dropped.
+const moved = await hostAnswer(event('x'), 'old-gym.example.com');
+equal(moved.slug, null);
+equal(moved.forward, 'gym.example.com');
+equal(forwardLocation(moved.forward, 'https://old-gym.example.com/menu/today?ref=card#top'), 'https://gym.example.com/menu/today?ref=card');
+equal(forwardLocation(moved.forward, 'https://old-gym.example.com/'), 'https://gym.example.com/');
+equal((await hostAnswer(event('x'), 'odd-forward.example.com')).forward, undefined);
 
 // A burst on a cold page: one epoch call and one page call.
 calls.length = 0;
