@@ -163,10 +163,29 @@ export function upcomingSpecialDays(closedDays, timezone, now = new Date(), with
   });
 }
 
+// '07:00' → '7 am', '06:30' → '6:30 am': the header line's short clock.
+function shortTime(time) {
+ return formatTime(time).replace(':00 ', ' ');
+}
+
 // The header's automatic notice (Site details' `notice`): the soonest
 // closure covering today or starting within `within` days, as one line, or ''.
-export function closureNotice(closedDays, timezone, now = new Date(), within = 7) {
- return upcomingSpecialDays(closedDays, timezone, now, within).find((day) => day.closed)?.line ?? '';
+// On the closure itself, with the week's `hours` known, it says when the
+// doors open again (Jon, 2026-11-28): 'Closed today · Open again Sun Dec 27
+// at 7 am', skipping any closed days in between. Before it, the closure's
+// own line: 'Closed Fri Dec 25 – Sat Dec 26 (Christmas)'.
+export function closureNotice(closedDays, timezone, now = new Date(), within = 7, hours = null) {
+ const closure = upcomingSpecialDays(closedDays, timezone, now, within).find((day) => day.closed);
+ if (!closure) return '';
+ const rows = closure.today ? readRows(hours) : null;
+ const local = rows ? localTime(timezone, now) : null;
+ if (!local) return closure.line;
+ for (let ahead = 1; ahead <= 45; ahead += 1) {
+  const date = addDays(local.date, ahead);
+  const row = rowOn(rows, closedDays, date, (local.day + ahead) % 7);
+  if (!row.closed) return `Closed today · Open again ${dayWords(date)} at ${shortTime(row.openAt)}`;
+ }
+ return 'Closed today';
 }
 
 // A close at or before the open runs past midnight. Open and close at the
