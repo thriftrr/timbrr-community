@@ -93,8 +93,8 @@ for (const id of SITE_LOADS) ok(ids.has(id), `SITE_LOADS names ${id}, which isn'
 
 // Where an address may appear without being a third party: our own, the
 // standards' namespaces, and links a visitor clicks to a profile (nothing is
-// loaded from them).
-const IGNORED_HOSTS = ['localhost', '127.0.0.1', 'timbrr.app', 'www.w3.org', 'www.sitemaps.org', 'schema.org', 'analytics.invalid'];
+// loaded from them). Names under .invalid never resolve: a URL's parsing base.
+const IGNORED_HOSTS = ['localhost', '127.0.0.1', 'timbrr.app', 'www.w3.org', 'www.sitemaps.org', 'schema.org', 'analytics.invalid', 'invalid'];
 const LINK_OUT = ['www.instagram.com', 'www.facebook.com', 'www.tiktok.com', 'x.com', 'www.youtube.com'];
 const HOST = /https?:\/\/([a-z0-9][a-z0-9.-]*)/gi;
 const hostsIn = (text) => [...text.matchAll(HOST)].map((match) => match[1].toLowerCase());
