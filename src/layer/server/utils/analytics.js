@@ -9,11 +9,15 @@
 // data point per event, in the layout below (the studio's nightly task reads
 // it by these positions, so changing one is a migration).
 
+import { testBlobs, testVisitor } from './tests.js';
+
 // The data point: index1 is the site's id (the studio sends it with what the
 // owner picked, so a purged slug that a new site reuses never reads the old
 // site's events). blob1 is always the event, so a query starts with
 // WHERE blob1 = 'view'. A field an event doesn't have is '' (or 0).
-export const BLOBS = ['event', 'visitor', 'path', 'page', 'block', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'country', 'device', 'browser', 'os', 'width', 'kind', 'dest', 'name'];
+// exp1..exp3 (blobs 18 to 20) are the site's running A/B tests, each
+// '<test id>=<arm>' in id order, '' when fewer run (server/utils/tests.js).
+export const BLOBS = ['event', 'visitor', 'path', 'page', 'block', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'country', 'device', 'browser', 'os', 'width', 'kind', 'dest', 'name', 'exp1', 'exp2', 'exp3'];
 export const DOUBLES = ['seconds', 'depth', 'x', 'y', 'button'];
 
 export const EVENT_NAMES = ['form_sent', 'shop_handoff', 'video_play', 'booking_open', 'outbound', 'file_download', 'phone_tap', 'email_tap'];
@@ -167,9 +171,10 @@ export const FIELDS = ['referrer', 'utm', 'country', 'device', 'agent'];
 
 // One event as an Analytics Engine data point. `fields` says which optional
 // details are kept; the rest are written empty, whatever the script sent.
-export function dataPoint(site, e, { visitor, country, browser, os }, fields = FIELDS) {
+// `tests` is the visitor's test blobs (testBlobs), if any run.
+export function dataPoint(site, e, { visitor, country, browser, os, tests = [] }, fields = FIELDS) {
  const has = (name) => fields.includes(name);
- const blobs = { event: e.e, visitor, path: e.p.length > 1 && e.p.endsWith('/') ? e.p.slice(0, -1).toLowerCase() : e.p.toLowerCase(), page: e.g ?? '', block: e.b ?? '', referrer: has('referrer') ? (e.r ?? '') : '', utm_source: has('utm') ? (e.us ?? '') : '', utm_medium: has('utm') ? (e.um ?? '') : '', utm_campaign: has('utm') ? (e.uc ?? '') : '', country: has('country') ? country : '', kind: e.k ?? '', dest: e.h ?? '', name: e.n ?? '' };
+ const blobs = { event: e.e, visitor, exp1: tests[0] ?? '', exp2: tests[1] ?? '', exp3: tests[2] ?? '', path: e.p.length > 1 && e.p.endsWith('/') ? e.p.slice(0, -1).toLowerCase() : e.p.toLowerCase(), page: e.g ?? '', block: e.b ?? '', referrer: has('referrer') ? (e.r ?? '') : '', utm_source: has('utm') ? (e.us ?? '') : '', utm_medium: has('utm') ? (e.um ?? '') : '', utm_campaign: has('utm') ? (e.uc ?? '') : '', country: has('country') ? country : '', kind: e.k ?? '', dest: e.h ?? '', name: e.n ?? '' };
  if (e.e === 'view' || e.e === 'heat' || e.e === 'click') Object.assign(blobs, { device: has('device') ? deviceOf(e.w) : '', width: has('agent') ? widthBand(e.w) : '' });
  if (e.e === 'view' && has('agent')) Object.assign(blobs, { browser, os });
  const doubles = { seconds: e.s ?? 0, depth: e.d ?? 0, x: e.x ?? 0, y: e.y ?? 0, button: e.i ?? 0 };
@@ -213,10 +218,14 @@ export function hitInput({ headers = {}, context = {}, previewCookie, fallbackIp
 //              (or when there is no getConfig, or the studio is too old to say,
 //              or sends no `fields`, which means none of the optional details,
 //              or sends no id: the id is index1 and part of the visitor hash)
+//   getTests   () => the site's running A/B tests, [{ id, key, split }] (siteTests): each
+//              counted data point carries this visitor's version of each, from the
+//              same address and user agent the page route used (exp1..exp3). None,
+//              or no getTests, writes them empty.
 //   tally      write one skippedPoint for a well-formed hit dropped as the team, a
 //              preview or a bot, on a site that is on (`written` stays 0; `skipped`
 //              names the reason). Off by default; the route turns it on.
-export async function handleHit({ binding, site, preview = false, draft = false, headers = {}, cf, ip, body, getSalt, getConfig, tally = false }) {
+export async function handleHit({ binding, site, preview = false, draft = false, headers = {}, cf, ip, body, getSalt, getConfig, getTests, tally = false }) {
  if (typeof binding?.writeDataPoint !== 'function') return { status: 204, written: 0 };
  const why = notCounted({ preview, site, headers, draft, cf });
  if (why) {
@@ -238,6 +247,8 @@ export async function handleHit({ binding, site, preview = false, draft = false,
  if (!salt) return { status: 204, written: 0 };
  const who = { visitor: await visitorHash(salt, config.id, ip, headers['user-agent']), country: String(cf?.country ?? headers['cf-ipcountry'] ?? '').slice(0, 2), ...describeAgent(headers['user-agent']) };
  const fields = Array.isArray(config.fields) ? config.fields.filter((name) => FIELDS.includes(name)) : [];
+ const running = (await getTests?.()) ?? [];
+ if (running.length) who.tests = await testBlobs(running, testVisitor({ headers, ip, cf }));
  for (const e of picked) binding.writeDataPoint(dataPoint(config.id, e, who, fields));
  return { status: 204, written: picked.length };
 }

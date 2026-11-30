@@ -95,7 +95,8 @@ category), `Sec-GPC: 1`, `DNT: 1`, a request whose `Origin` isn't the site's own
 
 `index1` is the site's id (the studio sends it in the `analytics` answer, `{ on, events, fields, id }`). Blobs, in order: `event`, `visitor`, `path`, `page`,
 `block`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `country`,
-`device`, `browser`, `os`, `width`, `kind`, `dest`, `name`. Doubles: `seconds`,
+`device`, `browser`, `os`, `width`, `kind`, `dest`, `name`, `exp1`, `exp2`,
+`exp3` (A/B tests, below). Doubles: `seconds`,
 `depth`, `x`, `y`, `button`. The names are `BLOBS` and `DOUBLES` in
 `server/utils/analytics.js`; the studio's nightly task reads by these positions.
 
@@ -148,6 +149,45 @@ Not tallied: Do Not Track and Global Privacy Control (the script sends
 nothing, so there is nothing to count; the route's `DNT`/`Sec-GPC` check stays
 as a second line and writes nothing), another site posting here, the canvas,
 and a body the script never sends.
+
+## A/B tests
+
+Two versions of one block, A (now) and B (new), shown to visitors on the live
+page (the studio's `docs/ab-tests.md` is the contract, its
+`docs/adr/0025-ab-testing.md` the decisions). Only a Worker that counts (the
+`TIMBRR_HITS` binding and the relay secret) takes part; any other serves A, as
+before. The code is `server/utils/tests.js`.
+
+- **Which version.** The epoch read, sent with the relay secret, names the
+  running tests, `[{ id, key, split }]` (`siteTests`). A visitor's version of
+  a test is `SHA-256(key + "\0" + IP + "\0" + user agent)`, its first 32 bits
+  `mod 100 < split` → B (`testArm`). The same device and network keep the same
+  version for the whole test, on any day. Bots, `Sec-GPC: 1`, `DNT: 1` and a
+  request with no address always get A.
+- **The page route** (`/__timbrr/page`) reads the published page with
+  `&tests=1`, so the studio sends both versions of each running test's block,
+  each marked `test: { id, arm }`; the flag is part of the address, so the
+  edge keeps that copy apart. After the members and show-window steps it keeps
+  the visitor's version of each, keeps A of a test that isn't running, and
+  removes the marks (`applyTests`). A page that had a test block answers
+  `Cache-Control: private, max-age=60`, never `public`. The first load gets
+  the same version: the page's server render asks this route through Nitro's
+  `event.$fetch`, which passes the visitor's `cf-connecting-ip` and
+  `user-agent` along (`make check` runs `check-tests.mjs`, which checks it). A
+  dev or staging address reads the draft, where B stays hidden, and is left
+  alone.
+- **The hit route** works the versions out again from the same request and
+  writes them on every counted data point: blobs 18 to 20, `exp1..exp3`, each
+  `<test id>=<arm>` for the running tests in id order, `''` when fewer run.
+  The script sends nothing about tests, and a skipped point carries none.
+
+**Privacy.** Each test has its own random key, which the studio deletes when
+the test ends; after that nobody, us included, can work out who saw which
+version. The key reaches only this Worker, on the epoch read made with the
+relay secret, and is kept in its memory and in a five-second edge copy under a
+made-up address, never the studio's. Nothing is stored on the device: no
+cookie, no storage, no mark in the page. The IP and user agent are only read,
+as for counting, and never written.
 
 ## Deploy order
 
