@@ -1,6 +1,7 @@
 import { getRequestURL } from 'h3';
 import { useRuntimeConfig } from '#imports';
 import { previewToken, studioApi } from './preview.js';
+import { runningTests } from './tests.js';
 
 // This site's published pages, from the studio's public read API
 // (docs/manifest.md § 6). Only the site's own server asks (/__timbrr/page,
@@ -43,22 +44,31 @@ function once(key, work) {
 // `relay` is the relay secret, sent only by a Worker that can count (it has
 // the TIMBRR_HITS binding and the secret): it is how the studio learns this
 // site doesn't need an update before analytics can be turned on.
-const epochs = new Map(); // site → { epoch, headers, analytics, at }
+// While tests run, the answer also names them, `tests: [{ id, key, split }]`
+// (the studio's docs/ab-tests.md), and only to a read that sent the relay
+// secret: each key stays in this isolate's memory and the five-second edge
+// copy of that read, and is never sent on anywhere.
+const epochs = new Map(); // site → { epoch, headers, analytics, tests, at }
 async function siteState(api, site, relay = '', cache) {
  const known = epochs.get(site);
  if (known && Date.now() - known.at < EPOCH_FOR) return known;
  return once(`epoch:${api}:${site}`, async () => {
   const url = `${api}/api/public/sites/${encodeURIComponent(site)}/epoch`;
-  let state = { epoch: known?.epoch ?? 0, headers: known?.headers ?? {}, analytics: known?.analytics ?? null };
+  // The edge copy of a read that sent the relay secret holds test keys, so
+  // it's kept under a made-up address, never the studio's: the edge can
+  // answer a plain request for an address it holds (as fetchSalt's copy).
+  const copy = relay ? url.replace(/^https?:\/\//, 'https://epoch.invalid/') : url;
+  let state = { epoch: known?.epoch ?? 0, headers: known?.headers ?? {}, analytics: known?.analytics ?? null, tests: known?.tests ?? [] };
   try {
-   const kept = cache ? await cache.match(url).catch(() => undefined) : undefined;
+   const kept = cache ? await cache.match(copy).catch(() => undefined) : undefined;
    const res = kept ?? (await fetch(url, { headers: { accept: 'application/json', ...(relay ? { 'x-timbrr-relay': relay } : {}) }, signal: AbortSignal.timeout(EPOCH_WAIT) }));
    if (res.ok) {
     const text = await res.text();
     const body = JSON.parse(text);
     // analytics: what the owner picked ({ on, events, fields, id }); an older studio sends none, which counts nothing.
-    state = { epoch: Number(body?.epoch) || 0, headers: bookmarkHeaders(body?.bookmarks), analytics: body?.analytics ?? null };
-    if (cache && !kept) await cache.put(url, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${EPOCH_FOR / 1000}` } })).catch(() => {});
+    // tests: the running tests, kept only from a read that sent the relay secret; an older studio sends none.
+    state = { epoch: Number(body?.epoch) || 0, headers: bookmarkHeaders(body?.bookmarks), analytics: body?.analytics ?? null, tests: relay ? runningTests(body?.tests) : [] };
+    if (cache && !kept) await cache.put(copy, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${EPOCH_FOR / 1000}` } })).catch(() => {});
    }
   } catch {
    // keep what we had
@@ -76,6 +86,13 @@ const siteEpoch = async (api, site, relay, cache) => (await siteState(api, site,
 // turning analytics off (or off studio-wide) stops counting within seconds,
 // whatever a visitor's open page still says.
 export const siteAnalytics = async (api, site, relay) => (await siteState(api, site, relay)).analytics;
+
+// The site's running tests, [{ id, key, split }] sorted by id, from the same
+// five-second read: [] when none run, the studio is too old to say, or the
+// relay secret wasn't sent. The page route shows each visitor their version
+// from these and the hit route tags each data point with them, so a test that
+// stops is gone from both within seconds.
+export const siteTests = async (api, site, relay) => (await siteState(api, site, relay)).tests;
 
 // The studio's bookmarks as request headers, only well-formed ones.
 export function bookmarkHeaders(bookmarks) {
@@ -154,7 +171,14 @@ async function fetchDraft(event, slug, route) {
 // page to show; { status: 502 } when the studio fails, takes longer than
 // WAIT, or NUXT_TIMBRR_API isn't an address. Failures are logged; 404s
 // aren't, they're ordinary.
-export async function fetchPublished(event, route) {
+// `tests` (the page route's, for 'page?path=…'): ask with &tests=1, so the
+// answer carries both versions of each running test's block (the studio's
+// docs/ab-tests.md). Only from a Worker that can count (the TIMBRR_HITS
+// binding and the relay secret), the only one that learns which tests run
+// and can tag its hits; never for a dev or staging address, whose draft keeps
+// B hidden. The flag is in the address, so every copy kept here is apart
+// from one without it.
+export async function fetchPublished(event, route, { tests = false } = {}) {
  const preview = event.context.timbrrPreview;
  if (preview) return fetchDraft(event, preview.slug, route);
  const config = useRuntimeConfig(event);
@@ -163,15 +187,15 @@ export async function fetchPublished(event, route) {
  const api = String(config.timbrr?.api ?? '')
   .trim()
   .replace(/\/+$/, '');
- const url = `${api}/api/public/sites/${encodeURIComponent(site)}/${route}`;
+ const relay = countingRelay(event, config);
+ const url = `${api}/api/public/sites/${encodeURIComponent(site)}/${route}${tests && relay ? `${route.includes('?') ? '&' : '?'}tests=1` : ''}`;
  const cache = globalThis.caches?.default;
  try {
   if (!/^https?:\/\/[^/]/.test(api)) throw new Error('NUXT_TIMBRR_API is not an http(s) address');
   if (!cache) return read(await ask(url));
   // The copy's key carries the epoch; the studio is asked for the plain
   // address, and that plain address also keeps a day-long copy.
-  const counts = typeof event.context.cloudflare?.env?.TIMBRR_HITS?.writeDataPoint === 'function';
-  const epoch = await siteEpoch(api, site, counts ? String(config.timbrr?.relaySecret ?? '') : '', cache);
+  const epoch = await siteEpoch(api, site, relay, cache);
   const key = `${url}${url.includes('?') ? '&' : '?'}epoch=${epoch}`;
   const headers = epochs.get(site)?.headers;
   const kept = await cache.match(key).catch(() => undefined);
@@ -190,6 +214,13 @@ export async function fetchPublished(event, route) {
   console.error(`[timbrr] Couldn't read ${route} for ${site} from the studio at ${api || '(none)'}: ${error.message}`);
   return { status: 502 };
  }
+}
+
+// Whether this Worker counts: it has the TIMBRR_HITS binding and the relay
+// secret, the relay secret to send on its epoch read then, or ''.
+export function countingRelay(event, config = useRuntimeConfig(event)) {
+ const secret = String(config.timbrr?.relaySecret ?? '');
+ return typeof event.context.cloudflare?.env?.TIMBRR_HITS?.writeDataPoint === 'function' && secret ? secret : '';
 }
 
 // The studio's answer for `url`, as { status, text }, one call at a time.

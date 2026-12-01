@@ -900,6 +900,17 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
  zoom: var(--tb-ui, 1);
 }
 
+/* An A/B test's version on its tab (the studio's docs/ab-tests.md), in the
+   studio's test purple so a tested block can't be taken for a selected one. */
+.tb-frame__test {
+ margin-left: 6px;
+ padding: 1px 7px;
+ border-radius: 5px;
+ background: #6a4fa0;
+ color: #fff;
+ font-weight: 600;
+ white-space: nowrap;
+}
 .tb-frame__tab[draggable='false'] {
  cursor: default;
 }

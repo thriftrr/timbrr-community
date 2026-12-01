@@ -265,7 +265,9 @@ site's own Worker, so publishing is live within a minute with no rebuild:
 - `GET /__timbrr/page?path=…`: the site's server asking the studio's
   public API (`GET /api/public/sites/:slug/page`, published pages of
   approved sites only) and keeping the answer in Cloudflare's edge cache
-  for a minute. The browser never talks to the studio.
+  for a minute. The browser never talks to the studio. While an A/B test
+  runs on the page, each visitor gets only their version of the tested
+  block, privately (docs/analytics.md, "A/B tests").
 - `/f/<slug>` and `GET /__timbrr/share?slug=…`: a form's share page (the
   studio's docs/forms.md, "Share link"). The page shows the site's logo or
   name, the live form (`TbForm`, so it sends, checks and thanks as the Form

@@ -211,6 +211,8 @@
    <span v-if="block.lock?.kind === 'design'">From the {{ block.lock.name }} design</span>
    <span v-else-if="block.lock">{{ block.lock.name }} · shared<template v-if="Number.isInteger(block.lock.pages)"> · on {{ block.lock.pages }} {{ block.lock.pages === 1 ? 'page' : 'pages' }}</template><template v-if="block.hidden"> · hidden</template></span>
    <span v-else>{{ def?.label ?? block.type }}<template v-if="inColumn"> · in a column</template><template v-for="part in summary" :key="part"> · {{ part }}</template><template v-if="block.hidden"> · hidden</template></span>
+   <!-- An A/B test's version (the studio's docs/ab-tests.md): only the builder sends testTag, so visitors never see it. -->
+   <span v-if="block.testTag" class="tb-frame__test">{{ block.testTag }}</span>
    <button v-if="block.lock && canvas.library.value" type="button" class="tb-frame__open" @click="open">{{ block.lock.kind === 'design' ? 'Edit design' : 'Edit in the Library' }}</button>
    <button v-if="canStyle" type="button" class="tb-frame__style" aria-haspopup="true" :aria-expanded="styling ? 'true' : 'false'" :aria-controls="styling ? menuId : undefined" @click.stop="styling = !styling">Style ▾</button>
   </span>
