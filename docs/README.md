@@ -166,6 +166,15 @@ North Wall, a climbing gym:
   happens.
 - `northwall_price_groups` Folding price list: prices under group names that
   open and close.
+- `northwall_prices_visit` Prices & visit: the "Come on out!" section as one
+  block. Prices as tiles or a list beside Visit's parts (hours, Open now,
+  address, a drawn map, phone and email, from Site details), Visit on either
+  side or left out. The prices are typed in, in groups like the price list's,
+  or come from a collection through the `collection` picker, grouped by a
+  field the owner names (`read`) in the order the picker sorts them. A price
+  marked large is drawn across the width under its group, with a badge. The
+  plain parts are `app/utils/northwall-prices.js`, checked by
+  `node layer/scripts/check-northwall-prices.mjs`.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
