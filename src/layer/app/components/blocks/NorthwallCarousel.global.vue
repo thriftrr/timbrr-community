@@ -210,6 +210,15 @@
 </template>
 
 <style>
+ /* The page's own eyebrow color, kept on the block's root before a Brand or
+    Dark band repaints the --site-* variables for what's inside (site.css,
+    § The look of a block). The slide's hard offset shadow is drawn in it, so
+    it's the gym's own on any band, like Prices & visit's. */
+ .nw-carousel {
+  --nw-c-edge: var(--site-eyebrow);
+  --nw-c-shadow: 8px 8px 0 var(--nw-c-edge);
+ }
+
  .nw-carousel__empty {
   margin: 0;
   border: 1.5px dashed var(--site-border);
@@ -244,10 +253,10 @@
   --nw-card-ink: var(--site-heading);
   --nw-card-body: var(--site-body);
   --nw-card-eyebrow: var(--site-eyebrow);
-  border: 1px solid var(--site-border);
+  border: 2px solid var(--site-heading);
   border-radius: var(--site-radius);
   background: var(--nw-card-bg);
-  box-shadow: var(--site-shadow);
+  box-shadow: var(--nw-c-shadow);
   overflow: hidden;
  }
 
@@ -401,7 +410,7 @@
   content: '';
   position: absolute;
   inset: 8px;
-  border-radius: 50%;
+  border-radius: var(--site-control-radius);
   background: var(--site-border);
  }
 
@@ -427,6 +436,10 @@
    order: 0;
    min-height: 0;
    aspect-ratio: 3 / 2;
+  }
+
+  .nw-carousel__card {
+   box-shadow: 5px 5px 0 var(--nw-c-edge);
   }
  }
 </style>
