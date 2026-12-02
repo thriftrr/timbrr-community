@@ -175,6 +175,18 @@ North Wall, a climbing gym:
   marked large is drawn across the width under its group, with a badge. The
   plain parts are `app/utils/northwall-prices.js`, checked by
   `node layer/scripts/check-northwall-prices.mjs`.
+- `northwall_explore` Explore tiles: the home page's "Explore North Wall"
+  section. Two to four tiles across (one on a phone) under a big headline,
+  each a framed 4:3 photo with the gym's hard offset shadow over a title, a
+  line of summary, a short list of facts (a label, and a bold value at the
+  right when there is one) and a text link. The photo and the title go where
+  the text link goes; the tile as a whole isn't a link. The tiles are typed
+  in (up to four, six facts each), or come from a collection through the
+  `collection` picker, each entry read from the fields the owner names
+  (`read`: the picture, or the first image field; the summary; the link, or
+  the entry's own page; its words, or "Learn more"; a repeating field of
+  facts). The plain parts are `app/utils/northwall-explore.js`, checked by
+  `node layer/scripts/check-northwall-explore.mjs`.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
