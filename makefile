@@ -72,6 +72,7 @@ check:
 	cd src && node layer/scripts/check-search.mjs
 	cd src && node layer/scripts/check-hours.mjs
 	cd src && node layer/scripts/check-collection-rows.mjs
+	cd src && node layer/scripts/check-northwall-prices.mjs
 	cd src && SKIP_LAYER=1 node layer/scripts/check-collection-hooks.mjs
 	cd src && node layer/scripts/check-missed.mjs
 	cd src && node layer/scripts/build-analytics.mjs --check
