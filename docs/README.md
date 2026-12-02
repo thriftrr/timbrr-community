@@ -181,6 +181,13 @@ North Wall, a climbing gym:
   slide is a card in one of three skins with the site's corner radius
   (square on North Wall) and a hard offset shadow in the page's eyebrow
   color, like Prices & visit's tiles.
+- `northwall_first_visit` First visit: how a newcomer's first visit goes. A
+  tagline, headline, a few words and one or two buttons beside numbered step
+  cards (three to start with, four at most), each a large number over a title
+  and a sentence, in the Prices & visit tiles' look; or the words above and
+  the steps under. A small note can sit under the steps. On a phone it all
+  stacks, the cards in one column. A step with no title and no body isn't
+  drawn, and the numbers count the ones that are.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
