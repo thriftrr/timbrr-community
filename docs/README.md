@@ -175,6 +175,12 @@ North Wall, a climbing gym:
   marked large is drawn across the width under its group, with a badge. The
   plain parts are `app/utils/northwall-prices.js`, checked by
   `node layer/scripts/check-northwall-prices.mjs`.
+- `northwall_carousel` 50/50 carousel: one slide at a time, a picture on one
+  side and words on the other, typed in or from a collection, with Previous
+  and Next, dots, a count and optional autoplay with a pause button. The
+  slide is a card in one of three skins with the site's corner radius
+  (square on North Wall) and a hard offset shadow in the page's eyebrow
+  color, like Prices & visit's tiles.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
