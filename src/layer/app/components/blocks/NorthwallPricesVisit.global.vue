@@ -8,7 +8,9 @@
  //
  // The visit side is Visit's (Visit.global.vue): Site details, with anything
  // typed into `custom` winning key by key; Open now worked out in the
- // browser, once a minute; a drawn map that links out, never an embed.
+ // browser, once a minute; a map that links out, never an embed: with a map
+ // pin, OpenStreetMap's tiles around it as pictures (no map script), else a
+ // drawing of one.
  //
  // Nothing is drawn that has nothing in it: no prices and Visit takes the
  // width, Visit showing nothing and the prices do, neither and the block is
@@ -46,6 +48,11 @@
  const showPhone = computed(() => on('phone') && Boolean(phone.value));
  const showEmail = computed(() => on('phone') && Boolean(email.value));
  const showMap = computed(() => on('map') && Boolean(mapHref.value));
+ const pin = computed(() => nwMapPin(custom.value.map_pin));
+ // Visit alone is wider, so it takes seven tiles across instead of five.
+ const tiles = computed(() => (pin.value ? nwMapTiles(pin.value, NW_MAP_ZOOM[props.data.map_zoom] ?? NW_MAP_ZOOM.area, both.value ? 5 : 7) : []));
+ const tileStyle = (tile) => ({ left: `calc(50% + ${tile.left}px)`, top: `calc(50% + ${tile.top}px)` });
+ const placeName = computed(() => text(site?.value?.name));
  const hasNote = computed(() => (on('address') || on('phone')) && hasWords(note.value));
  const hasWhere = computed(() => showAddress.value || showPhone.value || showEmail.value || hasNote.value);
  const hasVisit = computed(() => hasWhere.value || showHours.value || showMap.value);
@@ -173,19 +180,39 @@
      <TbText v-if="shows('visit_headline', data.visit_headline)" :data="data" field="visit_headline" tag="h3" class="nw-pv__group-name" />
      <p v-if="visitHint" class="nw-pv__hint">Add your address, phone and hours in Site settings, under Business details, and they'll show here.</p>
      <a v-if="showMap" :href="mapHref" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="nw-pv__map" rel="noopener">
-      <span class="nw-pv__road nw-pv__road--main"></span>
-      <span class="nw-pv__road nw-pv__road--cross"></span>
+      <template v-if="pin">
+       <span class="nw-pv__tiles" aria-hidden="true">
+        <img v-for="tile in tiles" :key="tile.key" :src="`https://tile.openstreetmap.org/${tile.z}/${tile.x}/${tile.y}.png`" alt="" width="256" height="256" loading="lazy" decoding="async" :style="tileStyle(tile)" />
+       </span>
+       <span v-if="placeName" class="nw-pv__place" aria-hidden="true">{{ placeName }}</span>
+      </template>
+      <template v-else>
+       <span class="nw-pv__road nw-pv__road--main"></span>
+       <span class="nw-pv__road nw-pv__road--cross"></span>
+      </template>
       <svg class="nw-pv__pin" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
        <path d="M12 22s-7-6-7-12a7 7 0 0114 0c0 6-7 12-7 12z" />
        <circle cx="12" cy="10" r="2.5" />
       </svg>
      </a>
+     <p v-if="showMap && pin" class="nw-pv__credit"><a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a></p>
+     <p v-else-if="showMap && canvas" class="nw-pv__hint nw-pv__map-hint">Add a Map pin, under From site settings, to show the real map around you.</p>
      <div v-if="hasWhere || showHours || status" class="nw-pv__details">
       <div v-if="hasWhere" class="nw-pv__where">
        <address v-if="showAddress" class="nw-pv__address">{{ address }}</address>
        <ul v-if="showPhone || showEmail" class="nw-pv__contact" role="list">
-        <li v-if="showPhone"><a :href="telHref(phone)" class="nw-pv__link">{{ phone }}</a></li>
-        <li v-if="showEmail"><a :href="mailHref(email)" class="nw-pv__link">{{ email }}</a></li>
+        <li v-if="showPhone">
+         <a :href="telHref(phone)" class="nw-pv__link">
+          <span class="nw-pv__icon"><svg class="nw-pv__icon-mark" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg></span>
+          <span>{{ phone }}</span>
+         </a>
+        </li>
+        <li v-if="showEmail">
+         <a :href="mailHref(email)" class="nw-pv__link">
+          <span class="nw-pv__icon"><svg class="nw-pv__icon-mark" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg></span>
+          <span>{{ email }}</span>
+         </a>
+        </li>
        </ul>
        <TbRich v-if="hasNote" :doc="note" class="nw-pv__visit-note" />
       </div>
@@ -512,6 +539,66 @@
   box-shadow: var(--nw-pv-shadow);
  }
 
+ /* Visit alone has the whole width: the map gets wider, not taller. */
+ .nw-pv:not(.nw-pv--both) .nw-pv__map {
+  max-height: 420px;
+ }
+
+ /* The real map: OpenStreetMap's tiles, quieter so the pin leads. */
+ .nw-pv__tiles {
+  position: absolute;
+  inset: 0;
+  filter: saturate(0.55) contrast(1.03);
+ }
+
+ .nw-pv__tiles img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+ }
+
+ /* The gym's name over the pin, framed like the tiles. */
+ .nw-pv__place {
+  position: absolute;
+  top: calc(50% - 40px);
+  left: 50%;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  border: 2px solid var(--nw-pv-ink);
+  padding: 3px 10px;
+  background: var(--nw-pv-paper);
+  box-shadow: 3px 3px 0 var(--nw-pv-ink);
+  font-family: var(--site-font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--nw-pv-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+ }
+
+ .nw-pv__credit {
+  margin: 14px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+ }
+
+ .nw-pv__credit a {
+  color: var(--site-muted);
+  text-decoration: none;
+ }
+
+ .nw-pv__credit a:hover {
+  text-decoration: underline;
+ }
+
+ .nw-pv__map-hint {
+  margin-top: 14px;
+ }
+
  .nw-pv__road {
   position: absolute;
   background: var(--nw-pv-paper);
@@ -534,6 +621,7 @@
 
  .nw-pv__pin {
   position: absolute;
+  z-index: 1;
   top: 50%;
   left: 50%;
   color: var(--site-accent);
@@ -587,7 +675,41 @@
  }
 
  .nw-pv__contact li + li {
-  margin-top: 2px;
+  margin-top: 10px;
+ }
+
+ .nw-pv__contact .nw-pv__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+ }
+
+ /* Phone and email each behind a small framed square, the tiles' look. */
+ .nw-pv__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--nw-pv-ink);
+  background: var(--nw-pv-paper);
+  box-shadow: 3px 3px 0 var(--nw-pv-ink);
+ }
+
+ .nw-pv.tb-look--brand .nw-pv__icon,
+ .nw-pv.tb-look--dark .nw-pv__icon {
+  border-color: currentColor;
+  background: transparent;
+  box-shadow: none;
+ }
+
+ .nw-pv__icon-mark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
  }
 
  .nw-pv__link {

@@ -98,3 +98,46 @@ export function nwTypedGroups(groups, keep = () => false) {
 // Each group's rows split into the small ones, drawn as tiles or list rows,
 // and the large ones, drawn across the width under them.
 export const nwSplitLarge = (rows) => ({ small: rows.filter((row) => !row.large), large: rows.filter((row) => row.large) });
+
+// ── The visit map ──
+// A picture of the map around the gym: OpenStreetMap's tiles with a pin, as
+// the collection Map field draws them (TbFieldMap.vue), no map script.
+
+// How far out the map sits, by the name the inspector shows.
+export const NW_MAP_ZOOM = { street: 15, town: 13, area: 12 };
+
+// Where the pin goes, from what an owner pastes: "42.2184, -88.3155" (what
+// Google Maps copies on a right-click), or a Google Maps address with
+// "@42.2184,-88.3155" in it. Anything else is no pin.
+export function nwMapPin(text) {
+ const found = words(text).match(/(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)/);
+ if (!found) return null;
+ const lat = Number(found[1]);
+ const lng = Number(found[2]);
+ return Math.abs(lat) <= 85 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+const TILE = 256;
+
+// The tiles around a pin: `cols` × `rows` of them (odd numbers), the pin's
+// tile in the middle. Each says which tile it is (z/x/y) and where its top
+// left corner sits from the pin, in pixels, so the pin can sit at the
+// middle of the map whatever its size. Five across and three down cover at
+// least 512px either side of the pin and 256px above and below it.
+export function nwMapTiles(pin, zoom, cols = 5, rows = 3) {
+ const count = 2 ** zoom;
+ const sin = Math.min(0.9999, Math.max(-0.9999, Math.sin((pin.lat * Math.PI) / 180)));
+ const x = ((pin.lng + 180) / 360) * TILE * count;
+ const y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * TILE * count;
+ const cx = Math.floor(x / TILE);
+ const cy = Math.floor(y / TILE);
+ const out = [];
+ for (let dy = -(rows >> 1); dy <= rows >> 1; dy++) {
+  for (let dx = -(cols >> 1); dx <= cols >> 1; dx++) {
+   const ty = cy + dy;
+   if (ty < 0 || ty >= count) continue;
+   out.push({ key: `${dx},${dy}`, z: zoom, x: (((cx + dx) % count) + count) % count, y: ty, left: Math.round((cx + dx) * TILE - x), top: Math.round(ty * TILE - y) });
+  }
+ }
+ return out;
+}

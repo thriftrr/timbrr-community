@@ -44,8 +44,9 @@ export default defineBlock({
  category: 'common',
  icon: 'pricing',
  owner: 'North Wall',
- // The map and Get directions open the address in Google Maps.
- loads: ['google_maps'],
+ // The map and Get directions open the address in Google Maps. With a map
+ // pin, the map is OpenStreetMap's tiles around it.
+ loads: ['google_maps', 'openstreetmap'],
  keywords: ['pricing', 'price list', 'day pass', 'rentals', 'rates', 'visit', 'hours', 'address', 'map', 'directions', 'come on out'],
  presets: [
   { key: 'prices_only', label: 'Prices alone', description: 'Tiles or a list, the whole width', data: { show: [] } },
@@ -68,6 +69,8 @@ export default defineBlock({
   visit_headline: z.string().max(160).default(''),
   show: z.array(z.enum(PARTS)).max(PARTS.length).default(PARTS),
   side: z.enum(['right', 'left']).default('right'),
+  // How far out the map sits (app/utils/northwall-prices.js, NW_MAP_ZOOM).
+  map_zoom: z.enum(['street', 'town', 'area']).default('area'),
   custom: z
    .object({
     phone: z.string().max(40).default(''),
@@ -79,6 +82,8 @@ export default defineBlock({
      .default([]),
     note: richTextSchema.default(richText('')),
     map_url: z.string().max(2000).default(''),
+    // Where the map's pin goes: "lat, lng". Empty: the drawn map.
+    map_pin: z.string().max(200).default(''),
    })
    .prefault({}),
  }),
@@ -158,8 +163,8 @@ export default defineBlock({
     { label: 'Hours', value: 'hours' },
     { label: 'Open now', value: 'open_now', help: 'Worked out from your hours and time zone in Site settings. With neither, it just doesn’t show.' },
     { label: 'Address', value: 'address' },
-    { label: 'Map', value: 'map', help: 'A drawn map that opens the address in Google Maps, not a live map.' },
-    { label: 'Phone and email', value: 'phone' },
+    { label: 'Map', value: 'map', help: 'A map of the area around your pin (Map pin, below) that opens the address in Google Maps. With no pin, a drawn one.' },
+    { label: 'Phone and email', value: 'phone', help: 'Each with its icon.' },
    ],
    help: 'Untick them all for prices alone.',
   },
@@ -173,6 +178,18 @@ export default defineBlock({
     { label: 'Left', value: 'left' },
    ],
    help: 'On a phone the visit details always come after the prices.',
+  },
+  {
+   key: 'map_zoom',
+   label: 'Map shows',
+   widget: 'buttons',
+   when: { show: 'map' },
+   options: [
+    { label: 'Street', value: 'street' },
+    { label: 'Town', value: 'town' },
+    { label: 'Area', value: 'area' },
+   ],
+   help: 'Street: the block around you. Town: where you are in town. Area: your town and the ones next to it, for people driving in.',
   },
   {
    key: 'custom',
@@ -199,6 +216,14 @@ export default defineBlock({
     },
     { key: 'note', label: 'Note', widget: 'html' },
     { key: 'map_url', label: 'Map link', widget: 'text', link: true, when: { '^show': ['address', 'map'] } },
+    {
+     key: 'map_pin',
+     label: 'Map pin',
+     widget: 'text',
+     placeholder: '42.2184, -88.3155',
+     when: { '^show': 'map' },
+     help: 'Where the pin goes. In Google Maps, right-click your door and click the numbers at the top to copy them. Empty: a drawn map.',
+    },
    ],
   },
  ],
@@ -227,6 +252,7 @@ export default defineBlock({
   visit_headline: 'Visit us',
   show: PARTS,
   side: 'right',
+  map_zoom: 'area',
  },
  wys: {
   tagline: [],
