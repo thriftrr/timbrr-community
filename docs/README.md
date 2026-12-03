@@ -200,6 +200,13 @@ North Wall, a climbing gym:
   the entry's own page; its words, or "Learn more"; a repeating field of
   facts). The plain parts are `app/utils/northwall-explore.js`, checked by
   `node layer/scripts/check-northwall-explore.mjs`.
+- `northwall_stats` Stat strip: a few big numbers, each with a small unit after
+  it (ft², rooms) and a line saying what it means. A Strip between two heavy
+  rules, framed Tiles with the gym's hard offset shadow, or a centered Band
+  with an icon over each number; "Words beside" puts a headline, an intro
+  and a button to the left and the numbers two by two. Numbers are kept as
+  `{ value, label }` like Core Stats', so a page's stats carry over, and Count
+  up is Core Stats' (words with no digits, like "Weekly", just show).
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
