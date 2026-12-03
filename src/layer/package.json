@@ -5,16 +5,22 @@
  "license": "Apache-2.0",
  "type": "module",
  "main": "./nuxt.config.js",
- "repository": { "type": "git", "url": "git+https://github.com/thriftrr/timbrr-community.git", "directory": "src/layer" },
- "timbrr": { "tier": "community" },
+ "repository": {
+  "type": "git",
+  "url": "git+https://github.com/thriftrr/timbrr-community.git",
+  "directory": "src/layer"
+ },
+ "timbrr": {
+  "tier": "community"
+ },
  "dependencies": {
-  "@tiptap/core": "^3.34.0",
+  "@tiptap/core": "^3.35.1",
   "@tiptap/pm": "^3.32.0",
-  "@tiptap/starter-kit": "^3.34.0",
+  "@tiptap/starter-kit": "^3.35.1",
   "rrweb": "^2.2.2",
   "zod": "^4.1.0"
  },
  "peerDependencies": {
-  "nuxt": "^4.0.0"
+  "nuxt": "^4.7.0"
  }
 }
