@@ -61,7 +61,9 @@ export default defineBlock({
    .array(z.object({ name: z.string().max(60).default('New group'), prices: z.array(price).max(40).default([]) }))
    .max(20)
    .default([]),
-  note: z.string().max(300).default(''),
+  // Rich text, so each line of small print can sit on its own. Pages saved
+  // when it was one line of text still read: a string is drawn as paragraphs.
+  note: richTextSchema.default(richText('')),
   style: z.enum(['tiles', 'list']).default('tiles'),
   visit_headline: z.string().max(160).default(''),
   show: z.array(z.enum(PARTS)).max(PARTS.length).default(PARTS),
@@ -137,7 +139,7 @@ export default defineBlock({
     },
    ],
   },
-  { key: 'note', label: 'Note', widget: 'text', inline: true, help: 'Small print under the prices. Leave it empty for none.' },
+  { key: 'note', label: 'Note', widget: 'html', inline: true, help: 'Small print under the prices, a line each. Leave it empty for none.' },
   {
    key: 'style',
    label: 'Prices look like',
@@ -220,7 +222,7 @@ export default defineBlock({
     ],
    },
   ],
-  note: '',
+  note: richText(''),
   style: 'tiles',
   visit_headline: 'Visit us',
   show: PARTS,
@@ -229,7 +231,7 @@ export default defineBlock({
  wys: {
   tagline: [],
   headline: [],
-  note: [],
+  note: ['bold', 'italic', 'link', 'ul', 'clear'],
   visit_headline: [],
   'groups.*.name': [],
   'groups.*.prices.*.name': [],
