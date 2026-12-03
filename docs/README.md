@@ -175,12 +175,17 @@ North Wall, a climbing gym:
   marked large is drawn across the width under its group, with a badge. The
   plain parts are `app/utils/northwall-prices.js`, checked by
   `node layer/scripts/check-northwall-prices.mjs`.
-- `northwall_carousel` 50/50 carousel: one slide at a time, a picture on one
-  side and words on the other, typed in or from a collection, with Previous
-  and Next, dots, a count and optional autoplay with a pause button. The
-  slide is a card in one of three skins with the site's corner radius
-  (square on North Wall) and a hard offset shadow in the page's eyebrow
-  color, like Prices & visit's tiles.
+- `northwall_carousel` Carousel: a row of cards you swipe through, typed in
+  or from a collection, the next card peeking in at the edge (the site's
+  `.tb-slider`), with one pair of arrows that scroll it by a card and a
+  button beside them (All programs). Each card is a tag pill, a line of
+  details, a title, three lines of text and a link the whole card follows;
+  on hover or focus it takes a dark frame and the gym's hard offset shadow.
+  Look: Cards (three across, one on a phone, a picture on top or an icon in
+  the corner) or Spotlight (one wide card, picture on one side, words on the
+  other). Card color Light, Charcoal or Blue. Nothing moves on its own:
+  `autoplay` and `interval` stay in the schema for saved pages but no field
+  sets them.
 - `northwall_first_visit` First visit: how a newcomer's first visit goes. A
   tagline, headline, a few words and one or two buttons beside numbered step
   cards (three to start with, four at most), each a large number over a title
