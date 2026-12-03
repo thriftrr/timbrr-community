@@ -220,7 +220,7 @@
  .nw-vhero__pause {
   position: absolute;
   right: max(16px, env(safe-area-inset-right));
-  bottom: calc(var(--nw-vhero-ridge, 0px) + 16px);
+  bottom: calc(var(--nw-vhero-pause-lift, var(--nw-vhero-ridge, 0px)) + 16px);
   z-index: 2;
   display: grid;
   place-items: center;
@@ -279,6 +279,15 @@
  .nw-vhero:has(+ .nw-edge--tall),
  .tb-frame:has(+ .tb-frame > .nw-edge--tall) > .nw-vhero {
   --nw-vhero-ridge: clamp(56px, 13vw, 190px);
+ }
+
+ /* The Ridge edge's peaks are all at its left; on the right, where the
+    pause button sits, it's a sliver (2.5 of its 144 units). So the button
+    sits down in the corner over it, and only clears the whole ridge when
+    it's flipped and the peaks are under it. */
+ .nw-vhero:has(+ .nw-edge:not(.nw-edge--flip)),
+ .tb-frame:has(+ .tb-frame > .nw-edge:not(.nw-edge--flip)) > .nw-vhero {
+  --nw-vhero-pause-lift: calc(var(--nw-vhero-ridge) * 2.5 / 144);
  }
 
  /* On the canvas a click on the picture has to reach it, past the words'
