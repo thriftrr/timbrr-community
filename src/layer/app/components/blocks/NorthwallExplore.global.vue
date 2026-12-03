@@ -109,8 +109,10 @@
      </ul>
      <p v-if="hasLink(tile)" class="nw-x__more">
       <component :is="link(tile.href).is" v-bind="link(tile.href).bind" class="nw-x__link">
-       <TbText v-if="tile.at" :data="data" :field="at(tile, 'link_label')" />
-       <template v-else>{{ tile.link_label }}</template>
+       <span class="nw-x__label">
+        <TbText v-if="tile.at" :data="data" :field="at(tile, 'link_label')" />
+        <template v-else>{{ tile.link_label }}</template>
+       </span>
        <span class="nw-x__arrow" aria-hidden="true">→</span>
       </component>
      </p>
@@ -279,6 +281,12 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--site-accent);
+  text-decoration: none;
+ }
+
+ /* Only the words are underlined: the arrow sits clear of the line, so the
+    gap between them doesn't break it. */
+ .nw-x__label {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
