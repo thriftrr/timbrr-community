@@ -21,10 +21,72 @@
  });
  const firstNamed = computed(() => groups.value.findIndex((group) => group.name));
  const all = computed(() => Boolean(canvas) || props.data.opens === 'all');
+
+ // ── The Card look ──
+ // The groups as tabs, the first one showing. A group with Counter on is a
+ // stepper over its rows: each row with People is one count, and the total
+ // is that row's price, plus the add-on for each person when it's ticked
+ // (app/utils/northwall-rates.js). Rows with People 0 list under it. On the
+ // canvas the counted rows list too, so every price can be typed into.
+ const card = computed(() => props.data.look === 'card');
+ const tabs = computed(() => groups.value.filter((group) => group.name || canvas));
+ const picked = ref(0);
+ // The tab showing: the one picked, or the last if tabs were removed.
+ const tab = computed({ get: () => Math.min(picked.value, Math.max(tabs.value.length - 1, 0)), set: (value) => (picked.value = value) });
+ const tabId = useId();
+ const counts = reactive({});
+ const addons = reactive({});
+ const button = computed(() => shows('buttons.0.label', props.data.buttons?.[0]?.label));
+ // Arrow keys, Home and End move between the tabs (the tabs pattern).
+ const tabList = ref(null);
+ function onTabKey(event) {
+  if (event.target?.isContentEditable) return;
+  const last = tabs.value.length - 1;
+  const to = { ArrowRight: tab.value + 1, ArrowLeft: tab.value - 1, Home: 0, End: last }[event.key];
+  if (to === undefined) return;
+  event.preventDefault();
+  tab.value = (to + last + 1) % (last + 1);
+  nextTick(() => tabList.value?.querySelectorAll('[role="tab"]')[tab.value]?.focus());
+ }
+ const asideHref = computed(() => safeHref(props.data.aside_to));
+
+ function counter(g) {
+  const source = props.data.groups?.[g];
+  if (!source?.counter) return null;
+  const { steps, listed } = nwCounterSteps(source.prices ?? []);
+  if (!steps.length) return null;
+  const people = steps.some((step) => step.people === counts[g]) ? counts[g] : steps[0].people;
+  const at = steps.findIndex((step) => step.people === people);
+  const each = nwAmount(source.addon_price);
+  const addon = String(source.addon ?? '').trim();
+  const withAddon = Boolean(addon && addons[g] && Number.isFinite(each));
+  const total = nwCounterTotal(steps, people, each, withAddon);
+  const unit = String(source.unit || 'person').trim();
+  // "$89 for 2 climbers, plus $40 for 2 × gear rental." only with the add-on:
+  // without it the sum is the total again.
+  const thing = addon.replace(/^add\s+/i, '');
+  const sum = withAddon ? `${nwMoney(total.base, total.sign)} for ${nwCount(people, unit)}, plus ${nwMoney(total.extra, total.sign)} for ${people > 1 ? `${people} × ` : ''}${thing}.` : '';
+  return {
+   people,
+   unit,
+   total,
+   sum,
+   listed,
+   addon,
+   addonEach: addon && Number.isFinite(each) ? nwMoney(each, total.sign) : '',
+   per: String(source.per ?? '').trim(),
+   atMost: steps.length > 1 && at === steps.length - 1,
+   fewer: at > 0 ? steps[at - 1].people : null,
+   more: at < steps.length - 1 ? steps[at + 1].people : null,
+  };
+ }
+
+ // Each tab's group, its index in the data, and its stepper (or none).
+ const panels = computed(() => (card.value ? tabs.value.map((group) => { const g = groups.value.indexOf(group); return { group, g, calc: props.data.groups?.length ? counter(g) : null }; }) : []));
 </script>
 
 <template>
- <section class="tb-section nw-prices">
+ <section v-if="!card" class="tb-section nw-prices">
   <div class="tb-wrap tb-wrap--narrow">
    <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline)" class="tb-section__head">
     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
@@ -51,6 +113,73 @@
     </component>
    </div>
    <TbText v-if="shows('note', data.note)" :data="data" field="note" tag="p" class="nw-prices__note" />
+  </div>
+ </section>
+ <section v-else class="tb-section nw-rate">
+  <div class="tb-wrap">
+   <div class="nw-rate__card">
+    <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline)" class="nw-rate__head">
+     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow nw-rate__eyebrow" />
+     <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="nw-rate__headline" />
+    </header>
+    <div v-if="tabs.length > 1" ref="tabList" class="nw-rate__tabs" role="tablist" @keydown="onTabKey">
+     <component :is="canvas ? 'div' : 'button'" v-for="(group, t) in tabs" :id="`${tabId}-tab-${t}`" :key="group.at || t" :type="canvas ? undefined : 'button'" role="tab" class="nw-rate__tab" :aria-selected="tab === t" :aria-controls="`${tabId}-panel-${t}`" :tabindex="tab === t ? 0 : -1" @click="tab = t">
+      <TbText v-if="group.at" :data="data" :field="group.at" />
+      <template v-else>{{ group.name }}</template>
+     </component>
+    </div>
+    <template v-for="({ group, g, calc }, t) in panels" :key="`p-${group.at || t}`">
+     <div v-show="tab === t || tabs.length === 1" :id="`${tabId}-panel-${t}`" class="nw-rate__panel" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? `${tabId}-tab-${t}` : undefined">
+       <div v-if="calc" class="nw-rate__calc">
+        <div class="nw-rate__controls">
+         <div class="nw-rate__stepper">
+          <button type="button" class="nw-rate__step" :disabled="calc.fewer === null" :aria-label="`One fewer ${calc.unit.replace(/s$/i, '')}`" @click="counts[g] = calc.fewer">
+           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
+          <output class="nw-rate__count" aria-live="polite">{{ nwCount(calc.people, calc.unit) }}</output>
+          <button type="button" class="nw-rate__step" :disabled="calc.more === null" :aria-label="`One more ${calc.unit.replace(/s$/i, '')}`" @click="counts[g] = calc.more">
+           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+          </button>
+         </div>
+         <label v-if="calc.addon && calc.addonEach" class="nw-rate__addon">
+          <input v-model="addons[g]" type="checkbox" />
+          <span>{{ calc.addon }}</span>
+          <span class="nw-rate__each">+{{ calc.addonEach }} each</span>
+         </label>
+        </div>
+        <p v-if="calc.total" class="nw-rate__total" aria-live="polite">
+         <span class="nw-rate__amount">{{ nwMoney(calc.total.amount, calc.total.sign) }}</span>
+         <span v-if="calc.per" class="nw-rate__per">{{ calc.per }}</span>
+        </p>
+        <p v-if="calc.sum || calc.atMost" class="nw-rate__sum">
+         {{ calc.sum }}<template v-if="calc.atMost">{{ calc.sum ? ' ' : '' }}That’s the most on one plan.</template>
+        </p>
+       </div>
+       <ul v-if="calc ? calc.listed.length || canvas : group.rows.length" class="nw-rate__rows" role="list">
+        <li v-for="entry in calc && !canvas ? calc.listed.map(({ index }) => group.rows[index]) : group.rows" :key="entry.at" class="nw-rate__row">
+         <div class="nw-rate__text">
+          <TbText :data="data" :field="`${entry.at}.name`" tag="h3" class="nw-rate__name" />
+          <TbText v-if="shows(`${entry.at}.detail`, entry.row.detail)" :data="data" :field="`${entry.at}.detail`" tag="p" class="nw-rate__detail" />
+         </div>
+         <p class="nw-rate__price">
+          <TbText :data="data" :field="`${entry.at}.price`" class="nw-rate__row-amount" />
+          <TbText v-if="shows(`${entry.at}.period`, entry.row.period)" :data="data" :field="`${entry.at}.period`" class="nw-rate__period" />
+         </p>
+        </li>
+       </ul>
+     </div>
+    </template>
+    <TbRich v-if="shows('fine', data.fine)" :data="data" field="fine" class="nw-rate__fine" />
+    <div v-if="button" class="tb-buttons nw-rate__buttons">
+     <TbButton :data="data" field="buttons.0" offsite-new-tab />
+    </div>
+    <p v-if="shows('aside', data.aside)" class="nw-rate__aside">
+     <TbText :data="data" field="aside" />
+     <template v-if="shows('aside_label', data.aside_label)">
+      {{ ' ' }}<a :href="asideHref" class="nw-rate__aside-link"><TbText :data="data" field="aside_label" /></a>
+     </template>
+    </p>
+   </div>
   </div>
  </section>
 </template>
@@ -180,4 +309,285 @@
   line-height: 1.5;
   color: var(--site-muted);
  }
+
+ /* ── The Card look: a blue rate card with a hard offset shadow. ── */
+ .nw-rate__card {
+  --nw-rate-ink: var(--site-accent-ink, #fff);
+  --nw-rate-soft: color-mix(in srgb, var(--nw-rate-ink) 78%, transparent);
+  --nw-rate-line: color-mix(in srgb, var(--nw-rate-ink) 24%, transparent);
+  max-width: 640px;
+  margin-inline: auto;
+  padding: clamp(26px, 3.2vw, 44px);
+  background: var(--site-accent);
+  color: var(--nw-rate-ink);
+  box-shadow: clamp(8px, 1vw, 14px) clamp(8px, 1vw, 14px) 0 color-mix(in srgb, var(--site-accent) 16%, var(--site-bg));
+ }
+
+ .tb-in-column .nw-rate__card {
+  max-width: none;
+  margin-right: clamp(8px, 1vw, 14px);
+ }
+
+ .nw-rate__head {
+  margin-bottom: 4px;
+ }
+
+ .nw-rate__eyebrow {
+  color: var(--nw-rate-soft);
+ }
+
+ .nw-rate__headline {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-size: clamp(28px, 1.4vw + 21px, 38px);
+  font-weight: var(--site-heading-weight);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__tabs {
+  display: flex;
+  margin-top: clamp(18px, 2vw, 26px);
+  border-bottom: 1px solid var(--nw-rate-line);
+ }
+
+ .nw-rate__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: -1px;
+  padding: 12px 6px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--nw-rate-soft);
+  font-family: var(--site-font-display);
+  font-size: clamp(14px, 0.3vw + 12.5px, 15.5px);
+  font-weight: 600;
+  cursor: pointer;
+ }
+
+ .nw-rate__tab[aria-selected='true'] {
+  border-bottom-color: var(--nw-rate-ink);
+  color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__tab:hover {
+  color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__tab:focus-visible,
+ .nw-rate__step:focus-visible,
+ .nw-rate__addon input:focus-visible,
+ .nw-rate__aside-link:focus-visible {
+  outline: 2px solid var(--nw-rate-ink);
+  outline-offset: 2px;
+ }
+
+ .nw-rate__calc {
+  margin-top: clamp(20px, 2.4vw, 28px);
+ }
+
+ .nw-rate__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+ }
+
+ .nw-rate__stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--nw-rate-ink) 50%, transparent);
+ }
+
+ .nw-rate__step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nw-rate-ink);
+  cursor: pointer;
+ }
+
+ .nw-rate__step svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+ }
+
+ .nw-rate__step:disabled {
+  opacity: 0.35;
+  cursor: default;
+ }
+
+ .nw-rate__count {
+  min-width: 112px;
+  text-align: center;
+  font-family: var(--site-font-display);
+  font-size: 15px;
+  font-weight: 600;
+ }
+
+ .nw-rate__addon {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  cursor: pointer;
+ }
+
+ .nw-rate__addon input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__each {
+  color: var(--nw-rate-soft);
+ }
+
+ .nw-rate__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: clamp(20px, 2.2vw, 26px) 0 0;
+  font-family: var(--site-font-display);
+ }
+
+ .nw-rate__amount {
+  font-size: clamp(52px, 3vw + 38px, 72px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+ }
+
+ .nw-rate__per {
+  font-size: 17px;
+ }
+
+ .nw-rate__sum {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--nw-rate-soft);
+ }
+
+ .nw-rate__rows {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+ }
+
+ .nw-rate__calc + .nw-rate__rows {
+  margin-top: 20px;
+ }
+
+ .nw-rate__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--nw-rate-line);
+ }
+
+ /* The fine print's rule closes the list, so the last row has none. */
+ .nw-rate__row:last-child {
+  border-bottom: 0;
+ }
+
+ .nw-rate__text {
+  flex: 1 1 auto;
+  min-width: 0;
+ }
+
+ .nw-rate__name {
+  margin: 0;
+  font-family: var(--site-font-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__detail {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--nw-rate-soft);
+ }
+
+ .nw-rate__price {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 0 5px;
+  margin: 0;
+ }
+
+ .nw-rate__row-amount {
+  font-family: var(--site-font-display);
+  font-size: 20px;
+  font-weight: 700;
+ }
+
+ .nw-rate__period {
+  font-size: 13px;
+  color: var(--nw-rate-soft);
+ }
+
+ .nw-rate__fine {
+  margin-top: clamp(22px, 2.4vw, 28px);
+  padding-top: 20px;
+  border-top: 1px solid var(--nw-rate-line);
+  font-size: 14px;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--nw-rate-ink) 86%, transparent);
+ }
+
+ .nw-rate__fine p {
+  margin: 0;
+ }
+
+ .nw-rate__fine p + p {
+  margin-top: 8px;
+ }
+
+ .nw-rate__fine strong {
+  color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__fine a {
+  color: var(--nw-rate-ink);
+ }
+
+ .nw-rate__buttons {
+  margin-top: clamp(20px, 2.4vw, 26px);
+ }
+
+ /* On the blue, the brand's solid button turns white with blue words. */
+ .nw-rate .tb-button--solid {
+  --tb-button-fill: color-mix(in srgb, var(--site-accent) 12%, #fff);
+  background-color: var(--nw-rate-ink);
+  color: var(--site-accent);
+ }
+
+ .nw-rate__aside {
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: var(--nw-rate-soft);
+ }
+
+ .nw-rate__aside-link {
+  font-weight: 700;
+  color: var(--nw-rate-ink);
+  text-underline-offset: 3px;
+ }
+
 </style>
