@@ -468,6 +468,24 @@
  .nw-carousel__words {
   border-bottom: 2px solid currentColor;
   padding-bottom: 1px;
+  transition: letter-spacing var(--site-button-time, 160ms) var(--site-button-ease, ease);
+ }
+
+ /* The link moves as the site’s buttons do (site.css, § Buttons), with the
+    whole card: its arrow travels and, if the brand spreads, its words open. */
+ .nw-carousel__link svg {
+  flex: none;
+  transition: transform var(--site-button-time, 160ms) var(--site-button-ease, ease);
+ }
+
+ .nw-carousel__card--link:hover .nw-carousel__link svg,
+ .nw-carousel__link:hover svg {
+  transform: translateX(var(--site-button-shift, 3px));
+ }
+
+ .nw-carousel__card--link:hover .nw-carousel__words,
+ .nw-carousel__link:hover .nw-carousel__words {
+  letter-spacing: var(--site-button-tracking);
  }
 
  /* Spotlight: one wide card, the picture filling one half. */
@@ -596,7 +614,9 @@
  }
 
  @media (prefers-reduced-motion: reduce) {
-  .nw-carousel__card {
+  .nw-carousel__card,
+  .nw-carousel__words,
+  .nw-carousel__link svg {
    transition: none;
   }
  }
