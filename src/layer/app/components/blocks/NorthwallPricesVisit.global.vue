@@ -675,33 +675,32 @@
  }
 
  .nw-pv__contact li + li {
-  margin-top: 10px;
+  margin-top: 8px;
  }
 
  .nw-pv__contact .nw-pv__link {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
+  gap: 10px;
+  min-height: 32px;
  }
 
- /* Phone and email each behind a small framed square, the tiles' look. */
+ /* Phone and email each on a soft tinted square in the link's color, like
+    the Open now pill: the same weight as the words beside it, not a frame. */
  .nw-pv__icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--nw-pv-ink);
-  background: var(--nw-pv-paper);
-  box-shadow: 3px 3px 0 var(--nw-pv-ink);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--site-control-radius);
+  background: color-mix(in srgb, var(--site-accent) 10%, var(--site-surface));
+  color: var(--site-accent);
  }
 
  .nw-pv.tb-look--brand .nw-pv__icon,
  .nw-pv.tb-look--dark .nw-pv__icon {
-  border-color: currentColor;
-  background: transparent;
-  box-shadow: none;
+  background: color-mix(in srgb, currentColor 14%, transparent);
  }
 
  .nw-pv__icon-mark {

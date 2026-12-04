@@ -507,18 +507,20 @@
   padding-top: 22px;
  }
 
- /* The arrows, one box split in two, and the button beside them. */
+ /* The arrows, one box split in two, and the button beside them. The arrows
+    wear the outline button's border and color, and the row stretches both
+    to one height, so the pair always matches the button beside it. */
  .nw-carousel__controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
+  align-items: stretch;
+  gap: 12px;
   margin-top: clamp(22px, 3vw, 34px);
  }
 
  .nw-carousel__arrows {
   display: inline-flex;
-  border: 2px solid var(--site-heading);
+  border: 1.5px solid color-mix(in srgb, var(--site-accent) 30%, transparent);
   border-radius: var(--site-control-radius);
   overflow: hidden;
  }
@@ -526,22 +528,27 @@
  .nw-carousel__arrow {
   display: inline-grid;
   place-items: center;
-  width: 48px;
-  height: 44px;
+  width: 46px;
+  min-height: 42px;
   border: 0;
   padding: 0;
   background: transparent;
-  color: var(--site-heading);
+  color: var(--site-accent);
   cursor: pointer;
  }
 
+ .nw-carousel__arrow svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+ }
+
  .nw-carousel__arrow + .nw-carousel__arrow {
-  border-left: 2px solid var(--site-heading);
+  border-left: 1.5px solid color-mix(in srgb, var(--site-accent) 30%, transparent);
  }
 
  .nw-carousel__arrow:hover:not(:disabled) {
-  background: var(--site-heading);
-  color: var(--site-bg);
+  background: color-mix(in srgb, var(--site-accent) 8%, transparent);
  }
 
  .nw-carousel__arrow:focus-visible {
@@ -550,11 +557,12 @@
  }
 
  .nw-carousel__arrow:disabled {
-  color: color-mix(in srgb, var(--site-heading) 30%, transparent);
+  color: color-mix(in srgb, var(--site-accent) 30%, transparent);
   cursor: default;
  }
 
  .nw-carousel__buttons {
+  display: flex;
   margin: 0;
  }
 
