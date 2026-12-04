@@ -116,6 +116,10 @@ export function nwProgram(entry, today) {
   cta: { label: textOf(entry, 'cta_label'), href: textOf(entry, 'cta_link') },
   partner: { name: partnerOf('name'), href: partnerOf('link') },
   sort: numberOf(entry, 'sort'),
+  // The entry's own blocks (its Page builder field, `body`), for the sheet.
+  story: (Array.isArray(fieldOf(entry, 'body')?.value) ? fieldOf(entry, 'body').value : []).filter((block) => block && typeof block === 'object' && typeof block.type === 'string' && block.hidden !== true),
+  // The audience names, for a "Who" line when there are no ages: "Teens & adults".
+  who: nwWho((Array.isArray(audience?.value) ? audience.value : []).map((value) => (typeof value === 'object' ? value.name : String(value))).filter(Boolean)),
  };
 }
 
@@ -147,4 +151,11 @@ export function nwSameWords(a, b) {
 // A "when" line cut at its " · " joins, so a time range never breaks inside.
 export function nwWhenParts(text) {
  return String(text ?? '').split(/\s+·\s+/).filter(Boolean);
+}
+
+// Audience names as one line: "Kids", "Teens & adults", "Kids, teens & adults".
+export function nwWho(names) {
+ const list = names.map((name, i) => (i ? String(name).toLowerCase() : String(name)));
+ if (list.length < 2) return list[0] ?? '';
+ return `${list.slice(0, -1).join(', ')} & ${list.at(-1)}`;
 }
