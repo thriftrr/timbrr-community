@@ -79,7 +79,7 @@
        <p v-if="program.pitch" class="nw-pidx__pitch">{{ program.pitch }}</p>
       </div>
       <div class="nw-pidx__when">
-       <p v-if="program.when">{{ program.when }}</p>
+       <p v-if="program.when"><template v-for="(part, i) in nwWhenParts(program.when)" :key="i"><template v-if="i"> · </template><span class="nw-pidx__nobr">{{ part }}</span></template></p>
        <p v-if="program.next" class="nw-pidx__next">{{ program.next }}</p>
       </div>
       <p class="nw-pidx__price">{{ program.price }}</p>
@@ -219,6 +219,10 @@
   font-size: 0.92rem;
   line-height: 1.45;
   color: var(--site-heading);
+ }
+
+ .nw-pidx__nobr {
+  white-space: nowrap;
  }
 
  .nw-pidx__when .nw-pidx__next {

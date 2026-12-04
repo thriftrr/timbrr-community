@@ -4,7 +4,7 @@
 // Ages read right, ended sessions drop off, the next-session line, an entry
 // read from the studio's shape, and the audience chips and pick.
 import assert from 'node:assert/strict';
-import { nwAges, nwAudiences, nwNextLine, nwPicked, nwProgram, nwShortDate, nwUpcoming } from '../app/utils/northwall-programs.js';
+import { nwSameWords, nwWhenParts, nwAges, nwAudiences, nwNextLine, nwPicked, nwProgram, nwShortDate, nwUpcoming } from '../app/utils/northwall-programs.js';
 import index from '../blocks/northwall_program_index.js';
 import schedule from '../blocks/northwall_program_schedule.js';
 
@@ -87,6 +87,12 @@ const cases = {
   assert.deepEqual(nwAudiences([a, b], ['kids', 'teens', 'adults']).map((x) => `${x.slug}:${x.count}`), ['kids:1', 'teens:2', 'adults:1']);
   assert.deepEqual(nwPicked([a, b], '').map((p) => p.title), ['Club', 'Bouldering League']);
   assert.deepEqual(nwPicked([a, b], 'adults').map((p) => p.title), ['Bouldering League']);
+ },
+ 'a line that repeats When is spotted; a when line splits at its joins': () => {
+  assert.ok(nwSameWords('Teens Mon · Kids Tue or Fri · 4:30–6 pm', 'teens mon - kids tue or fri 4:30-6pm'));
+  assert.ok(!nwSameWords('Teens Mon · Kids Tue · 4:30–6 pm', 'Teens Mon · Kids Tue or Fri · 4:30–6 pm'));
+  assert.ok(!nwSameWords('', ''));
+  assert.deepEqual(nwWhenParts('Fridays · 6:30–8 pm'), ['Fridays', '6:30–8 pm']);
  },
  'the blocks start from the Programs collection in its Order': () => {
   const i = index.schema.parse(index.defaults);

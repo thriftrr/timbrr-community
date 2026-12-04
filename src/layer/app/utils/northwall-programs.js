@@ -137,3 +137,14 @@ export function nwPicked(programs, who) {
  const list = who ? programs.filter((program) => program.audience.some((value) => value.slug === who)) : programs;
  return [...list].sort((a, b) => (a.sort ?? 1e9) - (b.sort ?? 1e9) || a.title.localeCompare(b.title));
 }
+
+// Whether two lines say the same, whatever their spaces, dashes and dots.
+export function nwSameWords(a, b) {
+ const norm = (text) => String(text ?? '').toLowerCase().replace(/[\s·.,–—-]+/g, '');
+ return norm(a) !== '' && norm(a) === norm(b);
+}
+
+// A "when" line cut at its " · " joins, so a time range never breaks inside.
+export function nwWhenParts(text) {
+ return String(text ?? '').split(/\s+·\s+/).filter(Boolean);
+}

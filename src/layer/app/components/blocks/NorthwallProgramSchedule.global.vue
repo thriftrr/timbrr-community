@@ -36,7 +36,9 @@
  };
  // Every session has ended: say new dates are coming rather than nothing.
  const ended = computed(() => program.value && !program.value.sessions.length && program.value.next === 'New dates coming soon');
+ // A dated program whose sessions have all ended has nothing to register for.
  const button = computed(() => {
+  if (ended.value) return null;
   const href = safeHref(program.value?.cta?.href ?? '');
   const label = program.value?.cta?.label ?? '';
   return href && label ? { href, label } : null;
@@ -57,7 +59,7 @@
       <li v-for="(session, index) in program.sessions" :key="index" class="nw-psched__session" :class="{ 'nw-psched__session--next': index === 0 }">
        <p class="nw-psched__name">{{ session.name || 'Session' }}</p>
        <p class="nw-psched__dates">{{ range(session) }}</p>
-       <p v-if="session.detail && session.detail !== program.when" class="nw-psched__detail">{{ session.detail }}</p>
+       <p v-if="session.detail && !nwSameWords(session.detail, program.when)" class="nw-psched__detail">{{ session.detail }}</p>
       </li>
      </ol>
      <p v-else class="nw-psched__soon">New dates coming soon.</p>
