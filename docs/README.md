@@ -206,7 +206,7 @@ North Wall, a climbing gym:
   facts). The plain parts are `app/utils/northwall-explore.js`, checked by
   `node layer/scripts/check-northwall-explore.mjs`.
 - `northwall_stats` Stat strip: a few big numbers, each with a small unit after
-  it (ft², rooms) and a line saying what it means. A Strip between two heavy
+  it (ft², rooms) and a line saying what it means. A Strip between two thin
   rules, framed Tiles with the gym's hard offset shadow, or a centered Band
   with an icon over each number; "Words beside" puts a headline, an intro
   and a button to the left and the numbers two by two. Numbers are kept as
