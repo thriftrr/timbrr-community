@@ -92,7 +92,10 @@
     <h2 class="tb-heading">Buttons, text and cards on {{ look.label.toLowerCase() }}</h2>
     <p class="tb-lede">{{ SAMPLE }}</p>
     <div class="tb-buttons">
-     <a href="#" class="tb-button tb-button--solid">Solid button</a>
+     <a href="#" class="tb-button tb-button--solid">
+      <span class="tb-button__label">Solid button</span>
+      <svg class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in BUTTON_ICONS.arrow" :key="d" :d="d" /></svg>
+     </a>
      <a href="#" class="tb-button tb-button--outline">Outline button</a>
      <a href="#" class="tb-button tb-button--text">Text button</a>
      <a href="#" class="tb-button tb-button--icon" aria-label="Icon button">

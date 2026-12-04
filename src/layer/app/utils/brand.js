@@ -123,6 +123,40 @@ export const BRAND_SHADOWS = [
  { key: 'strong', label: 'Strong', css: '0 14px 32px color-mix(in srgb, var(--site-heading) 18%, transparent)' },
 ];
 
+// Buttons: where an arrow sits beside a button's words, and how buttons and
+// text links answer a hover, so each site's buttons have a feel of their
+// own. Each choice is a set of --site-button-* variables that site.css reads
+// (§ Buttons); a variable left out keeps today's look, so Before and Darken
+// set none. Only the arrow icon moves sides: a phone or a calendar stays
+// before the words. Values are plain lengths and times, never other
+// variables, so a Brand or Dark band still repaints what they color.
+export const BRAND_BUTTON_ARROWS = [
+ { key: 'before', label: 'Before the words', vars: {} },
+ { key: 'after', label: 'After the words', vars: { '--site-button-icon-order': '2' } },
+];
+export const BRAND_BUTTON_HOVERS = [
+ { key: 'darken', label: 'Darken', note: 'Dims a touch; the arrow stays put.', vars: {} },
+ { key: 'slide', label: 'Slide', note: 'The arrow nudges forward. Nothing else moves.', vars: { '--site-button-filter': 'none', '--site-button-shift': '0.35em' } },
+ {
+  key: 'spread',
+  label: 'Spread',
+  note: 'The letters open up and the arrow travels.',
+  vars: { '--site-button-filter': 'none', '--site-button-time': '300ms', '--site-button-ease': 'ease-in-out', '--site-button-shift': '0.5em', '--site-button-tracking': '0.035em' },
+ },
+ {
+  key: 'offset',
+  label: 'Offset',
+  note: 'The button lifts and a hard shadow in the eyebrow color shows under it.',
+  vars: { '--site-button-filter': 'none', '--site-button-time': '160ms', '--site-button-lift': '-3px', '--site-button-drop': '5px', '--site-button-shift': '0.25em' },
+ },
+ {
+  key: 'fill',
+  label: 'Fill',
+  note: 'Color sweeps in from the left; outlines fill solid.',
+  vars: { '--site-button-filter': 'none', '--site-button-time': '320ms', '--site-button-ease': 'cubic-bezier(0.65, 0, 0.35, 1)', '--site-button-fill': '100%', '--site-button-shift': '0.3em' },
+ },
+];
+
 const HEX = /^#[0-9a-f]{6}$/;
 const SRC = /^(?:https:\/\/[^\s"'()<>\\]{1,1990}|\/[^\s"'()<>\\]{0,1990})$/;
 const ALT_MAX = 300;
@@ -171,6 +205,8 @@ export function normalizeBrand(input) {
   if (value !== undefined) out[spec.key] = value;
  }
  if (BRAND_SHADOWS.some((shadow) => shadow.key === raw.shadow)) out.shadow = raw.shadow;
+ if (BRAND_BUTTON_ARROWS.some((arrow) => arrow.key === raw.buttonArrow)) out.buttonArrow = raw.buttonArrow;
+ if (BRAND_BUTTON_HOVERS.some((hover) => hover.key === raw.buttonHover)) out.buttonHover = raw.buttonHover;
  const logo = image(raw.logo);
  if (logo) out.logo = logo;
  const favicon = image(raw.favicon);
@@ -201,6 +237,8 @@ export function brandVars(input) {
   if (brand[spec.key] !== undefined) vars[spec.variable] = spec.css(brand[spec.key]);
  }
  if (brand.shadow) vars['--site-shadow'] = BRAND_SHADOWS.find((shadow) => shadow.key === brand.shadow).css;
+ if (brand.buttonArrow) Object.assign(vars, BRAND_BUTTON_ARROWS.find((arrow) => arrow.key === brand.buttonArrow).vars);
+ if (brand.buttonHover) Object.assign(vars, BRAND_BUTTON_HOVERS.find((hover) => hover.key === brand.buttonHover).vars);
  return vars;
 }
 

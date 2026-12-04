@@ -307,13 +307,22 @@
   text-underline-offset: 5px;
  }
 
+ /* The link moves as the site's buttons do (site.css, § Buttons). */
+ .nw-x__label {
+  transition: letter-spacing var(--site-button-time, 160ms) var(--site-button-ease, ease);
+ }
+
  .nw-x__arrow {
   display: inline-block;
-  transition: transform 160ms ease;
+  transition: transform var(--site-button-time, 160ms) var(--site-button-ease, ease);
  }
 
  .nw-x__link:hover .nw-x__arrow {
-  transform: translateX(4px);
+  transform: translateX(var(--site-button-shift, 4px));
+ }
+
+ .nw-x__link:hover .nw-x__label {
+  letter-spacing: var(--site-button-tracking);
  }
 
  .nw-x__title-link:focus-visible,
@@ -582,6 +591,7 @@
  }
 
  @media (prefers-reduced-motion: reduce) {
+  .nw-x__label,
   .nw-x__arrow {
    transition: none;
   }

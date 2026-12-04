@@ -304,7 +304,14 @@ html:has(.tb-site-header-shell.is-sticky) {
  margin-top: 26px;
 }
 
+/* How buttons move is the brand's (brand.js, BRAND_BUTTON_HOVERS): each
+   --site-button-* variable it leaves out keeps the look every site had, a
+   touch darker on hover with the arrow before the words. A variable with
+   no fallback here (tracking, drop) is one whose absence means "leave it
+   alone": the property falls back to what it inherits or its default. */
 .tb-button {
+ --tb-button-time: var(--site-button-time, 120ms);
+ --tb-button-ease: var(--site-button-ease, ease);
  display: inline-flex;
  align-items: center;
  border: 1.5px solid var(--site-accent);
@@ -314,26 +321,77 @@ html:has(.tb-site-header-shell.is-sticky) {
  font-weight: 700;
  line-height: 1.2;
  text-decoration: none;
- transition: filter 120ms ease;
+ /* Fill: a sweep of color from the left, no wider than nothing unless the brand fills. */
+ background-image: linear-gradient(var(--tb-button-fill, transparent), var(--tb-button-fill, transparent));
+ background-repeat: no-repeat;
+ background-size: 0% 100%;
+ transition:
+  filter var(--tb-button-time) var(--tb-button-ease),
+  transform var(--tb-button-time) var(--tb-button-ease),
+  box-shadow var(--tb-button-time) var(--tb-button-ease),
+  background-size var(--tb-button-time) var(--tb-button-ease),
+  color var(--tb-button-time) var(--tb-button-ease),
+  border-color var(--tb-button-time) var(--tb-button-ease);
  position: relative;
  gap: 8px;
 }
 
 .tb-button--solid {
- background: var(--site-accent);
+ --tb-button-fill: var(--site-heading);
+ background-color: var(--site-accent);
  color: var(--site-accent-ink);
 }
 
 .tb-button--outline {
+ --tb-button-fill: var(--site-accent);
  border-color: color-mix(in srgb, var(--site-accent) 30%, transparent);
- background: transparent;
+ background-color: transparent;
  color: var(--site-accent);
+}
+
+.tb-button__label {
+ transition: letter-spacing var(--tb-button-time) var(--tb-button-ease);
 }
 
 .tb-button__icon {
  flex: none;
  width: 1.1em;
  height: 1.1em;
+ transition: transform var(--tb-button-time) var(--tb-button-ease);
+}
+
+/* The arrow goes before or after the words, and travels on hover. */
+.tb-button__icon--arrow {
+ order: var(--site-button-icon-order, 0);
+}
+
+.tb-button:hover .tb-button__icon--arrow {
+ transform: translateX(var(--site-button-shift, 0px));
+}
+
+/* Spread: the words open up (unset, they keep their own spacing). */
+.tb-button:hover .tb-button__label {
+ letter-spacing: var(--site-button-tracking);
+}
+
+/* Offset: the button lifts off a hard shadow in the eyebrow color. */
+.tb-button:not(.tb-button--text, .tb-button--icon):hover {
+ transform: translate(var(--site-button-lift, 0px), var(--site-button-lift, 0px));
+ box-shadow: var(--site-button-drop) var(--site-button-drop) 0 var(--site-eyebrow);
+}
+
+/* Fill: the sweep crosses the button; an outline's words turn to the ink on brand. */
+.tb-button:hover {
+ background-size: var(--site-button-fill, 0%) 100%;
+}
+
+.tb-button--solid:hover {
+ border-color: color-mix(in srgb, var(--site-heading) var(--site-button-fill, 0%), var(--site-accent));
+}
+
+.tb-button--outline:hover {
+ border-color: color-mix(in srgb, var(--site-accent) calc(30% + 0.7 * var(--site-button-fill, 0%)), transparent);
+ color: color-mix(in srgb, var(--site-accent-ink) var(--site-button-fill, 0%), var(--site-accent));
 }
 
 /* The words alone, with an arrow unless it carries its own icon. */
@@ -347,11 +405,11 @@ html:has(.tb-site-header-shell.is-sticky) {
 .tb-button--text:not(:has(.tb-button__icon))::after {
  content: '→';
  margin-left: 6px;
- transition: transform 120ms ease;
+ transition: transform var(--tb-button-time) var(--tb-button-ease);
 }
 
 .tb-button--text:hover::after {
- transform: translateX(3px);
+ transform: translateX(var(--site-button-shift, 3px));
 }
 
 /* Just the icon, in a round button. Its label is still read out. */
@@ -375,7 +433,16 @@ html:has(.tb-site-header-shell.is-sticky) {
 }
 
 .tb-button:hover {
- filter: brightness(0.94);
+ filter: var(--site-button-filter, brightness(0.94));
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .tb-button,
+ .tb-button__label,
+ .tb-button__icon,
+ .tb-button--text::after {
+  transition: none;
+ }
 }
 
 /* ── Image ── */
