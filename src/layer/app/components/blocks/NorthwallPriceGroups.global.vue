@@ -176,7 +176,7 @@
     <p v-if="shows('aside', data.aside)" class="nw-rate__aside">
      <TbText :data="data" field="aside" />
      <template v-if="shows('aside_label', data.aside_label)">
-      {{ ' ' }}<a :href="asideHref" class="nw-rate__aside-link"><TbText :data="data" field="aside_label" /></a>
+      {{ ' ' }}<a :href="asideHref" v-bind="tabAttrs(asideHref, data.aside_to_new_tab)" class="nw-rate__aside-link"><TbText :data="data" field="aside_label" /></a>
      </template>
     </p>
    </div>
