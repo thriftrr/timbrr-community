@@ -256,6 +256,45 @@ const GROUPS = {
   deepEqual(groupHours(null), []);
   deepEqual(groupHours(['x', { open: '9', close: 'late' }]), []);
  },
+ 'one-to-one settings': () => {
+  // Every new choice defaults to how headers and footers drew before it.
+  equal(HEADER_DEFAULTS.look.width, 'page');
+  deepEqual(HEADER_DEFAULTS.look.logoPx, {});
+  deepEqual(HEADER_DEFAULTS.look.menuText, { case: 'typed', size: 'm' });
+  equal(HEADER_DEFAULTS.look.current, 'none');
+  equal(HEADER_DEFAULTS.phone.toggle, 'label');
+  equal(HEADER_DEFAULTS.phone.buttonAt, 'bottom');
+  deepEqual(HEADER_DEFAULTS.phone.extras, { contact: false, social: false });
+  equal(FOOTER_DEFAULTS.brand, 'name');
+  equal(FOOTER_DEFAULTS.look.edge, 'none');
+  deepEqual(FOOTER_DEFAULTS.look.social, { size: 'small', color: '' });
+  equal(FOOTER_DEFAULTS.look.legal, 'quiet');
+  equal(FOOTER_DEFAULTS.floating.style, 'plain');
+  // A header saved before them reads with them, nothing else moved.
+  const old = headerData({ layout: 'left', look: { background: 'dark', logo: 'large' }, phone: { style: 'full' } });
+  equal(old.look.background, 'dark');
+  equal(old.look.logo, 'large');
+  equal(old.look.width, 'page');
+  equal(old.phone.style, 'full');
+  equal(old.phone.toggle, 'label');
+  // The new values hold.
+  const set = headerData({ layout: 'left', look: { width: 'full', logoPx: { desk: 80, phone: 64 }, menuText: { case: 'upper', size: 'l' }, current: 'faded' }, phone: { style: 'drawer', toggle: 'icon', buttonAt: 'top', extras: { contact: true, social: true } } });
+  deepEqual(set.look.logoPx, { desk: 80, phone: 64 });
+  equal(set.look.menuText.case, 'upper');
+  equal(set.phone.style, 'drawer');
+  deepEqual(set.phone.extras, { contact: true, social: true });
+  // A logo size out of range keeps the rest of the look.
+  const wild = headerData({ layout: 'left', look: { background: 'brand', logoPx: { desk: 500 } } });
+  equal(wild.look.background, 'brand');
+  const foot = footerData({ layout: 'row', brand: 'none', look: { edge: 'shadow', links: { case: 'upper', size: 'm' }, current: 'brand', social: { size: 'large', color: 'accent' }, legal: 'bold' }, floating: { on: true, label: 'GIFT CARDS', to: '/gift-cards', style: 'offset', color: 'eyebrow' } });
+  equal(foot.layout, 'row');
+  equal(foot.brand, 'none');
+  deepEqual(foot.look.social, { size: 'large', color: 'accent' });
+  equal(foot.floating.style, 'offset');
+  equal(foot.floating.color, 'eyebrow');
+  // An unknown layout falls back, as before.
+  equal(footerData({ layout: 'zigzag' }).layout, 'columns');
+ },
 };
 
 let failed = false;

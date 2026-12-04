@@ -34,6 +34,20 @@ export function paletteVar(key) {
 
 const iconShape = z.object({ on, to: address }).default({ on: false, to: '' });
 
+// Menu and footer link words (FB 1:1 swap): their case and size. Caps only
+// ever apply to the bar and the footer's links, never the phone menu, which
+// keeps the words as typed.
+const linkText = z
+ .object({
+  case: z.enum(['typed', 'upper']).default('typed'),
+  size: z.enum(['s', 'm', 'l']).default('m'),
+ })
+ .default({ case: 'typed', size: 'm' });
+// How the link to the page being looked at is marked.
+const currentMark = z.enum(['none', 'faded', 'brand', 'underline']).default('none');
+// A logo height in px, or unset for the look's small/medium/large.
+const logoPx = z.number().int().min(24).max(96).optional();
+
 export const headerSchema = z.object({
  layout: z.enum(['left', 'center', 'button']).default('left'),
  // Never saved: the studio's hover preview of a phone menu style sets it, to
@@ -102,8 +116,16 @@ export const headerSchema = z.object({
     .object({ bg: colorKey, ink: colorKey, button: colorKey, buttonInk: colorKey })
     .default({ bg: '', ink: '', button: '', buttonInk: '' }),
    font: frameFont,
+   // Page width keeps to Branding's page width, like the blocks; full runs
+   // the bar edge to edge (with the gutter).
+   width: z.enum(['page', 'full']).default('page'),
+   // The logo's height in px, on wide screens and on phones; unset follows
+   // `logo`. The bar grows with it.
+   logoPx: z.object({ desk: logoPx, phone: logoPx }).default({}),
+   menuText: linkText,
+   current: currentMark,
   })
-  .default({ background: 'light', height: 'regular', edge: 'line', button: 'filled', logo: 'medium', colors: { bg: '', ink: '', button: '', buttonInk: '' }, font: '' }),
+  .default({ background: 'light', height: 'regular', edge: 'line', button: 'filled', logo: 'medium', colors: { bg: '', ink: '', button: '', buttonInk: '' }, font: '', width: 'page', logoPx: {}, menuText: { case: 'typed', size: 'm' }, current: 'none' }),
  // Show the site's social icons (Site details, FB-122) in the bar.
  showSocial: z.boolean().default(false),
  // The starting look the studio last applied, so it can say what's been
@@ -112,7 +134,8 @@ export const headerSchema = z.object({
  sticky: z.enum(['never', 'always', 'up']).default('never'),
  phone: z
   .object({
-   style: z.enum(['accordion', 'drill', 'full']).default('accordion'),
+   // drawer: a white panel from the right over the dimmed page.
+   style: z.enum(['accordion', 'drill', 'full', 'drawer']).default('accordion'),
    pins: z
     .object({
      button: on,
@@ -120,8 +143,14 @@ export const headerSchema = z.object({
      cart: on,
     })
     .default({ button: false, phone: false, cart: false }),
+   // The menu button: the icon alone, or the icon and the word Menu.
+   toggle: z.enum(['icon', 'label']).default('label'),
+   // Where the main button sits in the open menu.
+   buttonAt: z.enum(['top', 'bottom']).default('bottom'),
+   // Site details shown in the open menu: phone and email, social icons.
+   extras: z.object({ contact: on, social: on }).default({ contact: false, social: false }),
   })
-  .default({ style: 'accordion', pins: { button: false, phone: false, cart: false } }),
+  .default({ style: 'accordion', pins: { button: false, phone: false, cart: false }, toggle: 'label', buttonAt: 'bottom', extras: { contact: false, social: false } }),
 });
 
 // Site details' networks (shared/utils/site-details.js in the studio), in the
@@ -129,7 +158,10 @@ export const headerSchema = z.object({
 export const SOCIAL_NETWORKS = ['instagram', 'facebook', 'x', 'youtube', 'linkedin', 'tiktok', 'pinterest'];
 
 export const footerSchema = z.object({
- layout: z.enum(['columns', 'centered', 'slim']).default('columns'),
+ // row: every link in one centered row, then the icons and the small print.
+ layout: z.enum(['columns', 'centered', 'slim', 'row']).default('columns'),
+ // What stands for the site: its name, its logo, or nothing.
+ brand: z.enum(['name', 'logo', 'none']).default('name'),
  columns: navListSchema,
  newsletter: z
   .object({
@@ -153,8 +185,18 @@ export const footerSchema = z.object({
  // old list, drawn until convert-blocks folds it into Site details.
  showSocial: z.boolean().optional(),
  look: z
-  .object({ colors: z.object({ bg: colorKey, ink: colorKey }).default({ bg: '', ink: '' }), font: frameFont })
-  .default({ colors: { bg: '', ink: '' }, font: '' }),
+  .object({
+   colors: z.object({ bg: colorKey, ink: colorKey }).default({ bg: '', ink: '' }),
+   font: frameFont,
+   // What sits between the page and the footer.
+   edge: z.enum(['none', 'line', 'shadow']).default('none'),
+   links: linkText,
+   current: currentMark,
+   // The social icons' size and color ( is the footer's own).
+   social: z.object({ size: z.enum(['small', 'large']).default('small'), color: colorKey }).default({ size: 'small', color: '' }),
+   legal: z.enum(['quiet', 'bold']).default('quiet'),
+  })
+  .default({ colors: { bg: '', ink: '' }, font: '', edge: 'none', links: { case: 'typed', size: 'm' }, current: 'none', social: { size: 'small', color: '' }, legal: 'quiet' }),
  // The footer's own social list, from before Site details had one. Read, never
  // written by the studio any more.
  social: z
@@ -176,8 +218,12 @@ export const footerSchema = z.object({
    on,
    label: z.string().max(40).default(''),
    to: address,
+   // plain: the brand color with a soft shadow; offset: a white edge and a
+   // solid block of `color` set behind it ('' is the eyebrow color).
+   style: z.enum(['plain', 'offset']).default('plain'),
+   color: colorKey,
   })
-  .default({ on: false, label: '', to: '' }),
+  .default({ on: false, label: '', to: '', style: 'plain', color: '' }),
 });
 
 export const SOCIAL_MARKS = {

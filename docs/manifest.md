@@ -548,30 +548,51 @@ with the defaults (`headerFromSite`), so there's one way of drawing them.
   colors: { bg: '', ink: '', button: '', buttonInk: '' },  // Branding palette keys (utils/brand.js
                                        // BRAND_COLORS: 'accent', 'dark', 'surface'…); '' keeps `background`'s
   font: '',                            // '' | 'display' | 'body': one of the brand's two text fonts
+  width: 'page',                       // 'page' (Branding's page width) | 'full' (edge to edge)
+  logoPx: {},                          // { desk?, phone? }: a logo height in px, 24–96; unset follows `logo`.
+                                       // With one, the bar is the logo plus 8/16/24px (height) above and below
+  menuText: { case: 'typed', size: 'm' },  // 'typed' | 'upper' (the bar only, never the phone menu); 's' | 'm' | 'l'
+  current: 'none',                     // the page being looked at: 'none' | 'faded' | 'brand' | 'underline'
  },
  showSocial: false,                    // the site's social icons, from site.details.social
  start: '',                            // the studio's starting look; the site ignores it
  sticky: 'never',                      // 'never' | 'always' | 'up'
  phone: {
-  style: 'accordion',                  // 'accordion' | 'drill' | 'full'
+  style: 'accordion',                  // 'accordion' | 'drill' | 'full' | 'drawer' (a panel from the right)
   pins: { button: false, phone: false, cart: false },
+  toggle: 'label',                     // the menu button: 'label' (☰ Menu) | 'icon' (☰ alone)
+  buttonAt: 'bottom',                  // the main button in the open menu: 'bottom' | 'top'
+  extras: { contact: false, social: false },  // phone and email, social icons, from site.details, in the open menu
  },
 }
 
 // site_footer
 {
- layout: 'columns',                    // 'columns' | 'centered' | 'slim'
+ layout: 'columns',                    // 'columns' | 'centered' | 'slim' | 'row' (every link in one centered row)
+ brand: 'name',                        // what stands for the site: 'name' | 'logo' (Branding's) | 'none'
  columns: [],                          // NavItem[]: an item with children is a headed column
  newsletter: { on: false, headline: '', label: '', to: '' },  // words and a link, not a form
  contact: { hours: false, address: false, phone: false },     // from site.details
  showSocial: true,                     // the site's social icons from site.details.social; missing on
                                        // a footer not converted yet, which follows `social`
- look: { colors: { bg: '', ink: '' }, font: '' },  // palette keys and a brand font, as the header's
+ look: {
+  colors: { bg: '', ink: '' }, font: '',  // palette keys and a brand font, as the header's
+  edge: 'none',                        // above the footer: 'none' | 'line' | 'shadow'
+  links: { case: 'typed', size: 'm' },  // as the header's menuText, for the footer's links
+  current: 'none',                     // as the header's
+  social: { size: 'small', color: '' },  // 'small' | 'large'; a palette key, '' the footer's own
+  legal: 'quiet',                      // 'quiet' | 'bold'
+ },
  social: [],                           // retired: the footer's own list [{ network, to }]. Still drawn, with
                                        // site.details.social's, until convert-blocks folds it into Site details
  legal: '',                            // 300; empty draws "© year name"
  legal_links: [],                      // NavEntry[], 4 at most
+ floating: { on: false, label: '', to: '', style: 'plain', color: '' },  // one button fixed in the corner;
+                                       // style 'plain' | 'offset' (a white edge and a block of `color`, '' the eyebrow color)
 }
+
+Every one of these defaults is how the header and footer drew before it
+existed, so a saved frame doesn't move until someone picks something.
 ```
 
 A frame saved in the shape before this one (`style`, `cta`, `bar`; a
