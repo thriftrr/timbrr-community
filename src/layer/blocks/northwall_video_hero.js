@@ -22,7 +22,7 @@ export default defineBlock({
   video_url: z.string().max(2000).default(''),
   image: imageSchema.default({ src: '', alt: '' }),
   words: z.enum(['center', 'left', 'bottom']).default('center'),
-  height: z.enum(['full', 'tall']).default('full'),
+  height: z.enum(['full', 'tall', 'banner']).default('full'),
   shade: z.enum(['light', 'medium', 'dark']).default('medium'),
   // Not offered any more: the ridge is a block of its own (northwall_edge).
   // Kept so a hero saved with it still validates and still draws its ridge
@@ -53,6 +53,7 @@ export default defineBlock({
    options: [
     { label: 'Full screen', value: 'full' },
     { label: 'Tall', value: 'tall' },
+    { label: 'Banner', value: 'banner' },
    ],
   },
   {

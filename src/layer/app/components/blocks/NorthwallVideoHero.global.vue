@@ -105,6 +105,12 @@
   min-height: clamp(440px, 62vw, 720px);
  }
 
+ /* Banner: a short opener for an inner page, a photo strip with its title,
+    as the old site's page headers were. */
+ .tb-section.nw-vhero--banner {
+  min-height: clamp(280px, 30vw, 440px);
+ }
+
  .tb-section.nw-vhero--bottom {
   align-items: flex-end;
  }

@@ -144,8 +144,9 @@ Community shelf; the type carries the brand's prefix)
 North Wall, a climbing gym:
 
 - `northwall_video_hero` Video hero: a headline over a silent, looping
-  background video. Words centered, left or bottom left; full screen or tall;
-  three shades. The picture stands in until the video plays, for anyone who's
+  background video. Words centered, left or bottom left; full screen, tall,
+  or a short Banner for an inner page (a picture alone is fine); three
+  shades. The picture stands in until the video plays, for anyone who's
   asked for less motion, and on the canvas. There's a pause button.
 - `northwall_edge` Ridge edge: the gym's mountain ridge as a block of its
   own. It's pulled up by its own height, so it cuts into the bottom of the
@@ -212,6 +213,14 @@ North Wall, a climbing gym:
   and a button to the left and the numbers two by two. Numbers are kept as
   `{ value, label }` like Core Stats', so a page's stats carry over, and Count
   up is Core Stats' (words with no digits, like "Weekly", just show).
+- `northwall_rooms` Rooms: the Our Gym page's rooms, two to four, each a
+  photo, its size (a number and a small unit), a name, a line of summary and
+  up to four facts (a bold value, then what it means), with a rich-text note
+  of small print under them. No buttons: a room isn't a page. Floor plan
+  (the default) sets the photos side by side, each as wide as its room is
+  big (to scale from the size's digits, a tiny room at about 15% of the row;
+  evenly if any size has no number), and lines every room's facts up on one line.
+  Panels puts the words on tall photos and reads best on Dark.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
