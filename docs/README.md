@@ -137,6 +137,27 @@ it, so searching the tray still finds it. Why, and how pages move over:
   "Opens on" picks the first room. On the studio's canvas it holds still, so
   a click selects the block; it runs in Preview and on the site. The studio
   needs no change for it (its icon is `monitor`).
+- `timbrr_prices` Timbrr prices: timbrr.app's own price list, for the Timbrr
+  site only. Four views: a picker (quick picks that tick a pack, a checkbox
+  per add-on, Coming soon ones without, and a live receipt of the bill the
+  studio would send; on a phone the total is a bar stuck to the bottom of
+  the block), the packs, the Everything band, and every add-on cheapest
+  first. No price is a field: they come from the studio's
+  `GET /api/public/prices` (its `shared/utils/addons.js`, which Stripe bills
+  from) through `/__timbrr/prices`, kept an hour at the edge, and the receipt
+  is the studio's `bestMix` (`app/utils/timbrr-prices.js`;
+  `scripts/check-prices.mjs` checks it against an exhaustive search and, with
+  the studio beside this repo, against the studio's own on every set of
+  add-ons). Drawn on the server with the first quick pick ticked, so it
+  reads without JavaScript. A studio that has never answered draws "Prices
+  are on their way".
+- `timbrr_try_hero` Timbrr try hero: the Hero (drawn by it, through its
+  `#action` slot) with a website address field and "See my site" where the
+  buttons go, and a small "No website yet? Start from scratch" link. A plain
+  GET form to the studio's `/forestrr/start/try?url=…`, which fills the
+  address in and starts by itself; it calls nothing, so no AI is spent before
+  the visitor's email. For the Timbrr site only: anywhere else it would send
+  that site's visitors to Timbrr.
 
 **Community** (`owner` set: commissioned by one brand, on every site's
 Community shelf; the type carries the brand's prefix)
