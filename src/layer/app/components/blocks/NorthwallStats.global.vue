@@ -1,7 +1,7 @@
 <script setup>
  // North Wall's stat strip: a few big numbers, each with a small unit after it
  // and a line saying what it means. Three looks: a Strip between two thin
- // rules with a short eyebrow-colored tick over each number, framed Tiles with
+ // rules (the unit in the eyebrow color is its accent), framed Tiles with
  // the gym's hard offset shadow (as Prices & visit), or a centered Band with an
  // icon over each number. "Words beside" puts the headline, an intro and a
  // button on the left and the numbers two by two.
@@ -253,7 +253,7 @@
   color: var(--site-muted);
  }
 
- /* ── Strip: between two thin rules, a short tick over each number ── */
+ /* ── Strip: between two thin rules; the units carry the accent ── */
  .nw-st--strip .nw-st__list {
   border-top: 1px solid var(--site-heading);
   border-bottom: 1px solid var(--site-heading);
@@ -265,17 +265,6 @@
 
  .nw-st--strip .nw-st__item + .nw-st__item {
   border-left: 1px solid var(--site-border);
- }
-
- .nw-st--strip .nw-st__item::before {
-  content: '';
-  position: absolute;
-  /* Sits on the top rule, standing 1px proud of it. */
-  top: -2px;
-  left: clamp(16px, 2vw, 28px);
-  width: 44px;
-  height: 2px;
-  background: var(--site-eyebrow);
  }
 
  .nw-st--strip.nw-st--beside .nw-st__item {
@@ -291,10 +280,6 @@
 
  .nw-st--strip.nw-st--beside .nw-st__item:nth-last-child(-n + 2) {
   border-bottom: 0;
- }
-
- .nw-st--strip.nw-st--beside .nw-st__item::before {
-  display: none;
  }
 
  /* ── Tiles: framed, paper on any band, the gym's hard offset shadow ── */
@@ -387,10 +372,6 @@
   .nw-st--strip .nw-st__item:nth-last-child(-n + 2):nth-child(odd),
   .nw-st--strip .nw-st__item:last-child {
    border-bottom: 0;
-  }
-
-  .nw-st--strip .nw-st__item::before {
-   display: none;
   }
 
   .nw-st--tiles .nw-st__list {
