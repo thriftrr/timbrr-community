@@ -4,9 +4,10 @@
 // Ages read right, ended sessions drop off, the next-session line, an entry
 // read from the studio's shape, and the audience chips and pick.
 import assert from 'node:assert/strict';
-import { nwSameWords, nwWhenParts, nwAges, nwAudiences, nwNextLine, nwPicked, nwProgram, nwShortDate, nwUpcoming } from '../app/utils/northwall-programs.js';
+import { nwWho, nwSameWords, nwWhenParts, nwAges, nwAudiences, nwNextLine, nwPicked, nwProgram, nwShortDate, nwUpcoming } from '../app/utils/northwall-programs.js';
 import index from '../blocks/northwall_program_index.js';
 import schedule from '../blocks/northwall_program_schedule.js';
+import sheet from '../blocks/northwall_program_sheet.js';
 
 const today = '2026-12-04';
 const club = [
@@ -93,6 +94,14 @@ const cases = {
   assert.ok(!nwSameWords('Teens Mon · Kids Tue · 4:30–6 pm', 'Teens Mon · Kids Tue or Fri · 4:30–6 pm'));
   assert.ok(!nwSameWords('', ''));
   assert.deepEqual(nwWhenParts('Fridays · 6:30–8 pm'), ['Fridays', '6:30–8 pm']);
+ },
+ 'who reads as a line; the story is the entry\'s own visible blocks': () => {
+  assert.equal(nwWho(['Teens', 'Adults']), 'Teens & adults');
+  assert.equal(nwWho(['Kids', 'Teens', 'Adults']), 'Kids, teens & adults');
+  assert.equal(nwWho(['Adults']), 'Adults');
+  const p = nwProgram({ id: 'y', title: 'Yoga', fields: [{ key: 'body', kind: 'blocks', value: [{ id: 'a', type: 'copy', data: {} }, { id: 'b', type: 'copy', hidden: true, data: {} }, null] }] }, today);
+  assert.deepEqual(p.story.map((b) => b.id), ['a']);
+  assert.equal(sheet.schema.parse(sheet.defaults).program, '{slug}');
  },
  'the blocks start from the Programs collection in its Order': () => {
   const i = index.schema.parse(index.defaults);
