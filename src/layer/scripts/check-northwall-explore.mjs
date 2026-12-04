@@ -5,7 +5,7 @@
 // its words, facts), typed tiles with the paths the canvas types into, and
 // the block's own defaults.
 import assert from 'node:assert/strict';
-import { NWX_LINK_WORDS, nwxColumns, nwxEntryTiles, nwxFacts, nwxFieldKeys, nwxKeys, nwxTypedTiles } from '../app/utils/northwall-explore.js';
+import { NWX_LINK_WORDS, nwxColumns, nwxLook, nwxEntryTiles, nwxFacts, nwxFieldKeys, nwxKeys, nwxTypedTiles } from '../app/utils/northwall-explore.js';
 import block from '../blocks/northwall_explore.js';
 
 // North Wall's Programs collection, as the studio names its fields.
@@ -100,10 +100,14 @@ const cases = {
  'two, three or four across, three otherwise': () => {
   assert.deepEqual(['2', '3', '4', '5', '', undefined].map(nwxColumns), [2, 3, 4, 3, 3, 3]);
  },
+ 'five looks, Columns otherwise': () => {
+  assert.deepEqual(['rows', 'alternate', 'index', 'strip', 'cards', undefined].map(nwxLook), ['rows', 'alternate', 'index', 'strip', 'columns', 'columns']);
+ },
  'the block’s defaults draw three tiles on a new block': () => {
   const data = block.schema.parse(block.defaults);
   assert.equal(data.from, 'typed');
   assert.equal(data.columns, '3');
+  assert.equal(data.look, 'columns');
   const tiles = nwxTypedTiles(data.items);
   assert.deepEqual(tiles.map((tile) => `${tile.title} → ${tile.to}`), ['Our Gym → /our-gym', 'Memberships → /memberships', 'Programs → /programs']);
   assert.ok(tiles.every((tile) => tile.image.src && tile.image.alt && tile.summary && tile.link_label && tile.facts.length === 3));
