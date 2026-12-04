@@ -71,7 +71,7 @@
    // What a big menu holds beside its links (schema/frames.js, navItem).
    const feature = kind === 'mega' && item.feature ? { ...item.feature, link: linkTo(item.feature), src: safeSrc(item.feature.image?.src) } : null;
    const button = kind === 'mega' && item.button ? { ...item.button, link: linkTo(item.button) } : null;
-   return { ...linked(item), at, kind, children, columns: kind === 'mega' ? megaColumns(children) : [], feature, button };
+   return { ...linked(item), at, kind, children, columns: kind === 'mega' ? megaColumns(children) : [], feature, button, here: isHere(item.to) };
   }).concat(memberItem.value ? [memberItem.value] : []),
  );
  // The header's own announcement wins. Without one, Site details' automatic
@@ -84,6 +84,16 @@
   const text = header.value && details?.notice === true ? closureNotice(details.closedDays, details.timezone, new Date(), 7, details.hours) : '';
   return text ? { text, link: { is: 'span' } } : null;
  });
+ // The page being looked at, for the look's `current` mark: an item whose
+ // address is this path, or a page under it (/programs for /programs/yoga).
+ // Home only counts on Home. A link elsewhere, or none, is never here.
+ const route = useRoute();
+ function isHere(to) {
+  if (typeof to !== 'string' || !to.startsWith('/')) return false;
+  const path = to.split(/[?#]/)[0].replace(/\/+$/, '');
+  const here = route.path.replace(/\/+$/, '');
+  return path === '' ? here === '' : here === path || here.startsWith(`${path}/`);
+ }
  const utility = computed(() => (header.value?.utility.on ? named(header.value.utility.links).map(linked) : []));
  const primary = computed(() => button(header.value?.primary));
  const secondary = computed(() => button(header.value?.secondary));
@@ -128,13 +138,25 @@
 
  // The site's social icons, from Site details, when the header's switch is on
  // (FB-122). On the bar beside the icons, and in the menu on a phone.
- const socials = computed(() =>
-  header.value?.showSocial
-   ? socialLinks(props.site.details)
-     .map((row) => ({ ...row, href: safeHref(row.href) }))
-     .filter((row) => row.href)
-   : [],
+ const allSocials = computed(() =>
+  socialLinks(props.site.details)
+   .map((row) => ({ ...row, href: safeHref(row.href) }))
+   .filter((row) => row.href),
  );
+ const socials = computed(() => (header.value?.showSocial ? allSocials.value : []));
+ // In the open menu: the bar's icons when the switch is on, or the menu's
+ // own (phone.extras.social) when it isn't.
+ const sheetSocials = computed(() => (header.value?.showSocial || header.value?.phone.extras.social ? allSocials.value : []));
+ // Phone and email from Site details, in the open menu (phone.extras.contact).
+ const contact = computed(() => {
+  if (!header.value?.phone.extras.contact) return [];
+  const email = String(props.site.details?.email ?? '').trim();
+  return [
+   phone.value && { key: 'phone', text: phone.value, link: dial.value ? { is: 'a', href: dial.value } : { is: 'span' } },
+   /^[^\s@]+@[^\s@]+$/.test(email) && { key: 'email', text: email, link: { is: 'a', href: `mailto:${email}` } },
+  ].filter(Boolean);
+ });
+ const buttonTop = computed(() => header.value?.phone.buttonAt === 'top' && layout.value !== 'button');
 
  // The look's palette colors and font (FB-123). Any color chosen turns the bar
  // into a custom one: what's left unchosen keeps what `background` gives.
@@ -157,7 +179,13 @@
    style['--tb-btn-bg'] = button;
    style['--tb-btn-ink'] = paletteVar(colors.buttonInk) || 'var(--site-accent-ink)';
   }
-  return { style, custom: Boolean(bg || ink), button: Boolean(button), font: look?.font ?? '' };
+  // A logo height in px (look.logoPx): the phone's falls back to the wide one.
+  const px = look?.logoPx ?? {};
+  if (px.desk || px.phone) {
+   style['--tb-logo-h'] = `${px.desk ?? px.phone}px`;
+   style['--tb-logo-h-phone'] = `${px.phone ?? px.desk}px`;
+  }
+  return { style, custom: Boolean(bg || ink), button: Boolean(button), font: look?.font ?? '', logoPx: Boolean(px.desk || px.phone) };
  });
 
  // What stays on the bar on a phone. The button layout always has its button
@@ -176,7 +204,7 @@
  // Icons have no place of their own on a phone's bar, so what isn't pinned
  // there goes in the menu with the utility links.
  const menuIcons = computed(() => icons.value.filter((icon) => !pins.value[icon.key]));
- const hasMenu = computed(() => Boolean(items.value.length || utility.value.length || secondary.value || menuIcons.value.length || (primary.value && layout.value !== 'button')));
+ const hasMenu = computed(() => Boolean(items.value.length || contact.value.length || utility.value.length || secondary.value || menuIcons.value.length || (primary.value && layout.value !== 'button')));
 
  // Too much for the bar: it gives way to the phone menu sooner. The sum is
  // the studio's nudge about a crowded bar.
@@ -294,7 +322,7 @@
 
  function onPress(event) {
   if (!event.target.closest?.('.tb-site-header__item.is-open')) shut();
-  if (sheet.value?.open && !bar.value?.contains(event.target)) sheet.value.open = false;
+  if (sheet.value?.open && (!bar.value?.contains(event.target) || event.target === sheet.value)) sheet.value.open = false;
  }
 
  function onKey(event) {
@@ -362,7 +390,7 @@
   <header
    ref="bar"
    class="tb-site-header"
-   :class="[`tb-site-header--${layout}`, `tb-site-header--menu-${header.menuAt ?? 'left'}`, `tb-site-header--phone-${header.phone.style}`, palette.custom ? 'tb-site-header--bg-custom' : `tb-site-header--bg-${header.look.background}`, palette.button && 'tb-site-header--btn-custom', palette.font && `tb-site-header--font-${palette.font}`, `tb-site-header--height-${header.look.height}`, `tb-site-header--edge-${header.look.edge}`, `tb-site-header--cta-${header.look.button}`, `tb-site-header--logo-${header.look.logo}`, { 'is-live': live, 'is-away': away, 'is-crowded': crowded }]"
+   :class="[`tb-site-header--${layout}`, `tb-site-header--menu-${header.menuAt ?? 'left'}`, `tb-site-header--phone-${header.phone.style}`, palette.custom ? 'tb-site-header--bg-custom' : `tb-site-header--bg-${header.look.background}`, palette.button && 'tb-site-header--btn-custom', palette.font && `tb-site-header--font-${palette.font}`, `tb-site-header--height-${header.look.height}`, `tb-site-header--edge-${header.look.edge}`, `tb-site-header--cta-${header.look.button}`, `tb-site-header--logo-${header.look.logo}`, `tb-site-header--width-${header.look.width}`, `tb-site-header--text-${header.look.menuText.size}`, `tb-site-header--here-${header.look.current}`, `tb-site-header--toggle-${header.phone.toggle}`, { 'tb-site-header--caps': header.look.menuText.case === 'upper', 'tb-site-header--logo-px': palette.logoPx, 'is-live': live, 'is-away': away, 'is-crowded': crowded }]"
    :style="palette.style"
    @click="onClick"
    @focusin="hidden = false"
@@ -398,8 +426,8 @@
        @focusin="focusIn(index)"
        @focusout="focusOut($event, index)"
       >
-       <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" class="tb-site-header__link">{{ item.label }}</component>
-       <button v-else type="button" class="tb-site-header__link" :aria-expanded="open === index" :aria-controls="`${uid}-${index}`" @click="press(index)">
+       <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" class="tb-site-header__link" :aria-current="item.here ? 'page' : undefined">{{ item.label }}</component>
+       <button v-else type="button" class="tb-site-header__link" :data-here="item.here || undefined" :aria-expanded="open === index" :aria-controls="`${uid}-${index}`" @click="press(index)">
         {{ item.label }}<span class="tb-site-header__caret" aria-hidden="true">▾</span>
        </button>
 
@@ -483,7 +511,7 @@
     </div>
 
     <details v-if="hasMenu" ref="sheet" class="tb-site-header__menu" @toggle="sheetToggled">
-     <summary class="tb-site-header__toggle">
+     <summary class="tb-site-header__toggle" :aria-label="header.phone.toggle === 'icon' ? 'Menu' : undefined">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
        <path class="tb-site-header__bars" d="M4 7h16M4 12h16M4 17h16" />
        <path class="tb-site-header__cross" d="M6 6l12 12M18 6L6 18" />
@@ -494,6 +522,9 @@
      <div class="tb-site-header__sheet">
       <div class="tb-site-header__sheet-body">
        <div class="tb-site-header__sheet-scroll">
+        <p v-if="primary && buttonTop" class="tb-site-header__sheet-top">
+         <component :is="primary.link.is" :to="primary.link.to" :href="primary.link.href" data-tb-button="primary" class="tb-site-header__cta">{{ primary.label }}</component>
+        </p>
         <nav v-if="items.length" aria-label="Main">
          <ul v-if="layout === 'button'" class="tb-site-header__overlay">
           <li v-for="(item, index) in items" :key="index">
@@ -508,7 +539,7 @@
 
          <ul v-else class="tb-site-header__stack">
           <li v-for="(item, index) in items" :key="index">
-           <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" class="tb-site-header__row">{{ item.label }}</component>
+           <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" class="tb-site-header__row" :aria-current="item.here ? 'page' : undefined">{{ item.label }}</component>
            <details v-else class="tb-site-header__fold" :name="uid">
             <summary class="tb-site-header__row">{{ item.label }}</summary>
             <div class="tb-site-header__drawer">
@@ -542,10 +573,32 @@
           </li>
          </ul>
         </nav>
+        <div v-if="contact.length || (sheetSocials.length && !socials.length)" class="tb-site-header__extras">
+         <ul v-if="contact.length" class="tb-site-header__contact">
+          <li v-for="row in contact" :key="row.key">
+           <component :is="row.link.is" :href="row.link.href" class="tb-site-header__contact-link">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <path v-if="row.key === 'phone'" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+             <template v-else><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></template>
+            </svg>
+            {{ row.text }}
+           </component>
+          </li>
+         </ul>
+         <ul v-if="sheetSocials.length && !socials.length" class="tb-site-header__social tb-site-header__social--extras">
+          <li v-for="row in sheetSocials" :key="row.network">
+           <a class="tb-site-header__network" :href="row.href" :aria-label="row.label">
+            <svg width="30" height="30" viewBox="0 0 24 24" :fill="row.line ? 'none' : 'currentColor'" :stroke="row.line ? 'currentColor' : 'none'" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+             <path :d="row.path" />
+            </svg>
+           </a>
+          </li>
+         </ul>
+        </div>
        </div>
       </div>
 
-      <div v-if="utility.length || menuIcons.length || socials.length || secondary || (primary && layout !== 'button')" class="tb-site-header__sheet-foot">
+      <div v-if="utility.length || menuIcons.length || socials.length || secondary || (primary && layout !== 'button' && !buttonTop)" class="tb-site-header__sheet-foot">
        <ul v-if="socials.length" class="tb-site-header__social tb-site-header__social--sheet">
         <li v-for="row in socials" :key="row.network">
          <a class="tb-site-header__network" :href="row.href" :aria-label="row.label">
@@ -564,7 +617,7 @@
         </li>
        </ul>
        <component :is="secondary.link.is" v-if="secondary" :to="secondary.link.to" :href="secondary.link.href" data-tb-button="secondary" class="tb-site-header__cta tb-site-header__cta--outline tb-site-header__cta--wide">{{ secondary.label }}</component>
-       <component :is="primary.link.is" v-if="primary && layout !== 'button'" :to="primary.link.to" :href="primary.link.href" data-tb-button="primary" class="tb-site-header__cta tb-site-header__cta--wide">{{ primary.label }}</component>
+       <component :is="primary.link.is" v-if="primary && layout !== 'button' && !buttonTop" :to="primary.link.to" :href="primary.link.href" data-tb-button="primary" class="tb-site-header__cta tb-site-header__cta--wide">{{ primary.label }}</component>
       </div>
      </div>
     </details>
@@ -1621,5 +1674,212 @@
 
  .tb-site-header--font-body {
   font-family: var(--site-font-body);
+ }
+
+ /* Width (look.width): full runs the rows edge to edge, less the gutter. */
+ .tb-site-header--width-full .tb-wrap {
+  width: calc(100% - 2 * var(--site-gutter));
+  max-width: none;
+ }
+
+ /* A logo height in px (look.logoPx), on wide screens and on phones. The bar
+    is the logo plus Space around: 8, 16 or 24 above and below. */
+ .tb-site-header--logo-px .tb-site-header__logo {
+  max-width: calc(var(--tb-logo-h) * 5);
+  height: var(--tb-logo-h);
+ }
+
+ .tb-site-header--logo-px .tb-site-header__bar {
+  min-height: 0;
+  padding-block: 16px;
+ }
+
+ .tb-site-header--logo-px.tb-site-header--height-compact .tb-site-header__bar {
+  padding-block: 8px;
+ }
+
+ .tb-site-header--logo-px.tb-site-header--height-roomy .tb-site-header__bar {
+  padding-block: 24px;
+ }
+
+ @media (max-width: 859px) {
+  .tb-site-header--logo-px .tb-site-header__logo {
+   max-width: calc(var(--tb-logo-h-phone) * 5);
+   height: var(--tb-logo-h-phone);
+  }
+ }
+
+ /* Menu text (look.menuText): the bar's links and buttons, never the phone
+    menu, which keeps the words as typed. */
+ .tb-site-header--text-s .tb-site-header__link {
+  font-size: 13.5px;
+ }
+
+ .tb-site-header--text-l .tb-site-header__link {
+  font-size: 16px;
+ }
+
+ .tb-site-header--text-l .tb-site-header__buttons .tb-site-header__cta,
+ .tb-site-header--text-l .tb-site-header__pins .tb-site-header__cta,
+ .tb-site-header--text-l .tb-site-header__sheet-top .tb-site-header__cta {
+  padding: 10px 13px;
+  font-size: 18px;
+ }
+
+ .tb-site-header--caps .tb-site-header__links > li > .tb-site-header__link {
+  text-transform: uppercase;
+ }
+
+ /* The page being looked at (look.current), on the bar and in the menu. */
+ .tb-site-header--here-faded .tb-site-header__link[aria-current='page'],
+ .tb-site-header--here-faded .tb-site-header__link[data-here],
+ .tb-site-header--here-faded .tb-site-header__row[aria-current='page'] {
+  opacity: 0.45;
+ }
+
+ .tb-site-header--here-brand .tb-site-header__link[aria-current='page'],
+ .tb-site-header--here-brand .tb-site-header__link[data-here],
+ .tb-site-header--here-brand .tb-site-header__row[aria-current='page'] {
+  color: var(--site-accent);
+ }
+
+ .tb-site-header--here-underline .tb-site-header__link[aria-current='page'],
+ .tb-site-header--here-underline .tb-site-header__link[data-here] {
+  box-shadow: inset 0 -2px 0 currentColor;
+ }
+
+ .tb-site-header--here-underline .tb-site-header__row[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+ }
+
+ /* The menu button (phone.toggle): the icon alone, bigger, with no box. */
+ .tb-site-header--toggle-icon .tb-site-header__toggle {
+  justify-content: center;
+  min-width: 44px;
+  border-color: transparent;
+  padding: 4px;
+ }
+
+ .tb-site-header--toggle-icon .tb-site-header__toggle svg {
+  width: 40px;
+  height: 40px;
+  stroke-width: 1.6;
+ }
+
+ .tb-site-header--toggle-icon .tb-site-header__menu > .tb-site-header__toggle .tb-site-header__when-shut,
+ .tb-site-header--toggle-icon .tb-site-header__menu[open] > .tb-site-header__toggle .tb-site-header__when-open {
+  display: none;
+ }
+
+ .tb-site-header--toggle-icon .tb-site-header__menu[open] > .tb-site-header__toggle {
+  background: none;
+ }
+
+ /* The main button at the top of the open menu (phone.buttonAt). */
+ .tb-site-header__sheet-top {
+  margin: 0;
+  padding: 20px var(--tb-sheet-inset) 8px;
+ }
+
+ /* Phone and email, and the social icons, from Site details (phone.extras). */
+ .tb-site-header__extras {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-inline: var(--tb-sheet-inset);
+  border-top: 1px solid var(--site-border);
+  padding-block: 24px;
+ }
+
+ .tb-site-header__contact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+ }
+
+ .tb-site-header__contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--site-heading);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+ }
+
+ .tb-site-header__social--extras {
+  justify-content: center;
+  gap: 14px;
+  color: var(--site-accent);
+ }
+
+ .tb-site-header__social--extras .tb-site-header__network {
+  width: 48px;
+  height: 48px;
+  color: var(--site-accent);
+ }
+
+ .tb-site-header__social--extras svg {
+  width: 32px;
+  height: 32px;
+ }
+
+ /* Drawer (phone.style): the menu slides in from the right as a white panel
+    over the dimmed page, with big words and no rules, and the toggle turns
+    into its close button in the corner. */
+ .tb-site-header--phone-drawer .tb-site-header__menu[open]::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: color-mix(in srgb, var(--site-dark) 62%, transparent);
+ }
+
+ .tb-site-header--phone-drawer .tb-site-header__sheet {
+  --tb-sheet-inset: 34px;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
+  z-index: 60;
+  width: min(352px, calc(100vw - 38px));
+  height: 100vh;
+  height: 100dvh;
+  border-bottom: 0;
+  padding-top: 76px;
+  box-shadow: -8px 0 30px color-mix(in srgb, var(--site-dark) 22%, transparent);
+ }
+
+ .tb-site-header--phone-drawer .tb-site-header__menu[open] > .tb-site-header__toggle {
+  position: fixed;
+  top: 16px;
+  right: 14px;
+  z-index: 61;
+  border-color: transparent;
+  background: none;
+ }
+
+ .tb-site-header--phone-drawer .tb-site-header__stack > li + li {
+  border-top: 0;
+ }
+
+ .tb-site-header--phone-drawer .tb-site-header__row {
+  min-height: 0;
+  padding-block: 12px;
+  font-family: var(--site-font-display);
+  font-size: 30px;
+  font-weight: var(--site-heading-weight);
+  line-height: 1.15;
+ }
+
+ .tb-site-header--phone-drawer .tb-site-header__sheet-foot {
+  border-top: 0;
  }
 </style>

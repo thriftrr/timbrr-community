@@ -27,12 +27,29 @@
   return footerData(chosen.value && typeof chosen.value === 'object' ? chosen.value : footerFromSite(props.site));
  });
  const name = computed(() => String(props.site.name || props.site.domain || ''));
+ // What stands for the site (brand): its name, the brand's logo (its name
+ // when there's no logo), or nothing.
+ const brand = computed(() => footer.value?.brand ?? 'name');
+ const logo = computed(() => {
+  const image = props.site.brand?.logo;
+  const src = brand.value === 'logo' ? safeSrc(image?.src) : '';
+  return src ? { src, alt: image.alt || name.value } : null;
+ });
+
+ // The page being looked at, for look.current (TbSiteHeader's isHere).
+ const route = useRoute();
+ function isHere(to) {
+  if (typeof to !== 'string' || !to.startsWith('/')) return false;
+  const path = to.split(/[?#]/)[0].replace(/\/+$/, '');
+  const here = route.path.replace(/\/+$/, '');
+  return path === '' ? here === '' : here === path || here.startsWith(`${path}/`);
+ }
  const year = new Date().getFullYear();
 
  // The items without links under them share one column, unheaded; each
  // item with some is a column of those links.
  const columns = computed(() => {
-  const items = named(footer.value?.columns).map((item) => ({ ...linked(item), children: item.layout === 'link' ? [] : named(item.children).map(linked) }));
+  const items = named(footer.value?.columns).map((item) => ({ ...linked(item), here: isHere(item.to), children: item.layout === 'link' ? [] : named(item.children).map((child) => ({ ...linked(child), here: isHere(child.to) })) }));
   const loose = items.filter((item) => !item.children.length);
   return [
    ...(loose.length ? [{ heading: '', links: loose }] : []),
@@ -67,10 +84,13 @@
  // two colors (--tb-foot-bg and --tb-foot-ink, which start as the dark band's)
  // are set on the footer itself, so every rule under it follows.
  const look = computed(() => {
-  const { colors, font } = footer.value?.look ?? { colors: {}, font: '' };
+  const { colors, font, social: icons } = footer.value?.look ?? { colors: {}, font: '' };
   const style = {};
   if (paletteVar(colors.bg)) style['--tb-foot-bg'] = paletteVar(colors.bg);
   if (paletteVar(colors.ink)) style['--tb-foot-ink'] = paletteVar(colors.ink);
+  // The social icons' own color, and the floating button's offset block.
+  if (paletteVar(icons?.color)) style['--tb-foot-social'] = paletteVar(icons.color);
+  if (paletteVar(footer.value?.floating?.color)) style['--tb-float-block'] = paletteVar(footer.value.floating.color);
   return { style, font };
  });
 
@@ -94,7 +114,6 @@
  // "Report this site" (the studio's docs/payments-safety.md): on every
  // site, small, even when the owner turned the footer off, so it can't be
  // hidden. It names the page it came from.
- const route = useRoute();
  const report = computed(() => ({ path: REPORT_PATH, query: route.path.startsWith('/__timbrr') ? {} : { from: route.path } }));
 
  // The floating button, when it's on and has both words and somewhere to go.
@@ -127,8 +146,13 @@
 </script>
 
 <template>
- <footer v-if="footer" class="tb-site-footer" :class="[`tb-site-footer--${footer.layout}`, look.font && `tb-site-footer--font-${look.font}`, { 'tb-site-footer--floating': floating }]" :style="look.style">
-  <component :is="floating.link.is" v-if="floating" :to="floating.link.to" :href="floating.link.href" class="tb-site-float">{{ floating.label }}</component>
+ <footer
+  v-if="footer"
+  class="tb-site-footer"
+  :class="[`tb-site-footer--${footer.layout}`, look.font && `tb-site-footer--font-${look.font}`, `tb-site-footer--edge-${footer.look.edge}`, `tb-site-footer--text-${footer.look.links.size}`, `tb-site-footer--here-${footer.look.current}`, `tb-site-footer--social-${footer.look.social.size}`, `tb-site-footer--legal-${footer.look.legal}`, { 'tb-site-footer--floating': floating, 'tb-site-footer--caps': footer.look.links.case === 'upper', 'tb-site-footer--social-own': look.style['--tb-foot-social'] }]"
+  :style="look.style"
+ >
+  <component :is="floating.link.is" v-if="floating" :to="floating.link.to" :href="floating.link.href" class="tb-site-float" :class="`tb-site-float--${footer.floating.style}`">{{ floating.label }}</component>
   <div v-if="newsletter" class="tb-site-footer__newsletter">
    <div class="tb-wrap tb-site-footer__newsletter-row">
     <p v-if="newsletter.headline.trim()" class="tb-site-footer__newsletter-words">{{ newsletter.headline }}</p>
@@ -138,8 +162,11 @@
   </div>
 
   <div class="tb-wrap tb-site-footer__main" :style="{ '--tb-site-footer-columns': Math.max(1, columns.length) }">
-   <div class="tb-site-footer__brand">
-    <NuxtLink to="/" class="tb-site-footer__name">{{ name }}</NuxtLink>
+   <div v-if="brand !== 'none' || social.length" class="tb-site-footer__brand">
+    <NuxtLink v-if="brand !== 'none'" to="/" class="tb-site-footer__name">
+     <img v-if="logo" class="tb-site-footer__logo" :src="logo.src" :alt="logo.alt" />
+     <template v-else>{{ name }}</template>
+    </NuxtLink>
     <ul v-if="social.length" class="tb-site-footer__social">
      <li v-for="row in social" :key="row.network + row.href">
       <a class="tb-site-footer__network" :href="row.href" :aria-label="row.label">
@@ -153,10 +180,10 @@
 
    <nav v-if="columns.length" class="tb-site-footer__nav" aria-label="Footer">
     <div v-for="(column, index) in columns" :key="index" class="tb-site-footer__column">
-     <p v-if="column.heading && footer.layout !== 'slim'" class="tb-site-footer__heading">{{ column.heading }}</p>
+     <p v-if="column.heading && footer.layout !== 'slim' && footer.layout !== 'row'" class="tb-site-footer__heading">{{ column.heading }}</p>
      <ul class="tb-site-footer__links">
       <li v-for="(entry, at) in column.links" :key="at">
-       <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" :target="entry.link.target" :rel="entry.link.rel" class="tb-site-footer__link">{{ entry.label }}</component>
+       <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" :target="entry.link.target" :rel="entry.link.rel" class="tb-site-footer__link" :aria-current="entry.here ? 'page' : undefined">{{ entry.label }}</component>
       </li>
      </ul>
     </div>
@@ -192,7 +219,7 @@
   </div>
 
   <div class="tb-wrap tb-site-footer__fine">
-   <span>{{ legal }}</span>
+   <span class="tb-site-footer__legal">{{ legal }}</span>
    <ul v-if="legalLinks.length" class="tb-site-footer__legal-links">
     <li v-for="(entry, index) in legalLinks" :key="index">
      <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" :target="entry.link.target" :rel="entry.link.rel" class="tb-site-footer__link">{{ entry.label }}</component>
@@ -686,5 +713,171 @@
    flex: none;
    justify-content: flex-start;
   }
+ }
+
+ /* What sits between the page and the footer (look.edge). */
+ .tb-site-footer--edge-line {
+  border-top: 1px solid color-mix(in srgb, var(--tb-foot-ink) 14%, var(--tb-foot-bg));
+ }
+
+ .tb-site-footer--edge-shadow {
+  box-shadow: inset 0 16px 18px -16px rgb(0 0 0 / 0.22);
+ }
+
+ .tb-site-footer__logo {
+  display: block;
+  width: auto;
+  max-width: 200px;
+  height: 56px;
+  object-fit: contain;
+ }
+
+ /* Link text (look.links): size, and caps for the links, never the small
+    print. */
+ .tb-site-footer--text-s .tb-site-footer__links {
+  font-size: 13px;
+ }
+
+ .tb-site-footer--text-l .tb-site-footer__links {
+  font-size: 16px;
+ }
+
+ .tb-site-footer--caps .tb-site-footer__links {
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--tb-foot-ink);
+ }
+
+ /* The page being looked at (look.current). */
+ .tb-site-footer--here-faded .tb-site-footer__link[aria-current='page'] {
+  opacity: 0.5;
+ }
+
+ .tb-site-footer--here-brand .tb-site-footer__link[aria-current='page'] {
+  color: var(--site-accent);
+ }
+
+ .tb-site-footer--here-underline .tb-site-footer__link[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+ }
+
+ /* Social icons (look.social): their own color, and a large size. */
+ .tb-site-footer--social-own .tb-site-footer__network {
+  color: var(--tb-foot-social);
+ }
+
+ .tb-site-footer--social-large .tb-site-footer__network {
+  width: 48px;
+  height: 48px;
+ }
+
+ .tb-site-footer--social-large .tb-site-footer__network svg {
+  width: 34px;
+  height: 34px;
+ }
+
+ /* The legal line (look.legal): bold, in the footer's own ink. */
+ .tb-site-footer--legal-bold .tb-site-footer__legal {
+  font-family: var(--site-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tb-foot-ink);
+ }
+
+ /* One row: every link across the middle, a short rule, the icons, then the
+    small print, centered. */
+ .tb-site-footer--row .tb-site-footer__main {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding-block: clamp(32px, 5vw, 52px) 18px;
+  text-align: center;
+ }
+
+ .tb-site-footer--row .tb-site-footer__nav {
+  flex: none;
+  justify-content: center;
+  width: min(100%, 520px);
+  border-bottom: 1px solid color-mix(in srgb, var(--tb-foot-ink) 14%, transparent);
+  padding-bottom: 26px;
+ }
+
+ .tb-site-footer--row .tb-site-footer__column {
+  flex: 0 1 auto;
+ }
+
+ .tb-site-footer--row .tb-site-footer__links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 34px;
+ }
+
+ .tb-site-footer--row .tb-site-footer__brand {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  order: 2;
+  padding-top: 20px;
+ }
+
+ .tb-site-footer--row .tb-site-footer__social {
+  justify-content: center;
+  margin: 0;
+ }
+
+ .tb-site-footer--row .tb-site-footer__name + .tb-site-footer__social {
+  margin-top: 10px;
+ }
+
+ .tb-site-footer--row .tb-site-footer__contact {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  order: 3;
+  gap: 8px 32px;
+  padding-top: 16px;
+ }
+
+ .tb-site-footer--row .tb-site-footer__fine {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  border-top: 0;
+  padding-block: 4px 28px;
+  text-align: center;
+ }
+
+ .tb-site-footer--row .tb-site-footer__built {
+  margin-left: 0;
+ }
+
+ @media (max-width: 640px) {
+  .tb-site-footer--row .tb-site-footer__links {
+   flex-direction: column;
+   align-items: center;
+   gap: 18px;
+  }
+
+  .tb-site-footer--row.tb-site-footer--text-m .tb-site-footer__links {
+   font-size: 13px;
+  }
+ }
+
+ /* The floating button's offset block (floating.style): a white edge and a
+    solid block of color set behind it, eyebrow color unless one is chosen. */
+ .tb-site-float--offset {
+  border: 2px solid var(--site-bg);
+  border-radius: 0;
+  padding: 14px 32px;
+  box-shadow: 8px 8px 0 var(--tb-float-block, var(--site-eyebrow));
+ }
+
+ .tb-site-float--offset:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 10px 10px 0 var(--tb-float-block, var(--site-eyebrow));
  }
 </style>
