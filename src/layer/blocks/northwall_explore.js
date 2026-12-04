@@ -1,10 +1,13 @@
 import { z } from 'zod';
 import { collectionSourceSchema, defineBlock, headlineField, imageSchema, taglineField } from '../schema/define.js';
 
-// North Wall's "Explore North Wall": two to four tiles across under a big
-// headline, each a framed photo over a title, a line of summary, a short list
-// of facts (a label, and a value at the right when there is one) and a text
-// link. The tiles are typed in here (`from: 'typed'`) or come from a
+// North Wall's "Explore North Wall": two to four tiles under a big headline,
+// each a photo, a title, a line of summary, a few facts and a text link,
+// with no frames or rules between their parts. Five looks (`look`): Columns,
+// a small square photo beside each title; Rows, one a row with the photo at
+// the left and the link at the right; Alternating, a half-width photo that
+// swaps sides each row; Index, the first photo large beside a numbered list;
+// Photo strip, words in columns over the photos edge to edge. The tiles are typed in here (`from: 'typed'`) or come from a
 // collection (`from: 'collection'`), each entry read from the fields the
 // owner names (app/utils/northwall-explore.js). The photo and the title go
 // where the text link goes; the tile as a whole is not a link.
@@ -56,6 +59,7 @@ export default defineBlock({
    )
    .max(4)
    .default([]),
+  look: z.enum(['columns', 'rows', 'alternate', 'index', 'strip']).default('columns'),
   columns: z.enum(['2', '3', '4']).default('3'),
  }),
  fields: [
@@ -105,7 +109,7 @@ export default defineBlock({
      max: 6,
      subfields: [
       { key: 'label', label: 'Fact', widget: 'text', inline: true, placeholder: 'Bouldering room' },
-      { key: 'value', label: 'Value', widget: 'text', inline: true, placeholder: '1,300 ft²', help: 'Bold, at the right. Leave it empty for none.' },
+      { key: 'value', label: 'Value', widget: 'text', inline: true, placeholder: '1,300 ft²', help: 'Bold, beside the fact. Leave it empty for none.' },
      ],
     },
     { key: 'link_label', label: 'Link words', widget: 'text', inline: true, placeholder: 'Tour the gym' },
@@ -113,9 +117,23 @@ export default defineBlock({
    ],
   },
   {
+   key: 'look',
+   label: 'Look',
+   widget: 'buttons',
+   options: [
+    { label: 'Columns', value: 'columns' },
+    { label: 'Rows', value: 'rows' },
+    { label: 'Alternating', value: 'alternate' },
+    { label: 'Index', value: 'index' },
+    { label: 'Photo strip', value: 'strip' },
+   ],
+   help: 'Index shows the first tile’s photo, large. Photo strip reads best on the Brand background.',
+  },
+  {
    key: 'columns',
    label: 'Across',
    widget: 'buttons',
+   when: { look: ['columns', 'strip'] },
    options: [
     { label: '2', value: '2' },
     { label: '3', value: '3' },
@@ -128,6 +146,7 @@ export default defineBlock({
   tagline: 'Explore North Wall',
   headline: 'Find your way up.',
   from: 'typed',
+  look: 'columns',
   items: [
    {
     image: { src: 'https://climbnorthwall.com/wp-content/uploads/2020/11/north-wall-has-a-couch.jpg', alt: 'Inside North Wall Rock Climbing Gym' },

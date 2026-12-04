@@ -141,4 +141,8 @@ export function nwxTypedTiles(items, keep = () => false) {
 }
 
 // How many across: two, three or four, three when it's anything else.
+// The look, by its key; an unknown one draws as Columns.
+export const NWX_LOOKS = ['columns', 'rows', 'alternate', 'index', 'strip'];
+export const nwxLook = (look) => (NWX_LOOKS.includes(look) ? look : 'columns');
+
 export const nwxColumns = (columns) => ([2, 3, 4].includes(Number(columns)) ? Number(columns) : 3);
