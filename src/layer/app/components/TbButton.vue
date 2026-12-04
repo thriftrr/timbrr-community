@@ -6,7 +6,12 @@
  const props = defineProps({
   data: { type: Object, required: true },
   field: { type: String, required: true }, // path to the button: 'buttons.0'
+  // A link to another site opens in a new tab, so the page it was on stays
+  // where it was (a waiver beside a list of steps).
+  offsiteNewTab: { type: Boolean, default: false },
  });
+ const href = computed(() => safeHref(valueAt(props.data, `${props.field}.to`)));
+ const newTab = computed(() => props.offsiteNewTab && /^https?:\/\//i.test(href.value ?? ''));
  const style = computed(() => valueAt(props.data, `${props.field}.style`) || 'solid');
  // A key of BUTTON_ICONS, or an icon that brings its own paths.
  const icon = computed(() => {
@@ -17,7 +22,7 @@
 </script>
 
 <template>
- <a :href="safeHref(valueAt(data, `${field}.to`))" class="tb-button" :class="`tb-button--${style}`">
+ <a :href="href" :target="newTab ? '_blank' : undefined" :rel="newTab ? 'noopener' : undefined" class="tb-button" :class="`tb-button--${style}`">
   <svg v-if="icon" class="tb-button__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path v-for="d in icon" :key="d" :d="d" />
   </svg>
