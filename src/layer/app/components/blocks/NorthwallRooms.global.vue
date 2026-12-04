@@ -44,6 +44,10 @@
  });
 
  const sizes = '(min-width: 760px) 45vw, 100vw';
+ // A ratio, not 'auto', so the canvas lets the photo be cropped (TbImage
+ // only offers it to a picture its box crops). The box here is the room's
+ // own, set by the CSS below, which fills it whatever the ratio says.
+ const ratio = computed(() => (look.value === 'panels' ? '4 / 5' : '4 / 3'));
  const hasSize = (room, index) => shows(`items.${index}.size`, room.size);
 </script>
 
@@ -58,7 +62,7 @@
    <ul v-else class="nw-rm__rooms" :class="`nw-rm__rooms--${Math.min(4, rooms.length)}`" :style="plan" role="list">
     <li v-for="{ room, index, facts: shown } in rooms" :key="index" data-motion-item class="nw-rm__room">
      <div class="nw-rm__photo">
-      <TbImage :image="room.image" :field="`items.${index}.image`" ratio="auto" :sizes="sizes" class="nw-rm__image" />
+      <TbImage :image="room.image" :field="`items.${index}.image`" :ratio="ratio" :sizes="sizes" class="nw-rm__image" />
       <p v-if="hasSize(room, index)" class="nw-rm__size">
        <TbText :data="data" :field="`items.${index}.size`" />
        <TbText v-if="shows(`items.${index}.unit`, room.unit)" :data="data" :field="`items.${index}.unit`" class="nw-rm__unit" />

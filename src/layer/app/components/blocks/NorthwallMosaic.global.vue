@@ -23,6 +23,9 @@
  });
  const hasHead = computed(() => shows('tagline', props.data.tagline) || shows('headline', props.data.headline));
  const nothing = computed(() => !photos.value.length && !hasHead.value);
+ // A ratio, not 'auto', so the canvas lets each photo be cropped (TbImage
+ // only offers it to a picture its box crops); the CSS fills the tile.
+ const ratio = (i) => (look.value === 'mosaic' && i === 0 ? '4 / 5' : '4 / 3');
  const sizes = (i) => (look.value === 'mosaic' && i === 0 ? '(min-width: 760px) 50vw, 100vw' : '(min-width: 760px) 25vw, 50vw');
 </script>
 
@@ -46,7 +49,7 @@
     </div>
     <ul v-if="photos.length" class="nw-mo__photos" role="list">
      <li v-for="(index, i) in photos" :key="index" class="nw-mo__photo">
-      <TbImage :image="data.items[index].image" :field="`items.${index}.image`" ratio="auto" :sizes="sizes(i)" class="nw-mo__image" />
+      <TbImage :image="data.items[index].image" :field="`items.${index}.image`" :ratio="ratio(i)" :sizes="sizes(i)" class="nw-mo__image" />
      </li>
     </ul>
     <div v-if="button && look === 'strip'" class="tb-buttons nw-mo__buttons nw-mo__buttons--under">
@@ -106,6 +109,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  aspect-ratio: auto;
   border: 0;
   border-radius: 0;
   object-fit: cover;
