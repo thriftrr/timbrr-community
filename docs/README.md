@@ -228,6 +228,15 @@ North Wall, a climbing gym:
   words, for a Dark band. With a poster, the player only opens when its play
   button is pressed (nothing loads from YouTube before then); without one it
   shows straight away. The video title labels the poster and the player.
+- `northwall_amenities` Shop & amenities: the Our Gym page's Pro shop. A
+  heading and a few words beside a short list of what else is here, each an
+  icon, a name and an optional line; no buttons and no links in the list.
+  List (the default) puts each icon in a soft square of the link color;
+  Photo sets a photo beside the words and a compact list.
+- `northwall_mosaic` Photo mosaic: a few photos and one button to the full
+  gallery. Mosaic (the default) has the first photo large and four beside it
+  two by two (four are two by two, three are one large and two, fewer show
+  the words alone); Strip runs up to five tall photos edge to edge.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
