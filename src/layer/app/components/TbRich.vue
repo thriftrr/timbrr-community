@@ -25,7 +25,12 @@
    else if (mark.type === 'underline') out = h('u', out);
    else if (mark.type === 'link') {
     const href = safeHref(mark.attrs?.href);
-    out = href ? h('a', { href, rel: /^https?:/i.test(href) ? 'noopener' : undefined }, [out]) : out;
+    // The link form's "Open in a new tab" box keeps its choice in `target`
+    // (_blank or _self); left out, another site opens in a new tab
+    // (app/utils/new-tab.js).
+    const target = mark.attrs?.target;
+    const choice = target === '_blank' ? true : target === '_self' ? false : undefined;
+    out = href ? h('a', { href, ...tabAttrs(href, choice), rel: /^https?:/i.test(href) ? 'noopener' : undefined }, [out]) : out;
    }
   }
   return out;

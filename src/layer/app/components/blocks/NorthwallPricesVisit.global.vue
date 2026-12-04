@@ -48,6 +48,8 @@
  const showPhone = computed(() => on('phone') && Boolean(phone.value));
  const showEmail = computed(() => on('phone') && Boolean(email.value));
  const showMap = computed(() => on('map') && Boolean(mapHref.value));
+ // The map opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const mapTab = computed(() => tabAttrs(mapHref.value, custom.value.map_url_new_tab));
  const pin = computed(() => nwMapPin(custom.value.map_pin));
  // Visit alone is wider, so it takes seven tiles across instead of five.
  const tiles = computed(() => (pin.value ? nwMapTiles(pin.value, NW_MAP_ZOOM[props.data.map_zoom] ?? NW_MAP_ZOOM.area, both.value ? 5 : 7) : []));
@@ -179,7 +181,7 @@
     <div v-if="visitSide" class="nw-pv__visit">
      <TbText v-if="shows('visit_headline', data.visit_headline)" :data="data" field="visit_headline" tag="h3" class="nw-pv__group-name" />
      <p v-if="visitHint" class="nw-pv__hint">Add your address, phone and hours in Site settings, under Business details, and they'll show here.</p>
-     <a v-if="showMap" :href="mapHref" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="nw-pv__map" rel="noopener">
+     <a v-if="showMap" :href="mapHref" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="nw-pv__map" v-bind="mapTab">
       <template v-if="pin">
        <span class="nw-pv__tiles" aria-hidden="true">
         <img v-for="tile in tiles" :key="tile.key" :src="`https://tile.openstreetmap.org/${tile.z}/${tile.x}/${tile.y}.png`" alt="" width="256" height="256" loading="lazy" decoding="async" :style="tileStyle(tile)" />
@@ -195,7 +197,7 @@
        <circle cx="12" cy="10" r="2.5" />
       </svg>
      </a>
-     <p v-if="showMap && pin" class="nw-pv__credit"><a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a></p>
+     <p v-if="showMap && pin" class="nw-pv__credit"><a href="https://www.openstreetmap.org/copyright" v-bind="tabAttrs('https://www.openstreetmap.org/copyright')">© OpenStreetMap contributors</a></p>
      <p v-else-if="showMap && canvas" class="nw-pv__hint nw-pv__map-hint">Add a Map pin, under From site settings, to show the real map around you.</p>
      <div v-if="hasWhere || showHours || status" class="nw-pv__details">
       <div v-if="hasWhere" class="nw-pv__where">
@@ -233,7 +235,7 @@
       </div>
      </div>
      <div v-if="showAddress && mapHref" class="tb-buttons nw-pv__directions">
-      <a :href="mapHref" class="tb-button tb-button--outline" rel="noopener">Get directions</a>
+      <a :href="mapHref" v-bind="mapTab" class="tb-button tb-button--outline">Get directions</a>
      </div>
     </div>
    </div>

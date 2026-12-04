@@ -23,10 +23,12 @@
  const line = computed(() => props.keys.line.map(field).filter(filled));
  const price = computed(() => (filled(field(props.keys.price)) ? field(props.keys.price) : null));
  const places = computed(() => (props.keys.places ? placesWords(field(props.keys.places)?.value) : null));
- const to = computed(() => {
-  const own = props.keys.link ? field(props.keys.link)?.value : '';
-  return safeHref(typeof own === 'string' ? own : own?.url) || props.entry.path || '';
- });
+ const own = computed(() => (props.keys.link ? field(props.keys.link)?.value : ''));
+ const ownHref = computed(() => safeHref(typeof own.value === 'string' ? own.value : own.value?.url));
+ const to = computed(() => ownHref.value || props.entry.path || '');
+ // Another site opens in a new tab unless the entry's Link field says
+ // otherwise (app/utils/new-tab.js).
+ const tab = computed(() => tabAttrs(to.value, ownHref.value && typeof own.value === 'object' ? own.value?.newTab : undefined));
  const label = computed(() => rowButtonWords(props.data.row_button, props.entry.title));
  // A full one has nothing to book; its title still opens it.
  const button = computed(() => label.value && to.value && !places.value?.full);
@@ -46,7 +48,7 @@
    <p v-if="line.length" class="tb-entry-row__line">
     <span v-for="one in line" :key="one.key"><TbFieldValue :field="one" :entry="entry" :collection="collection" brief /></span>
    </p>
-   <a v-if="person && button" :href="to" class="tb-entry-row__more">
+   <a v-if="person && button" :href="to" v-bind="tab" class="tb-entry-row__more">
     {{ label }}
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in UI_ICONS.arrow" :key="d" :d="d" /></svg>
    </a>
@@ -55,7 +57,7 @@
    <p v-if="price" class="tb-entry-row__price"><TbFieldValue :field="price" :entry="entry" :collection="collection" brief /></p>
    <div v-if="places || button" class="tb-entry-row__act">
     <p v-if="places" class="tb-entry-row__places" :class="{ 'tb-entry-row__places--full': places.full }">{{ places.words }}</p>
-    <a v-if="button" :href="to" class="tb-button tb-button--solid tb-entry-row__button">{{ label }}</a>
+    <a v-if="button" :href="to" v-bind="tab" class="tb-button tb-button--solid tb-entry-row__button">{{ label }}</a>
    </div>
   </template>
  </li>

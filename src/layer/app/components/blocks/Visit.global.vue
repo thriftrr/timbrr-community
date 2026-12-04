@@ -55,11 +55,14 @@
  const showPhone = computed(() => on('phone') && Boolean(phone.value));
  const showEmail = computed(() => on('phone') && Boolean(email.value));
  const showMap = computed(() => on('map') && Boolean(mapHref.value));
+ // The map and the social links open another site in a new tab unless the
+ // box says otherwise (app/utils/new-tab.js).
+ const mapTab = computed(() => tabAttrs(mapHref.value, custom.value.map_url_new_tab));
  const links = computed(() =>
   props.data.links.flatMap((item, index) => {
    if (!shows(`links.${index}.title`, item.title) && !shows(`links.${index}.body`, item.body)) return [];
    const href = profileHref(item);
-   return [{ item, index, href, rel: href && /^https?:/i.test(href) ? 'noopener' : undefined }];
+   return [{ item, index, href, tab: tabAttrs(href, item.to_new_tab) }];
   }),
  );
  const areas = computed(() => props.data.areas.map((item, index) => ({ item, index })).filter(({ item, index }) => shows(`areas.${index}.title`, item.title)));
@@ -112,15 +115,15 @@
      </ul>
      <TbRich v-if="hasNote" :doc="note" class="tb-visit__note" />
      <ul v-if="links.length" class="tb-visit__links" role="list">
-      <li v-for="{ item, index, href, rel } in links" :key="index">
-       <a :href="href" :rel="rel" class="tb-visit__social">
+      <li v-for="{ item, index, href, tab } in links" :key="index">
+       <a :href="href" v-bind="tab" class="tb-visit__social">
         <TbText v-if="shows(`links.${index}.title`, item.title)" :data="data" :field="`links.${index}.title`" class="tb-visit__network" />
         <TbText v-if="shows(`links.${index}.body`, item.body)" :data="data" :field="`links.${index}.body`" />
        </a>
       </li>
      </ul>
      <div v-if="showAddress && mapHref" class="tb-buttons tb-visit__directions">
-      <a :href="mapHref" class="tb-button tb-button--outline" rel="noopener">Get directions</a>
+      <a :href="mapHref" v-bind="mapTab" class="tb-button tb-button--outline">Get directions</a>
      </div>
      <p v-if="empty" class="tb-visit__empty">Add your address, phone and hours in Site settings, under Business details, and they'll show here.</p>
     </div>
@@ -136,7 +139,7 @@
        <dd class="tb-visit__time">{{ row.body }}</dd>
       </div>
      </dl>
-     <a v-if="showMap" :href="mapHref" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="tb-visit__map" rel="noopener">
+     <a v-if="showMap" :href="mapHref" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="tb-visit__map" v-bind="mapTab">
       <span class="tb-visit__road tb-visit__road--main"></span>
       <span class="tb-visit__road tb-visit__road--cross"></span>
       <svg class="tb-visit__pin" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">

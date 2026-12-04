@@ -145,11 +145,82 @@ const lookFields = [
 //              page's width); the look fields are never offered there
 export function defineBlock(definition) {
  if (definition.frame || definition.retired) return definition;
+ const { schema, fields } = withNewTabs(definition.schema, definition.fields);
  return {
   ...definition,
-  schema: definition.schema.extend(lookShape),
-  fields: [...definition.fields, ...lookFields.filter((field) => !definition.without?.includes(field.key))],
+  schema: schema.extend(lookShape),
+  fields: [...fields, ...lookFields.filter((field) => !definition.without?.includes(field.key))],
  };
+}
+
+// Every link (a text field flagged `link: true`, a button's included) gets
+// a companion `<key>_new_tab` (app/utils/new-tab.js): true or false when
+// someone chose, left out when nobody did, and then a link to another site
+// opens in a new tab. Its field is "Open in a new tab" right after the link,
+// shown once the link holds something: a switch the studio draws as a box
+// ticked or not by what the site would do (`newTabOf` names the link).
+// Added here, into item rows and groups too, so no block has to.
+export const NEW_TAB_LABEL = 'Open in a new tab';
+
+function newTabField(link, twice) {
+ const key = `${link.key}_new_tab`;
+ return {
+  key,
+  label: NEW_TAB_LABEL,
+  widget: 'switch',
+  newTabOf: link.key,
+  help: 'Ticked by itself for a link to another site. Untick it to open the link in the same tab.',
+  // A link drawn twice (one field per `when`) gets one box, shown whenever it holds something.
+  when: { ...(twice ? {} : (link.when ?? {})), [link.key]: { filled: true } },
+ };
+}
+
+// Peel default/optional/prefault off a zod type, change what's inside, and
+// put them back as they were (limits like .max() stay on the array).
+function rewrap(type, change) {
+ const def = type.def ?? type._def;
+ if (def?.innerType && ['default', 'optional', 'prefault', 'nullable'].includes(def.type)) return type.clone({ ...def, innerType: rewrap(def.innerType, change) });
+ return change(type);
+}
+
+function withNewTabs(objectSchema, fields) {
+ if (!Array.isArray(fields)) return { schema: objectSchema, fields };
+ const added = {};
+ const out = [];
+ const nested = {};
+ for (const field of fields) {
+  if (Array.isArray(field.subfields) && ['items', 'group'].includes(field.widget) && objectSchema.shape[field.key]) {
+   let subfields = field.subfields;
+   const type = rewrap(objectSchema.shape[field.key], (inner) => {
+    const def = inner.def;
+    if (def.type === 'array') {
+     const row = rewrap(def.element, (el) => (el.def.type === 'object' ? ((r) => ((subfields = r.fields), r.schema))(withNewTabs(el, field.subfields)) : el));
+     return inner.clone({ ...def, element: row });
+    }
+    if (def.type === 'object') {
+     const r = withNewTabs(inner, field.subfields);
+     subfields = r.fields;
+     return r.schema;
+    }
+    return inner;
+   });
+   if (subfields !== field.subfields) {
+    nested[field.key] = type;
+    out.push({ ...field, subfields });
+   } else out.push(field);
+   continue;
+  }
+  out.push(field);
+  const isLink = field.link && ['text', 'textarea'].includes(field.widget);
+  const key = `${field.key}_new_tab`;
+  if (!isLink || fields.some((other) => other.key === key) || out.some((other) => other.key === key)) continue;
+  // A key can show twice (one field per `when`); the box comes once.
+  if (!Object.hasOwn(added, key)) added[key] = z.boolean().optional().describe(`Opens ${field.key} in a new tab. Left out: only a link to another site does.`);
+  out.push(newTabField(field, fields.filter((other) => other.key === field.key).length > 1));
+ }
+ const extra = { ...nested, ...added };
+ if (!Object.keys(extra).length) return { schema: objectSchema, fields };
+ return { schema: objectSchema.extend(extra), fields: out };
 }
 
 // A table: rows of cells under column alignments, with the first row and the
@@ -287,10 +358,14 @@ export const buttonSchema = z.object({
 // `layout` says how an item opens: as a plain link (its children stay, not
 // drawn), a dropdown or a big menu; missing is a dropdown with children and a
 // link without. `group` is a big menu's column heading, on a child.
+// A menu link's "Open in a new tab" box (app/utils/new-tab.js): true or false
+// when someone chose, left out when nobody did (then another site does).
+export const newTabChoice = z.boolean().optional();
 export const navEntrySchema = z.object({
  label: z.string().max(120).default(''),
  kind: z.enum(['page', 'external', 'none']).default('page'),
  to: z.string().max(2000).default(''),
+ to_new_tab: newTabChoice,
  layout: z.enum(['link', 'dropdown', 'mega']).optional(),
  desc: z.string().max(200).optional(),
  group: z.string().max(60).optional(),
@@ -302,8 +377,9 @@ export const navFeatureSchema = z.object({
  heading: z.string().max(80).default(''),
  text: z.string().max(200).default(''),
  to: z.string().max(2000).default(''),
+ to_new_tab: newTabChoice,
 });
-export const navButtonSchema = z.object({ label: z.string().max(60).default(''), to: z.string().max(2000).default('') });
+export const navButtonSchema = z.object({ label: z.string().max(60).default(''), to: z.string().max(2000).default(''), to_new_tab: newTabChoice });
 export const navItemSchema = navEntrySchema.extend({
  children: z.array(navEntrySchema).max(40).optional(),
  feature: navFeatureSchema.optional(),

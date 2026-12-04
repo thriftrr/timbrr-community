@@ -84,7 +84,7 @@
  <div v-else-if="node.atom === 'buttons' && buttons.length" :id="anchor" class="tb-buttons tb-own__buttons" :class="styles">
   <TbButton v-for="index in buttons" :key="index" :data="data" :field="`${path}.${index}`" />
  </div>
- <a v-else-if="node.atom === 'link' && (value?.label || canvas) && safeHref(value?.to)" :id="anchor" :href="safeHref(value.to)" class="tb-own__link" :class="styles"><TbText :data="data" :field="`${path}.label`" /></a>
+ <a v-else-if="node.atom === 'link' && (value?.label || canvas) && safeHref(value?.to)" :id="anchor" :href="safeHref(value.to)" v-bind="tabAttrs(safeHref(value.to))" class="tb-own__link" :class="styles"><TbText :data="data" :field="`${path}.label`" /></a>
  <svg v-else-if="node.atom === 'icon' && icon" :id="anchor" class="tb-own__icon" :class="styles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path v-for="d in icon" :key="d" :d="d" />
  </svg>

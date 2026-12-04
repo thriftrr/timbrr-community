@@ -42,10 +42,10 @@
  <TbFieldEmbed v-else-if="field.kind === 'embed' && !brief" :value="field.value" :aspect="settings.aspect" :label="field.label" />
  <TbFieldMap v-else-if="field.kind === 'map' && !brief && field.value" :value="field.value" :height="settings.height" />
  <TbFieldLayouts v-else-if="field.kind === 'layouts' && !brief && field.rows" :rows="field.rows" />
- <a v-else-if="field.kind === 'link' && safeHref(field.value)" :href="safeHref(field.value)" class="tb-field-value__link">{{ label || field.text.replace(/^(https?:\/\/|mailto:|tel:)/i, '') }}</a>
+ <a v-else-if="field.kind === 'link' && safeHref(field.value)" :href="safeHref(field.value)" v-bind="tabAttrs(safeHref(field.value))" class="tb-field-value__link">{{ label || field.text.replace(/^(https?:\/\/|mailto:|tel:)/i, '') }}</a>
  <a v-else-if="field.kind === 'email'" :href="`mailto:${field.text}`" class="tb-field-value__link">{{ label || field.text }}</a>
  <a v-else-if="field.kind === 'phone'" :href="`tel:${field.text.replace(/[^\d+]/g, '')}`" class="tb-field-value__link">{{ label || field.text }}</a>
- <a v-else-if="field.kind === 'file' && safeHref(field.value?.url ?? field.value)" :href="safeHref(field.value?.url ?? field.value)" class="tb-field-value__link">{{ label || field.text }}</a>
+ <a v-else-if="field.kind === 'file' && safeHref(field.value?.url ?? field.value)" :href="safeHref(field.value?.url ?? field.value)" v-bind="tabAttrs(safeHref(field.value?.url ?? field.value))" class="tb-field-value__link">{{ label || field.text }}</a>
  <TbFieldLink v-else-if="field.kind === 'link_to'" :value="field.value" :label="label" />
  <span v-else-if="field.kind === 'page' && list.every((one) => typeof one === 'object' || String(one).startsWith('/'))" class="tb-field-value__list">
   <template v-for="(one, index) in list" :key="index"><template v-if="index">, </template><TbFieldLink :value="one" :label="list.length === 1 ? label : ''" /></template>

@@ -140,7 +140,7 @@
  // (FB-122). On the bar beside the icons, and in the menu on a phone.
  const allSocials = computed(() =>
   socialLinks(props.site.details)
-   .map((row) => ({ ...row, href: safeHref(row.href) }))
+   .map((row) => ({ ...row, href: safeHref(row.href), ...tabAttrs(safeHref(row.href)) }))
    .filter((row) => row.href),
  );
  const socials = computed(() => (header.value?.showSocial ? allSocials.value : []));
@@ -235,10 +235,12 @@
  // visitor can safely follow (another site, mail, a phone, a spot on this
  // page) is a plain link; a heading-only item, or an address safeHref
  // turns down, is just its label. On the canvas none of them go anywhere.
+ // Another site opens in a new tab unless the item's "Open in a new tab"
+ // box says otherwise (`to_new_tab`, app/utils/new-tab.js).
  function linkTo(item) {
   const to = item.kind === 'none' ? undefined : safeHref(item.to);
   if (!to) return { is: 'span' };
-  return to.startsWith('/') ? { is: NuxtLink, to } : { is: 'a', href: to };
+  return to.startsWith('/') && item.to_new_tab !== true ? { is: NuxtLink, to } : { is: 'a', href: to, ...tabAttrs(to, item.to_new_tab) };
  }
 
  // ── The bar's menus ──
@@ -396,13 +398,13 @@
    @focusin="hidden = false"
   >
    <div v-if="announce" class="tb-site-header__notice">
-    <component :is="announce.link.is" :to="announce.link.to" :href="announce.link.href" class="tb-wrap tb-site-header__notice-text">{{ announce.text }}</component>
+    <component :is="announce.link.is" :to="announce.link.to" :href="announce.link.href" :target="announce.link.target" :rel="announce.link.rel" class="tb-wrap tb-site-header__notice-text">{{ announce.text }}</component>
    </div>
 
    <nav v-if="utility.length" class="tb-site-header__utility" aria-label="Utility">
     <ul class="tb-wrap tb-site-header__utility-links">
      <li v-for="(entry, index) in utility" :key="index">
-      <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" class="tb-site-header__utility-link">{{ entry.label }}</component>
+      <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" :target="entry.link.target" :rel="entry.link.rel" class="tb-site-header__utility-link">{{ entry.label }}</component>
      </li>
     </ul>
    </nav>
@@ -426,14 +428,14 @@
        @focusin="focusIn(index)"
        @focusout="focusOut($event, index)"
       >
-       <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" class="tb-site-header__link" :aria-current="item.here ? 'page' : undefined">{{ item.label }}</component>
+       <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" :target="item.link.target" :rel="item.link.rel" class="tb-site-header__link" :aria-current="item.here ? 'page' : undefined">{{ item.label }}</component>
        <button v-else type="button" class="tb-site-header__link" :data-here="item.here || undefined" :aria-expanded="open === index" :aria-controls="`${uid}-${index}`" @click="press(index)">
         {{ item.label }}<span class="tb-site-header__caret" aria-hidden="true">▾</span>
        </button>
 
        <ul v-if="item.kind === 'dropdown'" :id="`${uid}-${index}`" class="tb-site-header__panel">
         <li v-for="(child, at) in item.children" :key="at">
-         <component :is="child.link.is" :to="child.link.to" :href="child.link.href" class="tb-site-header__sublink">
+         <component :is="child.link.is" :to="child.link.to" :href="child.link.href" :target="child.link.target" :rel="child.link.rel" class="tb-site-header__sublink">
           <span class="tb-site-header__sublabel">{{ child.label }}</span>
          </component>
         </li>
@@ -441,14 +443,14 @@
 
        <div v-else-if="item.kind === 'mega'" :id="`${uid}-${index}`" class="tb-site-header__panel tb-site-header__panel--mega">
         <div class="tb-wrap">
-         <component :is="item.link.is" :to="item.link.to" :href="item.link.href" class="tb-site-header__mega-title">{{ item.label }}</component>
+         <component :is="item.link.is" :to="item.link.to" :href="item.link.href" :target="item.link.target" :rel="item.link.rel" class="tb-site-header__mega-title">{{ item.label }}</component>
          <div class="tb-site-header__mega-body" :class="{ 'has-feature': item.feature }">
          <div class="tb-site-header__mega-columns" :style="{ '--tb-mega-columns': item.columns[0].title ? Math.min(item.feature ? 3 : 4, item.columns.length) : item.feature ? 2 : 3 }">
           <div v-for="(column, at) in item.columns" :key="at">
            <p v-if="column.title" class="tb-site-header__mega-heading">{{ column.title }}</p>
            <ul class="tb-site-header__mega-links">
             <li v-for="(child, row) in column.links" :key="row">
-             <component :is="child.link.is" :to="child.link.to" :href="child.link.href" class="tb-site-header__sublink">
+             <component :is="child.link.is" :to="child.link.to" :href="child.link.href" :target="child.link.target" :rel="child.link.rel" class="tb-site-header__sublink">
               <span class="tb-site-header__sublabel">{{ child.label }}</span>
               <span v-if="child.desc" class="tb-site-header__desc">{{ child.desc }}</span>
              </component>
@@ -456,14 +458,14 @@
            </ul>
           </div>
          </div>
-         <component :is="item.feature.link.is" v-if="item.feature" :to="item.feature.link.to" :href="item.feature.link.href" class="tb-site-header__feature">
+         <component :is="item.feature.link.is" v-if="item.feature" :to="item.feature.link.to" :href="item.feature.link.href" :target="item.feature.link.target" :rel="item.feature.link.rel" class="tb-site-header__feature">
           <img v-if="item.feature.src" class="tb-site-header__feature-image" :src="item.feature.src" :alt="item.feature.image.alt || ''" loading="lazy" />
           <span v-if="item.feature.heading" class="tb-site-header__feature-heading">{{ item.feature.heading }}</span>
           <span v-if="item.feature.text" class="tb-site-header__desc">{{ item.feature.text }}</span>
          </component>
          </div>
          <p v-if="item.button" class="tb-site-header__mega-foot">
-          <component :is="item.button.link.is" :to="item.button.link.to" :href="item.button.link.href" class="tb-site-header__cta tb-site-header__cta--outline">{{ item.button.label }}</component>
+          <component :is="item.button.link.is" :to="item.button.link.to" :href="item.button.link.href" :target="item.button.link.target" :rel="item.button.link.rel" class="tb-site-header__cta tb-site-header__cta--outline">{{ item.button.label }}</component>
          </p>
         </div>
        </div>
@@ -472,7 +474,7 @@
     </nav>
 
     <div v-if="layout !== 'button' && (icons.length || socials.length)" class="tb-site-header__icons">
-     <component :is="icon.link.is" v-for="icon in icons" :key="icon.key" :to="icon.link.to" :href="icon.link.href" class="tb-site-header__icon" :aria-label="icon.label" :aria-haspopup="icon.open ? 'dialog' : undefined" :aria-current="icon.current ? 'true' : undefined" :hreflang="icon.lang" :lang="icon.lang" @click="icon.open?.($event)">
+     <component :is="icon.link.is" v-for="icon in icons" :key="icon.key" :to="icon.link.to" :href="icon.link.href" :target="icon.link.target" :rel="icon.link.rel" class="tb-site-header__icon" :aria-label="icon.label" :aria-haspopup="icon.open ? 'dialog' : undefined" :aria-current="icon.current ? 'true' : undefined" :hreflang="icon.lang" :lang="icon.lang" @click="icon.open?.($event)">
       <svg v-if="icon.key === 'search'" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
        <circle cx="7" cy="7" r="5" />
        <path d="M11 11l3.5 3.5" />
@@ -485,7 +487,7 @@
      </component>
      <ul v-if="socials.length" class="tb-site-header__social">
       <li v-for="row in socials" :key="row.network">
-       <a class="tb-site-header__network" :href="row.href" :aria-label="row.label">
+       <a class="tb-site-header__network" :href="row.href" :target="row.target" :rel="row.rel" :aria-label="row.label">
         <svg width="16" height="16" viewBox="0 0 24 24" :fill="row.line ? 'none' : 'currentColor'" :stroke="row.line ? 'currentColor' : 'none'" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
          <path :d="row.path" />
         </svg>
@@ -495,19 +497,19 @@
     </div>
 
     <div v-if="primary || (secondary && layout !== 'button')" class="tb-site-header__buttons">
-     <component :is="secondary.link.is" v-if="secondary && layout !== 'button'" :to="secondary.link.to" :href="secondary.link.href" data-tb-button="secondary" class="tb-site-header__cta tb-site-header__cta--outline">{{ secondary.label }}</component>
-     <component :is="primary.link.is" v-if="primary" :to="primary.link.to" :href="primary.link.href" data-tb-button="primary" class="tb-site-header__cta">{{ primary.label }}</component>
+     <component :is="secondary.link.is" v-if="secondary && layout !== 'button'" :to="secondary.link.to" :href="secondary.link.href" :target="secondary.link.target" :rel="secondary.link.rel" data-tb-button="secondary" class="tb-site-header__cta tb-site-header__cta--outline">{{ secondary.label }}</component>
+     <component :is="primary.link.is" v-if="primary" :to="primary.link.to" :href="primary.link.href" :target="primary.link.target" :rel="primary.link.rel" data-tb-button="primary" class="tb-site-header__cta">{{ primary.label }}</component>
     </div>
 
     <div v-if="anyPin" class="tb-site-header__pins">
-     <component :is="pins.phone.is" v-if="pins.phone" :to="pins.phone.to" :href="pins.phone.href" class="tb-site-header__pin">Call</component>
-     <component :is="pins.cart.is" v-if="pins.cart" :to="pins.cart.to" :href="pins.cart.href" class="tb-site-header__pin" aria-label="Cart">
+     <component :is="pins.phone.is" v-if="pins.phone" :to="pins.phone.to" :href="pins.phone.href" :target="pins.phone.target" :rel="pins.phone.rel" class="tb-site-header__pin">Call</component>
+     <component :is="pins.cart.is" v-if="pins.cart" :to="pins.cart.to" :href="pins.cart.href" :target="pins.cart.target" :rel="pins.cart.rel" class="tb-site-header__pin" aria-label="Cart">
       <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
        <rect x="2.5" y="5" width="11" height="9.5" rx="1.5" />
        <path d="M5.5 5V4a2.5 2.5 0 0 1 5 0v1" />
       </svg>
      </component>
-     <component :is="pins.button.link.is" v-if="pins.button" :to="pins.button.link.to" :href="pins.button.link.href" class="tb-site-header__cta tb-site-header__cta--pin">{{ pins.button.label }}</component>
+     <component :is="pins.button.link.is" v-if="pins.button" :to="pins.button.link.to" :href="pins.button.link.href" :target="pins.button.link.target" :rel="pins.button.link.rel" class="tb-site-header__cta tb-site-header__cta--pin">{{ pins.button.label }}</component>
     </div>
 
     <details v-if="hasMenu" ref="sheet" class="tb-site-header__menu" @toggle="sheetToggled">
@@ -523,15 +525,15 @@
       <div class="tb-site-header__sheet-body">
        <div class="tb-site-header__sheet-scroll">
         <p v-if="primary && buttonTop" class="tb-site-header__sheet-top">
-         <component :is="primary.link.is" :to="primary.link.to" :href="primary.link.href" data-tb-button="primary" class="tb-site-header__cta">{{ primary.label }}</component>
+         <component :is="primary.link.is" :to="primary.link.to" :href="primary.link.href" :target="primary.link.target" :rel="primary.link.rel" data-tb-button="primary" class="tb-site-header__cta">{{ primary.label }}</component>
         </p>
         <nav v-if="items.length" aria-label="Main">
          <ul v-if="layout === 'button'" class="tb-site-header__overlay">
           <li v-for="(item, index) in items" :key="index">
-           <component :is="item.link.is" :to="item.link.to" :href="item.link.href" class="tb-site-header__overlay-link">{{ item.label }}</component>
+           <component :is="item.link.is" :to="item.link.to" :href="item.link.href" :target="item.link.target" :rel="item.link.rel" class="tb-site-header__overlay-link">{{ item.label }}</component>
            <ul v-if="item.children.length" class="tb-site-header__substack">
             <li v-for="(child, at) in item.children" :key="at">
-             <component :is="child.link.is" :to="child.link.to" :href="child.link.href" class="tb-site-header__subrow">{{ child.label }}</component>
+             <component :is="child.link.is" :to="child.link.to" :href="child.link.href" :target="child.link.target" :rel="child.link.rel" class="tb-site-header__subrow">{{ child.label }}</component>
             </li>
            </ul>
           </li>
@@ -539,7 +541,7 @@
 
          <ul v-else class="tb-site-header__stack">
           <li v-for="(item, index) in items" :key="index">
-           <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" class="tb-site-header__row" :aria-current="item.here ? 'page' : undefined">{{ item.label }}</component>
+           <component :is="item.link.is" v-if="item.kind === 'link'" :to="item.link.to" :href="item.link.href" :target="item.link.target" :rel="item.link.rel" class="tb-site-header__row" :aria-current="item.here ? 'page' : undefined">{{ item.label }}</component>
            <details v-else class="tb-site-header__fold" :name="uid">
             <summary class="tb-site-header__row">{{ item.label }}</summary>
             <div class="tb-site-header__drawer">
@@ -550,22 +552,22 @@
              <p class="tb-site-header__drawer-title">{{ item.label }}</p>
              <ul class="tb-site-header__substack">
               <li v-if="item.kind === 'mega' && item.link.is !== 'span'">
-               <component :is="item.link.is" :to="item.link.to" :href="item.link.href" class="tb-site-header__subrow tb-site-header__subrow--all">All {{ item.label }}</component>
+               <component :is="item.link.is" :to="item.link.to" :href="item.link.href" :target="item.link.target" :rel="item.link.rel" class="tb-site-header__subrow tb-site-header__subrow--all">All {{ item.label }}</component>
               </li>
               <li v-for="(child, at) in item.children" :key="at">
-               <component :is="child.link.is" :to="child.link.to" :href="child.link.href" class="tb-site-header__subrow">
+               <component :is="child.link.is" :to="child.link.to" :href="child.link.href" :target="child.link.target" :rel="child.link.rel" class="tb-site-header__subrow">
                 {{ child.label }}
                 <span v-if="item.kind === 'mega' && child.desc" class="tb-site-header__desc">{{ child.desc }}</span>
                </component>
               </li>
               <li v-if="item.feature">
-               <component :is="item.feature.link.is" :to="item.feature.link.to" :href="item.feature.link.href" class="tb-site-header__subrow">
+               <component :is="item.feature.link.is" :to="item.feature.link.to" :href="item.feature.link.href" :target="item.feature.link.target" :rel="item.feature.link.rel" class="tb-site-header__subrow">
                 {{ item.feature.heading || item.feature.image.alt }}
                 <span v-if="item.feature.text" class="tb-site-header__desc">{{ item.feature.text }}</span>
                </component>
               </li>
               <li v-if="item.button">
-               <component :is="item.button.link.is" :to="item.button.link.to" :href="item.button.link.href" class="tb-site-header__subrow tb-site-header__subrow--all">{{ item.button.label }}</component>
+               <component :is="item.button.link.is" :to="item.button.link.to" :href="item.button.link.href" :target="item.button.link.target" :rel="item.button.link.rel" class="tb-site-header__subrow tb-site-header__subrow--all">{{ item.button.label }}</component>
               </li>
              </ul>
             </div>
@@ -576,7 +578,7 @@
         <div v-if="contact.length || (sheetSocials.length && !socials.length)" class="tb-site-header__extras">
          <ul v-if="contact.length" class="tb-site-header__contact">
           <li v-for="row in contact" :key="row.key">
-           <component :is="row.link.is" :href="row.link.href" class="tb-site-header__contact-link">
+           <component :is="row.link.is" :href="row.link.href" :target="row.link.target" :rel="row.link.rel" class="tb-site-header__contact-link">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
              <path v-if="row.key === 'phone'" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
              <template v-else><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></template>
@@ -587,7 +589,7 @@
          </ul>
          <ul v-if="sheetSocials.length && !socials.length" class="tb-site-header__social tb-site-header__social--extras">
           <li v-for="row in sheetSocials" :key="row.network">
-           <a class="tb-site-header__network" :href="row.href" :aria-label="row.label">
+           <a class="tb-site-header__network" :href="row.href" :target="row.target" :rel="row.rel" :aria-label="row.label">
             <svg width="30" height="30" viewBox="0 0 24 24" :fill="row.line ? 'none' : 'currentColor'" :stroke="row.line ? 'currentColor' : 'none'" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
              <path :d="row.path" />
             </svg>
@@ -601,7 +603,7 @@
       <div v-if="utility.length || menuIcons.length || socials.length || secondary || (primary && layout !== 'button' && !buttonTop)" class="tb-site-header__sheet-foot">
        <ul v-if="socials.length" class="tb-site-header__social tb-site-header__social--sheet">
         <li v-for="row in socials" :key="row.network">
-         <a class="tb-site-header__network" :href="row.href" :aria-label="row.label">
+         <a class="tb-site-header__network" :href="row.href" :target="row.target" :rel="row.rel" :aria-label="row.label">
           <svg width="18" height="18" viewBox="0 0 24 24" :fill="row.line ? 'none' : 'currentColor'" :stroke="row.line ? 'currentColor' : 'none'" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
            <path :d="row.path" />
           </svg>
@@ -610,14 +612,14 @@
        </ul>
        <ul v-if="utility.length || menuIcons.length" class="tb-site-header__sheet-links">
         <li v-for="(entry, index) in utility" :key="index">
-         <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" class="tb-site-header__sheet-link">{{ entry.label }}</component>
+         <component :is="entry.link.is" :to="entry.link.to" :href="entry.link.href" :target="entry.link.target" :rel="entry.link.rel" class="tb-site-header__sheet-link">{{ entry.label }}</component>
         </li>
         <li v-for="icon in menuIcons" :key="icon.key">
-         <component :is="icon.link.is" :to="icon.link.to" :href="icon.link.href" class="tb-site-header__sheet-link" :aria-haspopup="icon.open ? 'dialog' : undefined" :aria-current="icon.current ? 'true' : undefined" :hreflang="icon.lang" :lang="icon.lang" @click="icon.open?.($event)">{{ icon.text ?? icon.label }}</component>
+         <component :is="icon.link.is" :to="icon.link.to" :href="icon.link.href" :target="icon.link.target" :rel="icon.link.rel" class="tb-site-header__sheet-link" :aria-haspopup="icon.open ? 'dialog' : undefined" :aria-current="icon.current ? 'true' : undefined" :hreflang="icon.lang" :lang="icon.lang" @click="icon.open?.($event)">{{ icon.text ?? icon.label }}</component>
         </li>
        </ul>
-       <component :is="secondary.link.is" v-if="secondary" :to="secondary.link.to" :href="secondary.link.href" data-tb-button="secondary" class="tb-site-header__cta tb-site-header__cta--outline tb-site-header__cta--wide">{{ secondary.label }}</component>
-       <component :is="primary.link.is" v-if="primary && layout !== 'button' && !buttonTop" :to="primary.link.to" :href="primary.link.href" data-tb-button="primary" class="tb-site-header__cta tb-site-header__cta--wide">{{ primary.label }}</component>
+       <component :is="secondary.link.is" v-if="secondary" :to="secondary.link.to" :href="secondary.link.href" :target="secondary.link.target" :rel="secondary.link.rel" data-tb-button="secondary" class="tb-site-header__cta tb-site-header__cta--outline tb-site-header__cta--wide">{{ secondary.label }}</component>
+       <component :is="primary.link.is" v-if="primary && layout !== 'button' && !buttonTop" :to="primary.link.to" :href="primary.link.href" :target="primary.link.target" :rel="primary.link.rel" data-tb-button="primary" class="tb-site-header__cta tb-site-header__cta--wide">{{ primary.label }}</component>
       </div>
      </div>
     </details>

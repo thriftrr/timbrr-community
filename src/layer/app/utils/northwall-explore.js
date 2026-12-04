@@ -62,6 +62,13 @@ function fieldAddress(field) {
  return words(value) || words(field?.text);
 }
 
+// A Link field's new-tab choice: true or false when someone chose, undefined
+// otherwise, so the default rule applies (app/utils/new-tab.js).
+function fieldNewTab(field) {
+ const value = Array.isArray(field?.value) ? field.value[0] : field?.value;
+ return value && typeof value === 'object' && typeof value.newTab === 'boolean' ? value.newTab : undefined;
+}
+
 // One row of a repeater as { label, value }: its subfields named Label (or
 // Name, Title, Fact) and Value (or Amount, Detail, Number), else its first
 // two with words.
@@ -94,21 +101,23 @@ export function nwxFacts(field, max = 6) {
 }
 
 // Entries as tiles, in the order the picker sorts them:
-// { id, title, summary, image, to, link_label, facts }. The link is the
-// field's address, or the entry's own page; its words the field's, or
-// "Learn more". An entry with no title and no picture is left out.
+// { id, title, summary, image, to, newTab, link_label, facts }. The link is
+// the field's address (with its new-tab choice), or the entry's own page; its
+// words the field's, or "Learn more". An entry with no title and no picture is left out.
 export function nwxEntryTiles(entries, keys) {
  const tiles = [];
  for (const entry of entries ?? []) {
   const fields = entry?.fields ?? [];
   const at = (key) => (key ? fields.find((field) => field.key === key) : undefined);
-  const to = fieldAddress(at(keys.link)) || words(entry?.path);
+  const own = fieldAddress(at(keys.link));
+  const to = own || words(entry?.path);
   const tile = {
    id: entry?.id,
    title: words(entry?.title),
    summary: fieldWords(at(keys.summary)),
    image: fieldImage(at(keys.picture)),
    to,
+   newTab: own ? fieldNewTab(at(keys.link)) : undefined,
    link_label: to ? fieldWords(at(keys.link_label)) || NWX_LINK_WORDS : '',
    facts: nwxFacts(at(keys.facts)),
   };
@@ -131,6 +140,7 @@ export function nwxTypedTiles(items, keep = () => false) {
     summary: words(item?.summary),
     image: { ...(item?.image ?? {}), src: words(item?.image?.src), alt: words(item?.image?.alt) },
     to: words(item?.to),
+    newTab: item?.to_new_tab,
     link_label: words(item?.link_label),
     facts: (item?.facts ?? [])
      .map((fact, f) => ({ label: words(fact?.label), value: words(fact?.value), at: `${at}.facts.${f}` }))

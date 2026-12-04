@@ -12,6 +12,8 @@
  const slider = computed(() => props.data.display === 'slider');
  const photos = computed(() => props.data.items.map((item) => Boolean(safeSrc(item.image.src))));
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
  const fours = computed(() => props.data.items.length % 4 === 0);
 
  // "Alex Morgan" → "AM": the first letter of the first and last words.
@@ -47,7 +49,7 @@
       <TbText v-if="shows(`items.${index}.eyebrow`, item.eyebrow)" :data="data" :field="`items.${index}.eyebrow`" tag="p" class="tb-people__role" />
       <TbRich v-if="data.bio && shows(`items.${index}.body`, item.body)" :data="data" :field="`items.${index}.body`" class="tb-card__body tb-people__bio" />
       <p v-if="hrefs[index] && shows('link_label', data.link_label)" class="tb-people__more">
-       <a :href="hrefs[index]" class="tb-people__link">
+       <a :href="hrefs[index]" v-bind="tabs[index]" class="tb-people__link">
         <TbText :data="data" field="link_label" />
         <span v-if="item.title.trim()" class="tb-people__who">: {{ item.title.trim() }}</span>
         <span class="tb-people__arrow" aria-hidden="true">→</span>
