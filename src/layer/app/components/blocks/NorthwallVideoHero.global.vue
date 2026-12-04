@@ -105,6 +105,12 @@
   min-height: clamp(440px, 62vw, 720px);
  }
 
+ /* Banner: a short opener for an inner page, a photo strip with its title,
+    as the old site's page headers were. */
+ .tb-section.nw-vhero--banner {
+  min-height: clamp(280px, 30vw, 440px);
+ }
+
  .tb-section.nw-vhero--bottom {
   align-items: flex-end;
  }
@@ -185,8 +191,10 @@
   justify-content: center;
  }
 
+ /* Small caps over a busy photo: a soft shadow keeps them readable. */
  .nw-vhero .tb-eyebrow {
   margin-bottom: 14px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
  }
 
  .nw-vhero .nw-vhero__headline {
