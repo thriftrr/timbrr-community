@@ -104,9 +104,13 @@
 
  /* Below 860px: one column, in the order the Split says. */
  @media (max-width: 860px) {
+  /* Stretched: a column is a size container, so left to fit its content
+     (align top, middle or bottom) it would measure nothing, and its blocks
+     would fold to 0px wide. */
   .tb-split .tb-split__grid {
    display: flex;
    flex-direction: column;
+   align-items: stretch;
   }
 
   .tb-split--phone-right .tb-split__grid {
