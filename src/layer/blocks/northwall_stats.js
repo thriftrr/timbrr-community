@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { buttonSchema, buttonsField, defineBlock, headlineField, iconDrawing, taglineField } from '../schema/define.js';
 
 // North Wall's stat strip: a few big numbers with what they mean, in the
-// gym's look. A Strip between two heavy rules, framed Tiles with the hard
+// gym's look. A Strip between two thin rules, framed Tiles with the hard
 // offset shadow, or a centered Band with an icon over each number. "Words
 // beside" puts a headline, a few words and a button to the left and the
 // numbers two by two. Each number can carry a small unit after it (ft²,
