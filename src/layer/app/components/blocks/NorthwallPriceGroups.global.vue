@@ -30,7 +30,9 @@
  // canvas the counted rows list too, so every price can be typed into.
  const card = computed(() => props.data.look === 'card');
  const tabs = computed(() => groups.value.filter((group) => group.name || canvas));
- const tab = ref(0);
+ const picked = ref(0);
+ // The tab showing: the one picked, or the last if tabs were removed.
+ const tab = computed({ get: () => Math.min(picked.value, Math.max(tabs.value.length - 1, 0)), set: (value) => (picked.value = value) });
  const tabId = useId();
  const counts = reactive({});
  const addons = reactive({});
@@ -38,6 +40,7 @@
  // Arrow keys, Home and End move between the tabs (the tabs pattern).
  const tabList = ref(null);
  function onTabKey(event) {
+  if (event.target?.isContentEditable) return;
   const last = tabs.value.length - 1;
   const to = { ArrowRight: tab.value + 1, ArrowLeft: tab.value - 1, Home: 0, End: last }[event.key];
   if (to === undefined) return;
@@ -120,10 +123,10 @@
      <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="nw-rate__headline" />
     </header>
     <div v-if="tabs.length > 1" ref="tabList" class="nw-rate__tabs" role="tablist" @keydown="onTabKey">
-     <button v-for="(group, t) in tabs" :id="`${tabId}-tab-${t}`" :key="group.at || t" type="button" role="tab" class="nw-rate__tab" :aria-selected="tab === t" :aria-controls="`${tabId}-panel-${t}`" :tabindex="tab === t ? 0 : -1" @click="tab = t">
+     <component :is="canvas ? 'div' : 'button'" v-for="(group, t) in tabs" :id="`${tabId}-tab-${t}`" :key="group.at || t" :type="canvas ? undefined : 'button'" role="tab" class="nw-rate__tab" :aria-selected="tab === t" :aria-controls="`${tabId}-panel-${t}`" :tabindex="tab === t ? 0 : -1" @click="tab = t">
       <TbText v-if="group.at" :data="data" :field="group.at" />
       <template v-else>{{ group.name }}</template>
-     </button>
+     </component>
     </div>
     <template v-for="({ group, g, calc }, t) in panels" :key="`p-${group.at || t}`">
      <div v-show="tab === t || tabs.length === 1" :id="`${tabId}-panel-${t}`" class="nw-rate__panel" :role="tabs.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabs.length > 1 ? `${tabId}-tab-${t}` : undefined">
@@ -314,7 +317,6 @@
   --nw-rate-line: color-mix(in srgb, var(--nw-rate-ink) 24%, transparent);
   max-width: 640px;
   margin-inline: auto;
-  margin-right: clamp(8px, 1vw, 14px);
   padding: clamp(26px, 3.2vw, 44px);
   background: var(--site-accent);
   color: var(--nw-rate-ink);
@@ -323,6 +325,7 @@
 
  .tb-in-column .nw-rate__card {
   max-width: none;
+  margin-right: clamp(8px, 1vw, 14px);
  }
 
  .nw-rate__head {
@@ -587,9 +590,4 @@
   text-underline-offset: 3px;
  }
 
- @media (max-width: 560px) {
-  .nw-rate__card {
-   margin-right: 8px;
-  }
- }
 </style>
