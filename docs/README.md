@@ -221,6 +221,13 @@ North Wall, a climbing gym:
   big (to scale from the size's digits, a tiny room at about 15% of the row;
   evenly if any size has no number), and lines every room's facts up on one line.
   Panels puts the words on tall photos and reads best on Dark.
+- `northwall_tour` Video & tour: the Our Gym page's "See inside". A YouTube
+  or Vimeo video (or a video file) beside a few words and one button, the
+  virtual tour. Beside (the default) frames the video with the gym's hard
+  offset shadow, the video left or right; Cinema puts it wide under the
+  words, for a Dark band. With a poster, the player only opens when its play
+  button is pressed (nothing loads from YouTube before then); without one it
+  shows straight away. The video title labels the poster and the player.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
