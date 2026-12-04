@@ -1,34 +1,42 @@
 <script setup>
- // North Wall's 50/50 carousel: one slide at a time, a picture on one side
- // and words on the other, with Previous and Next, a dot for every slide and
- // a count. Slides come from a collection (`mode: 'collection'`) or are typed
- // in (`mode: 'manual'`); a slide with nothing in it is left out, and with
- // one slide there is nothing to click through, so the controls aren't
- // either. It can play through the slides on its own — never on the studio's
- // canvas, and never for anyone who has asked for less motion — and while it
- // does there is a pause button. The arrow keys move between slides when it
- // has focus.
+ // North Wall's carousel: a row of cards you swipe through, the next one
+ // peeking in at the edge, with one pair of arrows and a button beside them.
+ // The row is the site's slider (site.css § .tb-slider): the browser's own
+ // scroll with snap points, so a thumb, a trackpad and the arrow keys all
+ // move it, and the arrows here scroll it by one card. Nothing moves on its
+ // own. Cards: three across, a picture on top or an icon in the corner.
+ // Spotlight: one wide card, the picture on one side and the words on the
+ // other. Each card is a tag, a line of details, a title, a few words and a
+ // link; on the site the whole card follows the link, and on the studio's
+ // canvas its words stay clickable for typing instead. Cards come from a
+ // collection (`from: 'collection'`) or are typed in; one with nothing in
+ // it is left out.
+ import { CARD_ICONS } from '../../utils/card-icons.js';
+
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
  const shows = useFieldShown();
+ const typing = computed(() => Boolean(canvas) && canvas.editable?.value !== false);
 
  const collectionMode = computed(() => props.data.from === 'collection');
- // The collection's field names the owner picked, by the name the editor shows.
  const read = computed(() => props.data.read ?? {});
+ const spotlight = computed(() => props.data.look === 'spotlight');
+ const pictures = computed(() => spotlight.value || props.data.picture !== 'none');
 
  // Collection mode asks the site for the entries the `source` picker names.
  // On the canvas the studio sends them with the page; until they arrive the
- // stand-ins below hold their place. The entry fields the slide draws are
- // named by the block's slide_* fields, the way Collection list's rows are.
+ // stand-ins below hold their place.
  const { entries: got, standIn } = await useEntries(() => (collectionMode.value ? props.data.source : {}), { field: 'source' });
 
  const byName = (fields, name) => (name ? fields.find((field) => field.label === name || field.key === name) : undefined);
 
- const entrySlides = computed(() => {
+ const entryCards = computed(() => {
   if (standIn.value) {
    return Array.from({ length: Math.min(3, props.data.source?.limit || 3) }, (_, index) => ({
     id: index,
     eyebrow: '',
+    details: '',
+    icon: '',
     title: `${props.data.source?.collection || 'Entry'} ${index + 1}`,
     body: '',
     image: { src: '', alt: '' },
@@ -39,170 +47,179 @@
   return got.value.map((entry) => {
    const fields = entry.fields ?? [];
    const picture = byName(fields, read.value.picture) ?? fields.find((field) => field.kind === 'image');
-   const title = byName(fields, read.value.title)?.text ?? entry.title ?? '';
-   const body = byName(fields, read.value.text)?.text ?? '';
-   const buttonLabel = byName(fields, read.value.button)?.text ?? '';
    const linkField = byName(fields, read.value.link);
-   const href = linkField?.value ?? entry.path ?? '';
+   const href = safeHref(linkField?.value?.url ?? linkField?.value ?? entry.path ?? '');
    return {
     id: entry.id,
     eyebrow: byName(fields, read.value.eyebrow)?.text ?? '',
-    title,
-    body,
+    details: byName(fields, read.value.details)?.text ?? '',
+    icon: '',
+    title: byName(fields, read.value.title)?.text ?? entry.title ?? '',
+    body: byName(fields, read.value.text)?.text ?? '',
     image: picture?.value ?? { src: '', alt: '' },
-    button_label: buttonLabel || (href ? 'Learn more' : ''),
-    href: safeHref(href),
+    button_label: byName(fields, read.value.button)?.text || 'Learn more',
+    href,
    };
   });
  });
 
- // Manual slides that say something, each with its place in the list, which
+ // Typed cards that say something, each with its place in the list, which
  // is what its fields are named by. The canvas keeps a field being typed
  // into, so clearing it to start over doesn't lose the caret.
- const manualSlides = computed(() =>
+ const typedCards = computed(() =>
   props.data.items.flatMap((item, index) => {
-   const has =
-    Boolean(safeSrc(item.image?.src)) ||
-    item.eyebrow.trim() ||
-    item.title.trim() ||
-    item.body.trim() ||
-    item.button_label.trim() ||
-    shows(`items.${index}.eyebrow`, item.eyebrow) ||
-    shows(`items.${index}.title`, item.title) ||
-    shows(`items.${index}.body`, item.body) ||
-    shows(`items.${index}.button_label`, item.button_label);
+   const parts = ['eyebrow', 'details', 'title', 'body', 'button_label'];
+   const has = (pictures.value && Boolean(safeSrc(item.image?.src))) || parts.some((part) => String(item[part] ?? '').trim() || shows(`items.${index}.${part}`, item[part]));
    return has ? [{ ...item, index, href: safeHref(item.button_to) }] : [];
   }),
  );
 
- const slides = computed(() => (collectionMode.value ? entrySlides.value : manualSlides.value));
- const current = ref(0);
- const at = computed(() => Math.min(current.value, Math.max(0, slides.value.length - 1)));
- const many = computed(() => slides.value.length > 1);
- const total = computed(() => slides.value.length);
+ const cards = computed(() => (collectionMode.value ? entryCards.value : typedCards.value));
+ const total = computed(() => cards.value.length);
+ const many = computed(() => total.value > 1);
 
- function go(to) {
-  if (total.value) current.value = (to + total.value) % total.value;
+ // The button beside the arrows, when it has a label.
+ const buttons = computed(() => (props.data.buttons ?? []).flatMap((button, index) => (shows(`buttons.${index}.label`, button.label) ? [index] : [])));
+
+ // Which part of a typed card is drawn, and by which path the canvas types.
+ const field = (card, part) => `items.${card.index}.${part}`;
+ const drawn = (card, part) => (collectionMode.value ? Boolean(card[part]) : shows(field(card, part), card[part]));
+ // A card with an address is a link, and off the canvas the whole card
+ // follows it.
+ const linkWords = (card) => card.button_label || 'Learn more';
+
+ // The arrows: each scrolls the row by one card, and is off at its end.
+ const track = ref(null);
+ const atStart = ref(true);
+ const atEnd = ref(false);
+
+ function measure() {
+  const row = track.value;
+  if (!row) return;
+  atStart.value = row.scrollLeft <= 2;
+  atEnd.value = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
  }
 
- function onKey(event) {
-  if (!many.value || event.target.closest?.('[contenteditable]')) return;
-  const key = { ArrowLeft: at.value - 1, ArrowRight: at.value + 1, Home: 0, End: total.value - 1 }[event.key];
-  if (key === undefined) return;
-  event.preventDefault();
-  go(key);
+ function step(by) {
+  const row = track.value;
+  const first = row?.children[0];
+  if (!first) return;
+  const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  row.scrollBy({ left: by * (first.getBoundingClientRect().width + gap), behavior: reduced ? 'auto' : 'smooth' });
  }
 
- // The studio's canvas: a click that selects a field of a manual slide brings
- // that slide into view, so what's being edited is what's showing.
+ let watcher = null;
+ onMounted(() => {
+  measure();
+  if (typeof ResizeObserver !== 'undefined' && track.value) {
+   watcher = new ResizeObserver(measure);
+   watcher.observe(track.value);
+  }
+ });
+ onBeforeUnmount(() => watcher?.disconnect());
+ watch(total, () => nextTick(measure));
+
+ // The studio's canvas: selecting a field of a typed card brings that card
+ // into view, so what's being edited is what's showing.
  watch(
   () => canvas?.active?.value,
-  (field) => {
-   const index = /^items\.(\d+)\./.exec(field?.field ?? '')?.[1];
-   const place = slides.value.findIndex((slide) => slide.index === Number(index));
-   if (field && place >= 0) current.value = place;
+  (active) => {
+   const index = /^items\.(\d+)\./.exec(active?.field ?? '')?.[1];
+   const place = cards.value.findIndex((card) => card.index === Number(index));
+   const row = track.value;
+   const item = place >= 0 ? row?.children[place] : null;
+   if (item) row.scrollTo({ left: item.offsetLeft - row.offsetLeft });
   },
  );
-
- // Autoplay, off the canvas and away from reduced motion. It pauses while
- // the pointer is over the slides or the keyboard is inside them, and there
- // is a pause button while it runs (anything that moves on its own needs a
- // way to stop it).
- const reduced = ref(false);
- const paused = ref(false);
- const auto = computed(() => props.data.autoplay && !canvas && many.value && !reduced.value && !paused.value);
- let timer = null;
-
- function arm() {
-  if (import.meta.server) return;
-  window.clearInterval(timer);
-  timer = null;
-  if (auto.value) {
-   timer = window.setInterval(() => go(at.value + 1), props.data.interval * 1000);
-  }
- }
-
- onMounted(() => {
-  reduced.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  arm();
- });
- watch(auto, arm);
- onBeforeUnmount(() => {
-  if (import.meta.server) return;
-  window.clearInterval(timer);
- });
 </script>
 
 <template>
- <section class="tb-section nw-carousel" :class="[`nw-carousel--${data.skin}`, `nw-carousel--image-${data.image_side}`]" aria-roledescription="carousel" :aria-label="data.headline || 'Highlights'">
+ <section
+  class="tb-section nw-carousel"
+  :class="[`nw-carousel--${spotlight ? 'spotlight' : 'cards'}`, `nw-carousel--${data.skin}`, `nw-carousel--image-${data.image_side}`, { 'nw-carousel--pictures': pictures }]"
+  aria-roledescription="carousel"
+  :aria-label="data.headline || 'Highlights'"
+ >
   <div class="tb-wrap">
-   <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow nw-carousel__tagline" />
-   <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading nw-carousel__headline" />
+   <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline) || shows('intro', data.intro)" class="nw-carousel__head">
+    <div>
+     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow nw-carousel__tagline" />
+     <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading nw-carousel__headline" />
+    </div>
+    <TbText v-if="shows('intro', data.intro)" :data="data" field="intro" tag="p" class="nw-carousel__intro" />
+   </header>
 
    <p v-if="!total && canvas && collectionMode" class="nw-carousel__empty">Pick a collection for this carousel in the panel on the right.</p>
-   <p v-else-if="!total && canvas" class="nw-carousel__empty">Add a slide in the panel on the right: a picture, an eyebrow, a title, a few words, a button.</p>
+   <p v-else-if="!total && canvas" class="nw-carousel__empty">Add a card in the panel on the right: a picture, a tag, a title, a few words, a link.</p>
 
-   <div v-else-if="total" class="nw-carousel__frame" tabindex="0" @keydown="onKey" @mouseenter="paused = true" @mouseleave="paused = false" @focusin="paused = true" @focusout="paused = false">
-    <div class="nw-carousel__card">
-     <div class="nw-carousel__slides" aria-live="polite" aria-atomic="true">
-      <div
-       v-for="(slide, place) in slides"
-       :key="slide.id ?? slide.index"
-       class="nw-carousel__slide"
-       role="group"
-       aria-roledescription="slide"
-       :aria-label="`${place + 1} of ${total}`"
-       :hidden="place !== at"
-      >
-       <div class="nw-carousel__media">
-        <TbImage
-         v-if="safeSrc(slide.image?.src)"
-         :image="slide.image"
-         :field="collectionMode ? '' : `items.${slide.index}.image`"
-         sizes="(min-width: 860px) 50vw, 100vw"
-         class="nw-carousel__image"
-        />
-        <div v-else class="nw-carousel__image nw-carousel__image--empty" aria-hidden="true"></div>
-       </div>
-       <div class="nw-carousel__text">
-        <template v-if="collectionMode">
-         <p v-if="slide.eyebrow" class="tb-eyebrow">{{ slide.eyebrow }}</p>
-         <h3 class="nw-carousel__title">{{ slide.title }}</h3>
-         <p v-if="slide.body" class="nw-carousel__body">{{ slide.body }}</p>
-         <div v-if="slide.button_label && (slide.href || canvas)" class="tb-buttons">
-          <a :href="slide.href" class="tb-button tb-button--solid"><span class="tb-button__label">{{ slide.button_label }}</span></a>
-         </div>
-        </template>
-        <template v-else>
-         <TbText v-if="shows(`items.${slide.index}.eyebrow`, slide.eyebrow)" :data="data" :field="`items.${slide.index}.eyebrow`" tag="p" class="tb-eyebrow" />
-         <TbText v-if="shows(`items.${slide.index}.title`, slide.title)" :data="data" :field="`items.${slide.index}.title`" tag="h3" class="nw-carousel__title" />
-         <TbText v-if="shows(`items.${slide.index}.body`, slide.body)" :data="data" :field="`items.${slide.index}.body`" tag="p" class="nw-carousel__body" />
-         <div v-if="shows(`items.${slide.index}.button_label`, slide.button_label) && (slide.href || canvas)" class="tb-buttons">
-          <a :href="slide.href" class="tb-button tb-button--solid"><span class="tb-button__label"><TbText :data="data" :field="`items.${slide.index}.button_label`" /></span></a>
-         </div>
-        </template>
-       </div>
+   <ul
+    v-if="total"
+    ref="track"
+    class="tb-slider nw-carousel__track"
+    :style="{ '--tb-slider-across': spotlight ? 1 : Math.min(3, total) }"
+    :tabindex="many ? 0 : undefined"
+    :aria-label="data.headline || 'Highlights'"
+    role="list"
+    @scroll.passive="measure"
+   >
+    <li v-for="(card, place) in cards" :key="card.id ?? card.index" class="nw-carousel__item">
+     <article class="nw-carousel__card" :class="{ 'nw-carousel__card--link': card.href && !typing, 'nw-carousel__card--clamp': !typing }">
+      <div v-if="pictures" class="nw-carousel__media">
+       <TbImage
+        v-if="safeSrc(card.image?.src)"
+        :image="card.image"
+        :field="collectionMode ? '' : field(card, 'image')"
+        :sizes="spotlight ? '(min-width: 860px) 40vw, 80vw' : '(min-width: 860px) 400px, 80vw'"
+        class="nw-carousel__image"
+       />
+       <div v-else class="nw-carousel__image nw-carousel__image--empty" aria-hidden="true"></div>
       </div>
-     </div>
-    </div>
+      <div class="nw-carousel__text">
+       <div v-if="drawn(card, 'eyebrow') || (!pictures && CARD_ICONS[card.icon])" class="nw-carousel__top">
+        <template v-if="drawn(card, 'eyebrow')">
+         <p v-if="collectionMode" class="nw-carousel__tag">{{ card.eyebrow }}</p>
+         <TbText v-else :data="data" :field="field(card, 'eyebrow')" tag="p" class="nw-carousel__tag" />
+        </template>
+        <svg v-if="!pictures && CARD_ICONS[card.icon]" class="nw-carousel__icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+         <path v-for="(path, part) in CARD_ICONS[card.icon]" :key="part" :d="path" />
+        </svg>
+       </div>
+       <template v-if="drawn(card, 'details')">
+        <p v-if="collectionMode" class="nw-carousel__details">{{ card.details }}</p>
+        <TbText v-else :data="data" :field="field(card, 'details')" tag="p" class="nw-carousel__details" />
+       </template>
+       <template v-if="drawn(card, 'title')">
+        <h3 v-if="collectionMode" class="nw-carousel__title">{{ card.title }}</h3>
+        <TbText v-else :data="data" :field="field(card, 'title')" tag="h3" class="nw-carousel__title" />
+       </template>
+       <template v-if="drawn(card, 'body')">
+        <p v-if="collectionMode" class="nw-carousel__body">{{ card.body }}</p>
+        <TbText v-else :data="data" :field="field(card, 'body')" tag="p" class="nw-carousel__body" />
+       </template>
+       <p v-if="card.href || (!collectionMode && typing && shows(field(card, 'button_label'), card.button_label))" class="nw-carousel__go">
+        <a :href="card.href || undefined" class="nw-carousel__link">
+         <TbText v-if="!collectionMode && typing" :data="data" :field="field(card, 'button_label')" class="nw-carousel__words" />
+         <span v-else class="nw-carousel__words">{{ linkWords(card) }}</span>
+         <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+        </a>
+       </p>
+      </div>
+     </article>
+    </li>
+   </ul>
 
-    <div v-if="many" class="nw-carousel__controls">
-     <button type="button" class="nw-carousel__arrow" aria-label="Previous slide" @click="go(at - 1)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+   <div v-if="total && (many || buttons.length)" class="nw-carousel__controls">
+    <div v-if="many" class="nw-carousel__arrows" role="group" aria-label="Move through the cards">
+     <button type="button" class="nw-carousel__arrow" aria-label="Previous" :disabled="atStart" @click="step(-1)">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
      </button>
-     <div class="nw-carousel__dots">
-      <button v-for="(slide, place) in slides" :key="slide.id ?? slide.index" type="button" class="nw-carousel__dot" :aria-label="`Show slide ${place + 1} of ${total}`" :aria-current="place === at ? 'true' : undefined" @click="go(place)"></button>
-     </div>
-     <button v-if="data.autoplay && !canvas" type="button" class="nw-carousel__pause" :aria-label="paused ? 'Play slides' : 'Pause slides'" @click="paused = !paused">
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-       <path v-if="paused" d="M4.5 2.3v11.4L13.5 8z" />
-       <path v-else d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
-      </svg>
+     <button type="button" class="nw-carousel__arrow" aria-label="Next" :disabled="atEnd" @click="step(1)">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
      </button>
-     <span class="nw-carousel__count" aria-hidden="true">{{ at + 1 }} / {{ total }}</span>
-     <button type="button" class="nw-carousel__arrow" aria-label="Next slide" @click="go(at + 1)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
-     </button>
+    </div>
+    <div v-if="buttons.length" class="tb-buttons nw-carousel__buttons">
+     <TbButton v-for="index in buttons" :key="index" :data="data" :field="`buttons.${index}`" />
     </div>
    </div>
   </div>
@@ -212,11 +229,17 @@
 <style>
  /* The page's own eyebrow color, kept on the block's root before a Brand or
     Dark band repaints the --site-* variables for what's inside (site.css,
-    § The look of a block). The slide's hard offset shadow is drawn in it, so
-    it's the gym's own on any band, like Prices & visit's. */
+    § The look of a block). A card's hard offset shadow is drawn in it, so
+    it's the gym's own on any band, like Prices & visit's tiles. */
  .nw-carousel {
   --nw-c-edge: var(--site-eyebrow);
-  --nw-c-shadow: 8px 8px 0 var(--nw-c-edge);
+  --nw-c-shadow: 6px 6px 0 var(--nw-c-edge);
+  --nw-c-paper: var(--site-bg);
+  --nw-c-heading: var(--site-heading);
+  --nw-c-body: var(--site-body);
+  --nw-c-muted: var(--site-muted);
+  --nw-c-link: var(--site-accent);
+  --nw-c-border: var(--site-border);
  }
 
  .nw-carousel__empty {
@@ -228,43 +251,81 @@
   color: var(--site-muted);
  }
 
+ /* The headline on the left and the intro beside it, at its foot. */
+ .nw-carousel__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px clamp(32px, 6vw, 80px);
+  align-items: end;
+  margin-bottom: clamp(24px, 3.5vw, 44px);
+ }
+
+ .nw-carousel__head > div:only-child {
+  grid-column: 1 / -1;
+ }
+
  .nw-carousel__tagline {
   margin-bottom: 8px;
  }
 
  .nw-carousel__headline {
-  margin-bottom: clamp(20px, 3vw, 32px);
+  margin: 0;
  }
 
- .nw-carousel__frame {
-  border-radius: var(--site-radius);
+ .nw-carousel__intro {
+  margin: 0;
+  max-width: 36em;
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--site-body);
  }
 
- .nw-carousel__frame:focus-visible {
-  outline: 2px solid var(--site-accent);
-  outline-offset: 6px;
+ /* The row: the site's slider with room under it for a card's shadow, and
+    no scrollbar (the arrows, a swipe and the arrow keys move it). */
+ .nw-carousel .nw-carousel__track {
+  padding: 0 8px 10px 0;
+  scrollbar-width: none;
  }
 
- /* The slide's own surface: the page color, the site's dark or the brand
-    color, as the Skin setting says. The words and eyebrow read the surface
-    they sit on, so Charcoal and Blue keep light words on their fill. */
+ .nw-carousel .nw-carousel__track::-webkit-scrollbar {
+  display: none;
+ }
+
+ .nw-carousel__item {
+  display: flex;
+ }
+
+ /* The card's own surface: the page's own color (kept from the root, so a
+    Light card stays light on a Brand or Dark band), the site's dark or the
+    brand color, as Card color says. Its words read the surface they sit on. */
  .nw-carousel__card {
-  --nw-card-bg: var(--site-bg);
-  --nw-card-ink: var(--site-heading);
-  --nw-card-body: var(--site-body);
-  --nw-card-eyebrow: var(--site-eyebrow);
-  border: 2px solid var(--site-heading);
+  --nw-card-bg: var(--nw-c-paper);
+  --nw-card-ink: var(--nw-c-heading);
+  --nw-card-body: var(--nw-c-body);
+  --nw-card-muted: var(--nw-c-muted);
+  --nw-card-eyebrow: var(--nw-c-edge);
+  --nw-card-link: var(--nw-c-link);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--nw-c-border);
   border-radius: var(--site-radius);
   background: var(--nw-card-bg);
-  box-shadow: var(--nw-c-shadow);
   overflow: hidden;
+  overflow-wrap: break-word;
+  transition:
+   border-color 120ms ease,
+   box-shadow 120ms ease;
  }
 
  .nw-carousel--charcoal .nw-carousel__card {
   --nw-card-bg: var(--site-dark);
   --nw-card-ink: var(--site-dark-ink);
   --nw-card-body: color-mix(in srgb, var(--site-dark-ink) 82%, var(--site-dark));
-  --nw-card-eyebrow: color-mix(in srgb, var(--site-dark-ink) 70%, var(--site-dark));
+  --nw-card-muted: color-mix(in srgb, var(--site-dark-ink) 68%, var(--site-dark));
+  --nw-card-eyebrow: color-mix(in srgb, var(--site-dark-ink) 78%, var(--site-dark));
+  --nw-card-link: var(--site-dark-ink);
   border-color: var(--site-dark);
  }
 
@@ -272,32 +333,36 @@
   --nw-card-bg: var(--site-accent);
   --nw-card-ink: var(--site-accent-ink);
   --nw-card-body: color-mix(in srgb, var(--site-accent-ink) 82%, var(--site-accent));
-  --nw-card-eyebrow: color-mix(in srgb, var(--site-accent-ink) 70%, var(--site-accent));
+  --nw-card-muted: color-mix(in srgb, var(--site-accent-ink) 68%, var(--site-accent));
+  --nw-card-eyebrow: color-mix(in srgb, var(--site-accent-ink) 78%, var(--site-accent));
+  --nw-card-link: var(--site-accent-ink);
   border-color: var(--site-accent);
  }
 
- .nw-carousel__slide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-  overflow-wrap: break-word;
+ /* A card that's a link: the dark frame and the gym's offset shadow on
+    hover and keyboard focus. */
+ .nw-carousel__card--link:hover,
+ .nw-carousel__card--link:focus-within {
+  border-color: var(--nw-card-ink);
+  box-shadow: var(--nw-c-shadow);
  }
 
- .nw-carousel__slide[hidden] {
-  display: none;
+ .nw-carousel__card--link .nw-carousel__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+ }
+
+ .nw-carousel__card--link .nw-carousel__link:focus-visible {
+  outline: 0;
  }
 
  .nw-carousel__media {
-  order: 2;
   position: relative;
-  min-height: 340px;
+  aspect-ratio: 3 / 2;
+  background: var(--site-surface);
  }
 
- .nw-carousel--image-left .nw-carousel__media {
-  order: 0;
- }
-
- /* The picture fills its half, cropped like a hero's. */
  .nw-carousel .nw-carousel__image {
   position: absolute;
   inset: 0;
@@ -312,134 +377,219 @@
  }
 
  .nw-carousel__text {
-  order: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  justify-content: center;
-  padding: clamp(28px, 4.5vw, 56px);
+  padding: clamp(20px, 2.2vw, 28px);
  }
 
- .nw-carousel__text .tb-eyebrow {
+ .nw-carousel__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+ }
+
+ .nw-carousel__tag {
+  margin: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: var(--site-font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
   color: var(--nw-card-eyebrow);
  }
 
- .nw-carousel__title {
+ .nw-carousel__icon {
+  flex: none;
+  margin-left: auto;
+  color: var(--nw-card-ink);
+ }
+
+ .nw-carousel__details {
   margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--nw-card-muted);
+ }
+
+ .nw-carousel__title {
+  margin: 6px 0 0;
   font-family: var(--site-font-display);
-  font-size: calc(clamp(24px, 3vw, 32px) * var(--site-heading-scale));
+  font-size: calc(clamp(21px, 1.6vw + 8px, 26px) * var(--site-heading-scale));
   font-weight: var(--site-heading-weight);
-  line-height: 1.12;
+  line-height: 1.18;
   letter-spacing: var(--site-heading-tracking);
   color: var(--nw-card-ink);
   text-wrap: balance;
  }
 
+ .nw-carousel__top + .nw-carousel__title {
+  margin-top: 0;
+ }
+
  .nw-carousel__body {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--nw-card-body);
  }
 
- .nw-carousel .tb-buttons {
-  margin-top: 22px;
+ /* On the site the words stop at three lines, so the cards in a row agree;
+    on the canvas they show in full while they're typed. */
+ .nw-carousel__card--clamp .nw-carousel__body {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
  }
 
- .nw-carousel--charcoal .tb-button--solid,
- .nw-carousel--blue .tb-button--solid {
-  background: var(--nw-card-ink);
-  color: var(--nw-card-bg);
-  border-color: var(--nw-card-ink);
+ .nw-carousel__go {
+  margin: auto 0 0;
+  padding-top: 18px;
  }
 
+ .nw-carousel__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--site-font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nw-card-link);
+  text-decoration: none;
+ }
+
+ .nw-carousel__words {
+  border-bottom: 2px solid currentColor;
+  padding-bottom: 1px;
+ }
+
+ /* Spotlight: one wide card, the picture filling one half. */
+ .nw-carousel--spotlight .nw-carousel__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: clamp(340px, 32vw, 460px);
+ }
+
+ .nw-carousel--spotlight .nw-carousel__media {
+  order: 2;
+  aspect-ratio: auto;
+ }
+
+ .nw-carousel--spotlight.nw-carousel--image-left .nw-carousel__media {
+  order: 0;
+ }
+
+ .nw-carousel--spotlight .nw-carousel__text {
+  order: 1;
+  justify-content: center;
+  padding: clamp(28px, 4vw, 52px);
+ }
+
+ .nw-carousel--spotlight .nw-carousel__title {
+  font-size: calc(clamp(26px, 2.4vw + 8px, 40px) * var(--site-heading-scale));
+  line-height: 1.1;
+ }
+
+ .nw-carousel--spotlight .nw-carousel__body {
+  font-size: 17px;
+  line-height: 1.6;
+ }
+
+ .nw-carousel--spotlight .nw-carousel__go {
+  margin-top: 0;
+  padding-top: 22px;
+ }
+
+ /* The arrows, one box split in two, and the button beside them. */
  .nw-carousel__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 22px;
+  gap: 16px;
+  margin-top: clamp(22px, 3vw, 34px);
  }
 
- .nw-carousel__arrow,
- .nw-carousel__pause {
+ .nw-carousel__arrows {
+  display: inline-flex;
+  border: 2px solid var(--site-heading);
+  border-radius: var(--site-control-radius);
+  overflow: hidden;
+ }
+
+ .nw-carousel__arrow {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1.5px solid var(--site-border);
-  border-radius: var(--site-control-radius);
+  width: 48px;
+  height: 44px;
+  border: 0;
   padding: 0;
   background: transparent;
   color: var(--site-heading);
   cursor: pointer;
  }
 
- .nw-carousel__pause {
-  width: 40px;
-}
-
- .nw-carousel__arrow:hover,
- .nw-carousel__pause:hover {
-  border-color: var(--site-accent);
-  color: var(--site-accent);
+ .nw-carousel__arrow + .nw-carousel__arrow {
+  border-left: 2px solid var(--site-heading);
  }
 
- .nw-carousel__arrow svg {
-  width: 20px;
-  height: 20px;
+ .nw-carousel__arrow:hover:not(:disabled) {
+  background: var(--site-heading);
+  color: var(--site-bg);
  }
 
- .nw-carousel__dots {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+ .nw-carousel__arrow:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -4px;
  }
 
- /* The dot is small; its button is a comfortable target. */
- .nw-carousel__dot {
-  position: relative;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
+ .nw-carousel__arrow:disabled {
+  color: color-mix(in srgb, var(--site-heading) 30%, transparent);
+  cursor: default;
  }
 
- .nw-carousel__dot::before {
-  content: '';
-  position: absolute;
-  inset: 8px;
-  border-radius: var(--site-control-radius);
-  background: var(--site-border);
+ .nw-carousel__buttons {
+  margin: 0;
  }
 
- .nw-carousel__dot[aria-current='true']::before {
-  background: var(--site-accent);
- }
-
- .nw-carousel__count {
-  min-width: 3.2em;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--site-muted);
- }
-
- /* A phone: the picture sits above the words. */
- @media (max-width: 860px) {
-  .nw-carousel__slide {
+ /* A phone: the head stacks, Spotlight's picture sits above its words, and
+    the slider shows one card and the edge of the next (site.css). */
+ @media (max-width: 760px) {
+  .nw-carousel__head {
    grid-template-columns: minmax(0, 1fr);
   }
 
-  .nw-carousel__media {
-   order: 0;
-   min-height: 0;
-   aspect-ratio: 3 / 2;
+  .nw-carousel__intro {
+   font-size: 17px;
   }
 
+  .nw-carousel--spotlight .nw-carousel__card {
+   grid-template-columns: minmax(0, 1fr);
+   min-height: 0;
+  }
+
+  .nw-carousel--spotlight .nw-carousel__media {
+   order: 0;
+   aspect-ratio: 3 / 2;
+  }
+ }
+
+ /* Spotlight's one wide card peeks less of the next on a wide screen. */
+ @media (min-width: 761px) {
+  .nw-carousel--spotlight .nw-carousel__track {
+   grid-auto-columns: 82%;
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
   .nw-carousel__card {
-   box-shadow: 5px 5px 0 var(--nw-c-edge);
+   transition: none;
   }
  }
 </style>
