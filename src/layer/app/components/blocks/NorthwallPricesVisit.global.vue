@@ -166,7 +166,7 @@
        </span>
       </div>
      </div>
-     <TbText v-if="shows('note', data.note)" :data="data" field="note" tag="p" class="nw-pv__note" />
+     <TbRich v-if="shows('note', data.note)" :data="data" field="note" class="nw-pv__note" />
     </div>
 
     <div v-if="visitSide" class="nw-pv__visit">
@@ -463,6 +463,18 @@
   font-size: 15px;
   line-height: 1.5;
   color: var(--site-muted);
+ }
+
+ .nw-pv__note :is(p, ul) {
+  margin: 0;
+ }
+
+ .nw-pv__note :is(p, ul) + :is(p, ul) {
+  margin-top: 0.35em;
+ }
+
+ .nw-pv__note ul {
+  padding-left: 1.2em;
  }
 
  .nw-pv__hint {
