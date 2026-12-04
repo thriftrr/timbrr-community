@@ -64,7 +64,7 @@ export default defineBlock({
  defaults: {
   tagline: 'See inside',
   headline: 'Walk the walls before you visit.',
-  intro: richText('Watch North at a glance, or open Google Street View and move through the gym yourself.'),
+  intro: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Watch ' }, { type: 'text', text: 'North at a glance', marks: [{ type: 'italic' }] }, { type: 'text', text: ', or open Google Street View and move through the gym at your own pace.' }] }] },
   embed_url: 'https://www.youtube.com/watch?v=pg9pQnLS79I',
   video_url: '',
   image: { src: 'https://climbnorthwall.com/wp-content/uploads/2022/06/IMG_5544-scaled.jpg', alt: 'A climber on the bouldering wall at North Wall' },
