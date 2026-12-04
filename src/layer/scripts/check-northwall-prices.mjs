@@ -4,7 +4,7 @@
 // Fields found by name, prices grouped from entries in the picker's order,
 // typed rows with the paths the canvas types into, and the large rows apart.
 import assert from 'node:assert/strict';
-import { nwEntryGroups, nwPriceFieldKeys, nwPriceKeys, nwSplitLarge, nwTypedGroups } from '../app/utils/northwall-prices.js';
+import { NW_MAP_ZOOM, nwEntryGroups, nwMapPin, nwMapTiles, nwPriceFieldKeys, nwPriceKeys, nwSplitLarge, nwTypedGroups } from '../app/utils/northwall-prices.js';
 import block from '../blocks/northwall_prices_visit.js';
 
 const fields = [
@@ -73,6 +73,30 @@ const cases = {
   const data = block.schema.parse(block.defaults);
   assert.equal(data.from, 'typed');
   assert.ok(nwTypedGroups(data.groups).every((group) => group.rows.length));
+ },
+ 'a map pin is read from what Google Maps copies, or its address': () => {
+  assert.deepEqual(nwMapPin('42.2184, -88.3155'), { lat: 42.2184, lng: -88.3155 });
+  assert.deepEqual(nwMapPin(' 42.21839,-88.31552 '), { lat: 42.21839, lng: -88.31552 });
+  assert.deepEqual(nwMapPin('https://www.google.com/maps/place/North+Wall/@42.2184,-88.3155,15z'), { lat: 42.2184, lng: -88.3155 });
+  for (const no of ['', '824 S. Main St', '95, 10', '42, 200', null, undefined]) assert.equal(nwMapPin(no), null, String(no));
+ },
+ 'the map tiles sit around the pin, the pin inside the middle one': () => {
+  const tiles = nwMapTiles({ lat: 42.2184, lng: -88.3155 }, NW_MAP_ZOOM.area);
+  assert.equal(tiles.length, 15);
+  const middle = tiles.find((tile) => tile.key === '0,0');
+  assert.deepEqual([middle.z, middle.x, middle.y], [12, 1043, 1517]);
+  assert.ok(middle.left <= 0 && middle.left > -256 && middle.top <= 0 && middle.top > -256);
+  // Next to each other, a tile apart.
+  assert.equal(tiles.find((tile) => tile.key === '1,0').left - middle.left, 256);
+  assert.equal(tiles.find((tile) => tile.key === '0,1').top - middle.top, 256);
+ },
+ 'the map wraps around the date line and stops at the top of the world': () => {
+  const tiles = nwMapTiles({ lat: 84.9, lng: 179.99 }, 2);
+  assert.ok(tiles.every((tile) => tile.x >= 0 && tile.x < 4 && tile.y >= 0 && tile.y < 4));
+  assert.ok(tiles.length < 15);
+ },
+ 'the map shows the area unless told otherwise': () => {
+  assert.equal(block.schema.parse({}).map_zoom, 'area');
  },
 };
 
