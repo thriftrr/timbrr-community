@@ -23,7 +23,7 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v10H4zM3 10l2-6h14l2 6M10 20v-5h4v5" /></svg>
   <span>
    <strong>The shop isn't loading right now.</strong>
-   Please try again in a minute<template v-if="host">, or buy at <a :href="shopUrl">{{ host }}</a></template>.
+   Please try again in a minute<template v-if="host">, or buy at <a :href="shopUrl" v-bind="tabAttrs(shopUrl)">{{ host }}</a></template>.
   </span>
  </p>
  <div v-else class="tb-shop-note">

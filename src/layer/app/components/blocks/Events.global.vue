@@ -9,6 +9,8 @@
  const shows = useFieldShown();
 
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
 </script>
 
 <template>
@@ -26,7 +28,7 @@
       <TbText :data="data" :field="`items.${index}.title`" tag="h3" class="tb-events__title" />
       <TbRich v-if="shows(`items.${index}.body`, item.body)" :data="data" :field="`items.${index}.body`" class="tb-events__details" />
      </div>
-     <a v-if="hrefs[index]" :href="hrefs[index]" class="tb-events__rsvp" :aria-label="item.title ? `RSVP for ${item.title}` : undefined">RSVP</a>
+     <a v-if="hrefs[index]" :href="hrefs[index]" v-bind="tabs[index]" class="tb-events__rsvp" :aria-label="item.title ? `RSVP for ${item.title}` : undefined">RSVP</a>
     </li>
    </ul>
   </div>

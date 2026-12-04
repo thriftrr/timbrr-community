@@ -22,6 +22,7 @@
   const text = String(props.data.price ?? '').trim();
   return text ? { before: props.data.price_before, text, after: props.data.price_after } : null;
  });
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
  const to = computed(() => safeHref(entryHref(props.data.button_to)));
  const button = computed(() => props.data.button && to.value && !places.value?.full);
  const bar = computed(() => price.value || places.value || button.value);
@@ -40,7 +41,7 @@
       </p>
       <p v-if="places" class="tb-summary__places" :class="{ 'tb-summary__places--full': places.full }">{{ places.words }}</p>
      </div>
-     <a v-if="button" :href="to" class="tb-button tb-button--solid tb-summary__button">{{ data.button }}</a>
+     <a v-if="button" :href="to" v-bind="tabAttrs(to, data.button_to_new_tab)" class="tb-button tb-button--solid tb-summary__button">{{ data.button }}</a>
     </div>
     <ul v-if="rows.length" class="tb-summary__rows" role="list">
      <li v-for="row in rows" :key="row.index" class="tb-summary__row" :class="{ 'tb-summary__row--places': row.item.places }">

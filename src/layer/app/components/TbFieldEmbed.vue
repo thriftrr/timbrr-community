@@ -15,7 +15,7 @@
  <div v-if="src" class="tb-field-embed" :style="{ aspectRatio: ratio }">
   <iframe :src="src" :title="label || 'Video'" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen />
  </div>
- <a v-else-if="safeHref(value?.url)" :href="safeHref(value.url)" class="tb-field-value__link" rel="noopener">{{ label || value.url.replace(/^https:\/\//, '') }}</a>
+ <a v-else-if="safeHref(value?.url)" :href="safeHref(value.url)" v-bind="tabAttrs(safeHref(value.url))" class="tb-field-value__link">{{ label || value.url.replace(/^https:\/\//, '') }}</a>
 </template>
 
 <style>

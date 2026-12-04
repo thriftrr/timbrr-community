@@ -8,6 +8,7 @@
 
  const canvas = useCanvas();
  const scope = useBlockScope();
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
  const href = computed(() => safeHref(props.data.to));
  const dismissed = ref(false);
 
@@ -44,7 +45,7 @@
  <section v-if="!dismissed && (message || showLink)" class="tb-announcement" :class="`tb-announcement--${data.tone}`" aria-label="Announcement">
   <div class="tb-wrap tb-announcement__inner">
    <TbRich v-if="message" :data="data" field="text" class="tb-announcement__text" />
-   <a v-if="showLink" :href="href" class="tb-announcement__link"><TbText :data="data" field="link" /></a>
+   <a v-if="showLink" :href="href" v-bind="tabAttrs(href, data.to_new_tab)" class="tb-announcement__link"><TbText :data="data" field="link" /></a>
    <button type="button" class="tb-announcement__close" aria-label="Hide announcement" @click="dismiss">
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
      <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />

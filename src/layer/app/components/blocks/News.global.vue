@@ -11,6 +11,8 @@
  const canvas = useCanvas();
  const typing = computed(() => Boolean(canvas) && canvas.editable?.value !== false);
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
 </script>
 
 <template>
@@ -25,7 +27,7 @@
      <TbImage :image="item.image" :field="`items.${index}.image`" ratio="3 / 2" class="tb-news__image" />
      <TbText v-if="shows(`items.${index}.eyebrow`, item.eyebrow)" :data="data" :field="`items.${index}.eyebrow`" tag="p" class="tb-eyebrow tb-news__date" />
      <h3 v-if="hrefs[index]" class="tb-news__title">
-      <a :href="hrefs[index]" class="tb-news__link">
+      <a :href="hrefs[index]" v-bind="tabs[index]" class="tb-news__link">
        <TbText :data="data" :field="`items.${index}.title`" />
       </a>
      </h3>

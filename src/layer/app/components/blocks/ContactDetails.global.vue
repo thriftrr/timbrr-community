@@ -51,11 +51,12 @@
   return /^https:\/\//i.test(handle) ? safeHref(handle) : undefined;
  }
 
- // Each row's link, and its rel when it leaves the site.
+ // Each row's link. Another site opens in a new tab unless the box says
+ // otherwise (app/utils/new-tab.js).
  const links = computed(() =>
   props.data.items.map((item) => {
    const href = profile(item);
-   return { href, rel: href && /^https?:/i.test(href) ? 'noopener' : undefined };
+   return { href, tab: tabAttrs(href, item.to_new_tab) };
   }),
  );
  // A card, or a social row, shows while it has something in it, or while
@@ -94,7 +95,7 @@
       <ul class="tb-contact-details__socials" role="list">
        <template v-for="(item, index) in data.items" :key="index">
         <li v-if="social(item, index)">
-         <a :href="links[index].href" :rel="links[index].rel" class="tb-contact-details__link tb-contact-details__social">
+         <a :href="links[index].href" v-bind="links[index].tab" class="tb-contact-details__link tb-contact-details__social">
           <TbText v-if="shows(`items.${index}.title`, item.title)" :data="data" :field="`items.${index}.title`" class="tb-contact-details__network" />
           <TbText v-if="shows(`items.${index}.body`, item.body)" :data="data" :field="`items.${index}.body`" class="tb-contact-details__handle" />
          </a>

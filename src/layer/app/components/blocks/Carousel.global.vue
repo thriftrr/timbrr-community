@@ -11,7 +11,8 @@
  const shows = useFieldShown();
 
  // The slides that say something, each with its place in the list, which is
- // what its fields are named by.
+ // what its fields are named by. A button to another site opens in a new tab
+ // unless the box says otherwise (app/utils/new-tab.js).
  const slides = computed(() =>
   props.data.items.flatMap((item, index) => {
    const has = Boolean(safeSrc(item.image.src)) || item.title.trim() || item.body.trim() || item.button_label.trim() || shows(`items.${index}.title`, item.title) || shows(`items.${index}.body`, item.body) || shows(`items.${index}.button_label`, item.button_label);
@@ -68,7 +69,7 @@
        <TbText v-if="shows(`items.${slide.index}.title`, slide.item.title)" :data="data" :field="`items.${slide.index}.title`" tag="h2" class="tb-heading tb-carousel__title" />
        <TbText v-if="shows(`items.${slide.index}.body`, slide.item.body)" :data="data" :field="`items.${slide.index}.body`" tag="p" class="tb-carousel__body" />
        <div v-if="shows(`items.${slide.index}.button_label`, slide.item.button_label) && (slide.href || canvas)" class="tb-buttons tb-carousel__buttons">
-        <a :href="slide.href" class="tb-button tb-button--solid"><span class="tb-button__label"><TbText :data="data" :field="`items.${slide.index}.button_label`" /></span></a>
+        <a :href="slide.href" v-bind="tabAttrs(slide.href, slide.item.button_to_new_tab)" class="tb-button tb-button--solid"><span class="tb-button__label"><TbText :data="data" :field="`items.${slide.index}.button_label`" /></span></a>
        </div>
       </div>
      </div>

@@ -11,6 +11,8 @@
  const canvas = useCanvas();
  const typing = computed(() => Boolean(canvas) && canvas.editable?.value !== false);
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
 </script>
 
 <template>
@@ -32,7 +34,7 @@
       <TbText v-if="shows(`items.${index}.body`, item.body)" :data="data" :field="`items.${index}.body`" tag="p" class="tb-jobs__details" />
      </div>
      <TbText v-if="shows(`items.${index}.eyebrow`, item.eyebrow)" :data="data" :field="`items.${index}.eyebrow`" tag="p" class="tb-jobs__status" />
-     <a v-if="hrefs[index]" :href="hrefs[index]" class="tb-jobs__apply" :aria-label="item.title ? `Apply for ${item.title}` : undefined">
+     <a v-if="hrefs[index]" :href="hrefs[index]" v-bind="tabs[index]" class="tb-jobs__apply" :aria-label="item.title ? `Apply for ${item.title}` : undefined">
       Apply <span class="tb-jobs__arrow" aria-hidden="true">→</span>
      </a>
     </li>

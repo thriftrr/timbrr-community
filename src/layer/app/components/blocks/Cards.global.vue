@@ -21,6 +21,8 @@
  // card-sized rather than spanning the page.
  const across = computed(() => Math.max(1, Math.min(Number(props.data.columns), props.data.items.length)));
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
 
  // A step counts in order; a big numeral reads better with its zero.
  function numeral(index) {
@@ -66,7 +68,7 @@
      <div class="tb-cards__text">
       <TbText v-if="!numbered && shows(`items.${index}.eyebrow`, item.eyebrow)" :data="data" :field="`items.${index}.eyebrow`" tag="p" class="tb-eyebrow tb-cards__label" />
       <h3 v-if="hrefs[index]" class="tb-card__title tb-cards__title">
-       <a :href="hrefs[index]" class="tb-cards__link">
+       <a :href="hrefs[index]" v-bind="tabs[index]" class="tb-cards__link">
         <TbText :data="data" :field="`items.${index}.title`" />
         <span class="tb-cards__arrow" aria-hidden="true">→</span>
        </a>
