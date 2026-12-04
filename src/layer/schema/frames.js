@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { imageSchema, navEntrySchema, navListSchema } from './define.js';
+import { imageSchema, navEntrySchema, navListSchema, newTabChoice } from './define.js';
 import { blockData } from './manifest.js';
 import { BRAND_COLORS } from '../app/utils/brand.js';
 
@@ -11,10 +11,13 @@ import { BRAND_COLORS } from '../app/utils/brand.js';
 const on = z.boolean().default(false);
 const address = z.string().max(2000).default('');
 
+// Every link here keeps its "Open in a new tab" choice beside it (`to_new_tab`,
+// app/utils/new-tab.js); left out, another site opens in a new tab.
 const buttonShape = z
  .object({
   label: z.string().max(60).default(''),
   to: address,
+  to_new_tab: newTabChoice,
  })
  .default({ label: '', to: '' });
 
@@ -67,6 +70,7 @@ export const headerSchema = z.object({
    on,
    text: z.string().max(200).default(''),
    to: address,
+   to_new_tab: newTabChoice,
   })
   .default({ on: false, text: '', to: '' }),
  utility: z
@@ -169,6 +173,7 @@ export const footerSchema = z.object({
    headline: z.string().max(160).default(''),
    label: z.string().max(60).default(''),
    to: address,
+   to_new_tab: newTabChoice,
    // A form to show here, from the studio's Forms, in place of the button.
    form: z.string().max(64).default(''),
   })
@@ -218,6 +223,7 @@ export const footerSchema = z.object({
    on,
    label: z.string().max(40).default(''),
    to: address,
+   to_new_tab: newTabChoice,
    // plain: the brand color with a soft shadow; offset: a white edge and a
    // solid block of `color` set behind it ('' is the eyebrow color).
    style: z.enum(['plain', 'offset']).default('plain'),
@@ -288,18 +294,21 @@ const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : 
 // default. The canvas keeps the site's menu through these too. A `layout` of
 // 'link' stays, and so do the children under it, so switching a dropdown to a
 // link and back loses nothing.
+// A link's "Open in a new tab" choice, or left out (undefined) when none was made.
+const tabChoice = (value) => (typeof value === 'boolean' ? value : undefined);
+
 // A big menu's feature card and button, or undefined when there's nothing
 // in them to draw.
 function navFeature(value) {
  if (!isObject(value)) return undefined;
  const image = isObject(value.image) && typeof value.image.src === 'string' ? { src: text(value.image.src, 2000), alt: text(value.image.alt, 300), width: value.image.width, height: value.image.height } : { src: '', alt: '' };
- const feature = { image, heading: text(value.heading, 80), text: text(value.text, 200), to: text(value.to, 2000) };
+ const feature = { image, heading: text(value.heading, 80), text: text(value.text, 200), to: text(value.to, 2000), to_new_tab: tabChoice(value.to_new_tab) };
  return feature.heading.trim() || feature.image.src ? feature : undefined;
 }
 
 function navButton(value) {
  if (!isObject(value)) return undefined;
- const button = { label: text(value.label, 60), to: text(value.to, 2000) };
+ const button = { label: text(value.label, 60), to: text(value.to, 2000), to_new_tab: tabChoice(value.to_new_tab) };
  return button.label.trim() ? button : undefined;
 }
 
@@ -308,6 +317,7 @@ export function navItem(item, depth) {
   label: text(item.label, 120),
   kind: ['page', 'external', 'none'].includes(item.kind) ? item.kind : undefined,
   to: text(item.to, 2000),
+  to_new_tab: tabChoice(item.to_new_tab),
   layout: ['link', 'dropdown', 'mega'].includes(item.layout) ? item.layout : undefined,
   desc: text(item.desc, 200),
   group: text(item.group, 60),

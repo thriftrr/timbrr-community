@@ -16,6 +16,8 @@
  const steps = computed(() => props.data.style === 'steps');
  const across = computed(() => Math.max(1, Math.min(4, props.data.items.length)));
  const hrefs = computed(() => props.data.items.map((item) => (props.data.style === 'links' ? safeHref(item.to) : undefined)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
 </script>
 
 <template>
@@ -39,7 +41,7 @@
      </template>
      <TbText v-else-if="shows(`items.${index}.eyebrow`, item.eyebrow)" :data="data" :field="`items.${index}.eyebrow`" tag="p" class="tb-eyebrow tb-columns__label" />
      <h3 v-if="hrefs[index]" class="tb-card__title">
-      <a :href="hrefs[index]" class="tb-columns__link">
+      <a :href="hrefs[index]" v-bind="tabs[index]" class="tb-columns__link">
        <TbText :data="data" :field="`items.${index}.title`" />
        <span class="tb-columns__arrow" aria-hidden="true">→</span>
       </a>

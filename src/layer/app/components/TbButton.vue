@@ -8,12 +8,13 @@
  const props = defineProps({
   data: { type: Object, required: true },
   field: { type: String, required: true }, // path to the button: 'buttons.0'
-  // A link to another site opens in a new tab, so the page it was on stays
-  // where it was (a waiver beside a list of steps).
+  // No longer needed: every button to another site opens in a new tab
+  // unless its "Open in a new tab" box says otherwise (app/utils/new-tab.js).
+  // Kept so blocks that still pass it don't warn.
   offsiteNewTab: { type: Boolean, default: false },
  });
  const href = computed(() => safeHref(valueAt(props.data, `${props.field}.to`)));
- const newTab = computed(() => props.offsiteNewTab && /^https?:\/\//i.test(href.value ?? ''));
+ const newTab = computed(() => opensNewTab(href.value, valueAt(props.data, `${props.field}.to_new_tab`)));
  const style = computed(() => valueAt(props.data, `${props.field}.style`) || 'solid');
  // A key of BUTTON_ICONS, or an icon that brings its own paths.
  const picked = computed(() => valueAt(props.data, `${props.field}.icon`));

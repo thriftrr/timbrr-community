@@ -71,7 +71,7 @@
     </div>
     <TbShopState v-if="down" down :shop-url="answer.shopUrl" class="tb-shop-grid__down" />
     <template v-else>
-     <a v-if="shopUrl" :href="shopUrl" class="tb-shop-grid__all">See the whole shop</a>
+     <a v-if="shopUrl" :href="shopUrl" v-bind="tabAttrs(shopUrl)" class="tb-shop-grid__all">See the whole shop</a>
      <ul class="tb-shop-grid__list" :style="{ '--tb-shop-columns': wide }">
       <li v-for="(product, index) in products" :key="product.handle" class="tb-shop-card" :style="{ order: 2 * index }">
        <a :href="chooseHref(product)" class="tb-shop-card__picture" tabindex="-1" aria-hidden="true" @click.prevent="choose(index)">

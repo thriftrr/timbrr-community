@@ -135,13 +135,13 @@
 
  // A page on this site through the router, anything else safe as a plain
  // link, and nowhere to go as just the label (TbSiteHeader's linkTo). A web
- // address in the columns or the small print opens in a new tab, as the
- // studio's link picker says it will.
+ // address opens in a new tab unless the item's "Open in a new tab" box
+ // says otherwise (`to_new_tab`, app/utils/new-tab.js).
  function linkTo(item) {
   const to = item.kind === 'none' ? undefined : safeHref(item.to);
   if (!to) return { is: 'span' };
-  if (to.startsWith('/')) return { is: NuxtLink, to };
-  return /^https?:/i.test(to) ? { is: 'a', href: to, target: '_blank', rel: 'noopener' } : { is: 'a', href: to };
+  if (to.startsWith('/') && item.to_new_tab !== true) return { is: NuxtLink, to };
+  return { is: 'a', href: to, ...tabAttrs(to, item.to_new_tab) };
  }
 </script>
 
@@ -152,7 +152,7 @@
   :class="[`tb-site-footer--${footer.layout}`, look.font && `tb-site-footer--font-${look.font}`, `tb-site-footer--edge-${footer.look.edge}`, `tb-site-footer--text-${footer.look.links.size}`, `tb-site-footer--here-${footer.look.current}`, `tb-site-footer--social-${footer.look.social.size}`, `tb-site-footer--legal-${footer.look.legal}`, { 'tb-site-footer--floating': floating, 'tb-site-footer--caps': footer.look.links.case === 'upper', 'tb-site-footer--social-own': look.style['--tb-foot-social'] }]"
   :style="look.style"
  >
-  <component :is="floating.link.is" v-if="floating" :to="floating.link.to" :href="floating.link.href" class="tb-site-float" :class="`tb-site-float--${footer.floating.style}`">{{ floating.label }}</component>
+  <component :is="floating.link.is" v-if="floating" :to="floating.link.to" :href="floating.link.href" :target="floating.link.target" :rel="floating.link.rel" class="tb-site-float" :class="`tb-site-float--${footer.floating.style}`">{{ floating.label }}</component>
   <div v-if="newsletter" class="tb-site-footer__newsletter">
    <div class="tb-wrap tb-site-footer__newsletter-row">
     <p v-if="newsletter.headline.trim()" class="tb-site-footer__newsletter-words">{{ newsletter.headline }}</p>
@@ -169,7 +169,7 @@
     </NuxtLink>
     <ul v-if="social.length" class="tb-site-footer__social">
      <li v-for="row in social" :key="row.network + row.href">
-      <a class="tb-site-footer__network" :href="row.href" :aria-label="row.label">
+      <a class="tb-site-footer__network" :href="row.href" v-bind="tabAttrs(row.href)" :aria-label="row.label">
        <svg width="18" height="18" viewBox="0 0 24 24" :fill="row.line ? 'none' : 'currentColor'" :stroke="row.line ? 'currentColor' : 'none'" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
         <path :d="row.path" />
        </svg>

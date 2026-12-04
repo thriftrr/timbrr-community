@@ -30,7 +30,7 @@
     </address>
     <TbRich v-if="shows('parking', data.parking)" :data="data" field="parking" class="tb-location__parking" />
     <div v-if="directions && shows('note', data.note)" class="tb-location__action">
-     <a :href="directions" class="tb-button tb-button--solid" rel="noopener">
+     <a :href="directions" v-bind="tabAttrs(directions)" class="tb-button tb-button--solid">
       <TbText :data="data" field="note" />
      </a>
     </div>
@@ -38,7 +38,7 @@
    <component
     :is="directions ? 'a' : 'div'"
     :href="directions"
-    :rel="directions ? 'noopener' : undefined"
+    v-bind="tabAttrs(directions)"
     :tabindex="directions ? -1 : undefined"
     class="tb-location__map"
     aria-hidden="true"

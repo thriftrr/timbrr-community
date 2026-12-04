@@ -23,8 +23,13 @@
  const canvas = useCanvas();
  // On the site a link goes through the router (NuxtLink takes an outside
  // address too). On the canvas it's a plain anchor the studio keeps still.
+ // Another site opens in a new tab unless the box says otherwise
+ // (app/utils/new-tab.js).
  const NuxtLink = resolveComponent('NuxtLink');
- const link = (href) => (canvas ? { is: 'a', bind: { href } } : { is: NuxtLink, bind: { to: href } });
+ const link = (href, newTab) => {
+  const tab = tabAttrs(href, newTab);
+  return canvas ? { is: 'a', bind: { href, ...tab } } : { is: NuxtLink, bind: { to: href, ...tab } };
+ };
 
  const fromCollection = computed(() => props.data.from === 'collection');
  const source = computed(() => props.data.source ?? {});
@@ -110,7 +115,7 @@
       <component
        :is="tile.href ? link(tile.href).is : 'div'"
        v-if="!apart"
-       v-bind="tile.href ? link(tile.href).bind : {}"
+       v-bind="tile.href ? link(tile.href, tile.newTab).bind : {}"
        class="nw-x__photo"
        :tabindex="tile.href ? -1 : undefined"
        :aria-hidden="tile.href && !tile.image.alt ? 'true' : undefined"
@@ -120,7 +125,7 @@
       <span v-if="look === 'index'" class="nw-x__number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
       <div class="nw-x__words">
        <h3 v-if="has(tile, 'title')" class="nw-x__title">
-        <component :is="link(tile.href).is" v-if="tile.href" v-bind="link(tile.href).bind" class="nw-x__title-link">
+        <component :is="link(tile.href).is" v-if="tile.href" v-bind="link(tile.href, tile.newTab).bind" class="nw-x__title-link">
          <TbText v-if="tile.at" :data="data" :field="at(tile, 'title')" />
          <template v-else>{{ tile.title }}</template>
         </component>
@@ -138,7 +143,7 @@
         </li>
        </ul>
        <p v-if="hasLink(tile)" class="nw-x__more">
-        <component :is="link(tile.href).is" v-bind="link(tile.href).bind" class="nw-x__link">
+        <component :is="link(tile.href).is" v-bind="link(tile.href, tile.newTab).bind" class="nw-x__link">
          <span class="nw-x__label">
           <TbText v-if="tile.at" :data="data" :field="at(tile, 'link_label')" />
           <template v-else>{{ tile.link_label }}</template>

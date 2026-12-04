@@ -49,6 +49,9 @@
    const picture = byName(fields, read.value.picture) ?? fields.find((field) => field.kind === 'image');
    const linkField = byName(fields, read.value.link);
    const href = safeHref(linkField?.value?.url ?? linkField?.value ?? entry.path ?? '');
+   // A Link field carries its own new-tab choice; left out, the default rule
+   // applies (app/utils/new-tab.js).
+   const newTab = typeof linkField?.value === 'object' ? linkField.value?.newTab : undefined;
    return {
     id: entry.id,
     eyebrow: byName(fields, read.value.eyebrow)?.text ?? '',
@@ -59,6 +62,7 @@
     image: picture?.value ?? { src: '', alt: '' },
     button_label: byName(fields, read.value.button)?.text || 'Learn more',
     href,
+    newTab,
    };
   });
  });
@@ -70,7 +74,7 @@
   props.data.items.flatMap((item, index) => {
    const parts = ['eyebrow', 'details', 'title', 'body', 'button_label'];
    const has = (pictures.value && Boolean(safeSrc(item.image?.src))) || parts.some((part) => String(item[part] ?? '').trim() || shows(`items.${index}.${part}`, item[part]));
-   return has ? [{ ...item, index, href: safeHref(item.button_to) }] : [];
+   return has ? [{ ...item, index, href: safeHref(item.button_to), newTab: item.button_to_new_tab }] : [];
   }),
  );
 
@@ -198,7 +202,7 @@
         <TbText v-else :data="data" :field="field(card, 'body')" tag="p" class="nw-carousel__body" />
        </template>
        <p v-if="card.href || (!collectionMode && typing && shows(field(card, 'button_label'), card.button_label))" class="nw-carousel__go">
-        <a :href="card.href || undefined" class="nw-carousel__link">
+        <a :href="card.href || undefined" v-bind="tabAttrs(card.href, card.newTab)" class="nw-carousel__link">
          <TbText v-if="!collectionMode && typing" :data="data" :field="field(card, 'button_label')" class="nw-carousel__words" />
          <span v-else class="nw-carousel__words">{{ linkWords(card) }}</span>
          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>

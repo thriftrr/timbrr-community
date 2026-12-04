@@ -19,6 +19,8 @@
  const slider = computed(() => props.data.display === 'slider');
  const word = computed(() => WORDS[props.data.source]);
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
  const photos = computed(() => props.data.items.map((item) => !list.value && Boolean(safeSrc(item.image.src))));
 </script>
 
@@ -39,7 +41,7 @@
       <TbText v-if="shows(`items.${index}.meta`, item.meta)" :data="data" :field="`items.${index}.meta`" tag="p" class="tb-feed__meta" />
       <TbRich v-if="shows(`items.${index}.body`, item.body)" :data="data" :field="`items.${index}.body`" class="tb-feed__body" />
      </div>
-     <a v-if="hrefs[index]" :href="hrefs[index]" class="tb-feed__action" :aria-label="item.title ? `${word}: ${item.title}` : undefined">
+     <a v-if="hrefs[index]" :href="hrefs[index]" v-bind="tabs[index]" class="tb-feed__action" :aria-label="item.title ? `${word}: ${item.title}` : undefined">
       {{ word }} <span class="tb-feed__arrow" aria-hidden="true">→</span>
      </a>
     </li>

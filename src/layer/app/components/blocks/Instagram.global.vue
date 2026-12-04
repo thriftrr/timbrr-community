@@ -37,7 +37,7 @@
       <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="p" class="tb-instagram__headline" />
      </div>
     </div>
-    <a v-if="profile" :href="profile" class="tb-instagram__follow" rel="noopener" :aria-label="`Follow @${account} on Instagram`">Follow</a>
+    <a v-if="profile" :href="profile" v-bind="tabAttrs(profile)" class="tb-instagram__follow" :aria-label="`Follow @${account} on Instagram`">Follow</a>
    </header>
    <ul v-if="data.items.length" class="tb-instagram__grid" role="list" :style="{ '--tb-instagram-columns': columns }">
     <li v-for="(item, index) in data.items" :key="index" class="tb-instagram__item">

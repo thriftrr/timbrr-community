@@ -174,6 +174,21 @@ address; the shared `buttonsField` has it), `ai` (`generate` | `improve` |
 the block's style choices: the studio's inspector puts them on its Style
 tab.
 
+**Opening in a new tab.** `defineBlock` gives every `link` field, in item
+rows and groups too (a button's `to` among them), a companion
+`<key>_new_tab` in the schema (`to_new_tab`, `button_to_new_tab`), and a
+field for it right after the link: a `switch` labelled "Open in a new tab"
+carrying `newTabOf: '<key>'`, shown once the link holds something. It's
+true or false when someone chose, left out when nobody did, and left out a
+link to another site (`http(s)://`) opens in a new tab and anything else in
+place (`opensNewTab` / `tabAttrs` in `app/utils/new-tab.js`; draw every
+link through them). The studio draws the field as a box ticked by that rule
+until it's clicked, with "Back to automatic" to leave it out again; a studio
+that doesn't know `newTabOf` shows a plain switch. The header's and
+footer's links keep the same `to_new_tab`, a rich-text link keeps its
+choice in its `target` (`_blank`, `_self`, or none) and a collection
+Link field in its `newTab`.
+
 ### Conditional fields
 
 A field, a list row's field, or one option of a choice may carry `when`: the
@@ -494,7 +509,7 @@ drop over the header lands first, over the footer last. With `mode:
 
 `site` is plain data: `name`, `domain` (the site's address), `nav` (menu
 items, NavItems: `{ label, kind: 'page' | 'external' | 'none', to,
-children?, layout?: 'link' | 'dropdown' | 'mega', desc?, group? }`, one
+to_new_tab?, children?, layout?: 'link' | 'dropdown' | 'mega', desc?, group? }`, one
 level of children), an optional `cta` (one NavItem, the header's button) and
 an optional `details` (Site details: `{ phone, email, street, city, region,
 postal, timezone, note, hours: [{ closed, open, close }], closedDays: [{ from,

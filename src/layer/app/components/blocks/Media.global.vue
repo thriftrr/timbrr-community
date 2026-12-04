@@ -41,10 +41,10 @@
    </div>
    <TbImage v-else :image="data.image" field="image" ratio="16 / 9" class="tb-media__image" />
    <p v-if="transcript" class="tb-media__out" :class="{ 'tb-wrap': data.width === 'wide' }">
-    <a :href="transcript" rel="noopener">Read the transcript</a>
+    <a :href="transcript" v-bind="tabAttrs(transcript)">Read the transcript</a>
    </p>
    <p v-if="outLink" class="tb-media__out" :class="{ 'tb-wrap': data.width === 'wide' }">
-    <a :href="outLink" rel="noopener">Watch the video</a>
+    <a :href="outLink" v-bind="tabAttrs(outLink)">Watch the video</a>
    </p>
    <TbText
     v-if="shows('caption', data.caption)"

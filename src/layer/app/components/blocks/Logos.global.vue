@@ -23,6 +23,8 @@
   props.data.items.map((item) => (safeSrc(item.image.src) ? { ...item.image, alt: item.image.alt.trim() || item.title } : null)),
  );
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
+ // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
+ const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
  // A scrolling strip has no tiers, standing still on the canvas too: the
  // inspector hides Tier then, so a heading drawn here couldn't be edited.
  const groups = computed(() => {
@@ -43,7 +45,7 @@
    <div v-if="moving && data.items.length" class="tb-logos__strip">
     <ul v-for="copy in 2" :key="copy" class="tb-logos__list" role="list" :aria-hidden="copy === 2 ? 'true' : undefined">
      <li v-for="(item, index) in data.items" :key="index" class="tb-logos__logo" :class="{ 'tb-logos__logo--image': logos[index] }">
-      <component :is="hrefs[index] ? 'a' : 'span'" :href="hrefs[index]" :tabindex="copy === 2 && hrefs[index] ? -1 : undefined" class="tb-logos__mark">
+      <component :is="hrefs[index] ? 'a' : 'span'" :href="hrefs[index]" v-bind="tabs[index]" :tabindex="copy === 2 && hrefs[index] ? -1 : undefined" class="tb-logos__mark">
        <TbImage v-if="logos[index]" :image="logos[index]" :field="`items.${index}.image`" ratio="auto" class="tb-logos__image" />
        <span v-else>{{ item.title }}</span>
       </component>
@@ -55,7 +57,7 @@
      <h3 v-if="group.name" class="tb-logos__tier">{{ group.name }}</h3>
      <ul class="tb-logos__list" role="list">
       <li v-for="{ row, index } in group.rows" :key="index" class="tb-logos__logo" :class="{ 'tb-logos__logo--image': logos[index] }">
-       <component :is="hrefs[index] ? 'a' : 'span'" :href="hrefs[index]" class="tb-logos__mark">
+       <component :is="hrefs[index] ? 'a' : 'span'" :href="hrefs[index]" v-bind="tabs[index]" class="tb-logos__mark">
         <TbImage v-if="logos[index]" :image="logos[index]" :field="`items.${index}.image`" ratio="auto" class="tb-logos__image" />
         <TbText v-else :data="data" :field="`items.${index}.title`" />
        </component>

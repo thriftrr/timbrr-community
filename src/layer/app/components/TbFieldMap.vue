@@ -40,11 +40,11 @@
     <img v-for="tile in tiles" :key="tile.key" :src="tile.src" alt="" loading="lazy" width="256" height="256" :style="{ left: `${tile.left}px`, top: `${tile.top}px` }" />
    </div>
    <span class="tb-field-map__pin" aria-hidden="true" />
-   <a class="tb-field-map__credit" href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap contributors</a>
+   <a class="tb-field-map__credit" href="https://www.openstreetmap.org/copyright" v-bind="tabAttrs('https://www.openstreetmap.org/copyright')">© OpenStreetMap contributors</a>
   </div>
   <figcaption>
    <span v-if="value.label">{{ value.label }} · </span>
-   <a :href="open" class="tb-field-value__link" rel="noopener">Open map</a>
+   <a :href="open" v-bind="tabAttrs(open)" class="tb-field-value__link">Open map</a>
   </figcaption>
  </figure>
 </template>

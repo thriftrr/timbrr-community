@@ -229,11 +229,14 @@
  const endWords = computed(() => {
   if (!rows.value || !props.data.ending || canvas || pending.value || !entries.value.length || canMore.value || pages.value > 1) return null;
   const labels = active.value.filter((one) => one.kind === 'choice').flatMap((one) => one.answer);
-  if (!active.value.length && props.data.ending_text) return { words: props.data.ending_text, label: props.data.ending_label, to: safeHref(props.data.ending_to) };
+  if (!active.value.length && props.data.ending_text) return { words: props.data.ending_text, label: props.data.ending_label, to: safeHref(props.data.ending_to), newTab: props.data.ending_to_new_tab };
   const words = `That’s every ${[...labels, singular.value].join(' ')} for now.`;
-  return active.value.length ? { words, label: `See all ${noun.value}`, to: hrefFor({ clear: true }) } : { words: `That’s every ${singular.value} for now.`, label: props.data.ending_label, to: safeHref(props.data.ending_to) };
+  return active.value.length ? { words, label: `See all ${noun.value}`, to: hrefFor({ clear: true }) } : { words: `That’s every ${singular.value} for now.`, label: props.data.ending_label, to: safeHref(props.data.ending_to), newTab: props.data.ending_to_new_tab };
  });
  const moreTo = computed(() => safeHref(entryHref(props.data.more_to)));
+ // The block's own links (more, empty, ending) to another site open in a new
+ // tab unless the box says otherwise (app/utils/new-tab.js).
+ const emptyTo = computed(() => safeHref(props.data.empty_to));
  const controls = computed(() => rows.value && (choices.value.length > 0 || props.data.row_sort || props.data.row_month));
  const askedLine = computed(() => noneFound(active.value, phrase.value));
 </script>
@@ -246,7 +249,7 @@
      <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
      <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading" />
     </header>
-    <NuxtLink v-if="data.more_label && moreTo" :to="moreTo" class="tb-collection-list__more">
+    <NuxtLink v-if="data.more_label && moreTo" :to="moreTo" v-bind="tabAttrs(moreTo, data.more_to_new_tab)" class="tb-collection-list__more">
      {{ data.more_label }}
      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in UI_ICONS.arrow" :key="d" :d="d" /></svg>
     </NuxtLink>
@@ -302,7 +305,7 @@
     <div v-if="loose?.buttons.length" class="tb-collection-list__loosen-buttons">
      <NuxtLink v-for="(one, index) in loose.buttons" :key="one.label" :to="one.to" replace class="tb-button" :class="index === 0 ? 'tb-button--solid' : 'tb-button--outline'">{{ one.label }}</NuxtLink>
     </div>
-    <NuxtLink v-if="data.empty_label && safeHref(data.empty_to)" :to="safeHref(data.empty_to)" class="tb-collection-list__notify">
+    <NuxtLink v-if="data.empty_label && emptyTo" :to="emptyTo" v-bind="tabAttrs(emptyTo, data.empty_to_new_tab)" class="tb-collection-list__notify">
      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in UI_ICONS.mail" :key="d" :d="d" /></svg>
      {{ data.empty_label }}
     </NuxtLink>
@@ -313,7 +316,7 @@
    </div>
    <div v-else-if="!entries.length" class="tb-collection-list__none">
     <p class="tb-collection-list__empty">{{ data.empty || 'Nothing here yet.' }}</p>
-    <NuxtLink v-if="data.empty_label && safeHref(data.empty_to)" :to="safeHref(data.empty_to)" class="tb-button tb-button--outline">{{ data.empty_label }}</NuxtLink>
+    <NuxtLink v-if="data.empty_label && emptyTo" :to="emptyTo" v-bind="tabAttrs(emptyTo, data.empty_to_new_tab)" class="tb-button tb-button--outline">{{ data.empty_label }}</NuxtLink>
    </div>
 
    <template v-else-if="rowish">
@@ -392,7 +395,7 @@
    </div>
    <p v-if="endWords" class="tb-collection-list__end">
     {{ endWords.words }}
-    <NuxtLink v-if="endWords.label && endWords.to" :to="endWords.to" replace>{{ endWords.label }}</NuxtLink>
+    <NuxtLink v-if="endWords.label && endWords.to" :to="endWords.to" replace v-bind="tabAttrs(endWords.to, endWords.newTab)">{{ endWords.label }}</NuxtLink>
    </p>
   </div>
  </section>
