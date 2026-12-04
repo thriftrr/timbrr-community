@@ -61,9 +61,11 @@
  .nw-edge__ridge {
   display: block;
   width: 100%;
-  height: var(--nw-edge-height);
-  /* A hair over the room below, so no line shows between them. */
-  margin-bottom: -1px;
+  /* A hair taller than the block above is cut, and that hair over the room
+     below, so no line of the block above shows under the ridge: pulled up by
+     a fractional height (9vw), its last row was the hero's, not the ridge's. */
+  height: calc(var(--nw-edge-height) + 1px);
+  margin-bottom: -2px;
   fill: var(--nw-edge-fill);
  }
 
