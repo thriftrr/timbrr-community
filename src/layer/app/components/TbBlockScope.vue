@@ -42,7 +42,12 @@
  // In a Split's column the block draws compact: no band or line of its own, and
  // its tab says so (docs/sub-blocks.md).
  const place = useBlockPlace();
- const inColumn = computed(() => place.value !== 'page');
+ // In a Section (place 'section') it's a block at the page's width like any other.
+ const inColumn = computed(() => place.value === 'column' || place.value === 'column-wide');
+ // A Section (blocks/container.js): its frame stays up, dashed, with its name
+ // on a tag, and Members only on it (or on any block) is a lock pill, never a fade.
+ const section = computed(() => props.block.type === 'container');
+ const membersOnly = computed(() => props.block.membersOnly === true);
 
  // Everything inside a locked block sees a canvas that can't be edited, so
  // it draws as the site does. This component keeps the real one, so the
@@ -176,6 +181,8 @@
    'is-last': block.lock && block.lock.index === block.lock.count - 1,
    'is-changed': changed,
    'is-outside': outside,
+   'is-section': section,
+   'is-members': membersOnly,
   }"
   :data-block-id="block.id"
   :data-block-type="block.type"
@@ -217,9 +224,11 @@
    </svg>
    <span v-if="block.lock?.kind === 'design'">From the {{ block.lock.name }} design</span>
    <span v-else-if="block.lock">{{ block.lock.name }} · shared<template v-if="Number.isInteger(block.lock.pages)"> · on {{ block.lock.pages }} {{ block.lock.pages === 1 ? 'page' : 'pages' }}</template><template v-if="block.hidden"> · hidden</template></span>
+   <span v-else-if="section" class="tb-frame__name"><svg class="tb-frame__layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5" /><path d="m3 17 9 5 9-5" /></svg>{{ data?.name || def?.label || 'Section' }}<template v-if="block.hidden"> · hidden</template></span>
    <span v-else>{{ def?.label ?? block.type }}<template v-if="inColumn"> · in a column</template><template v-for="part in summary" :key="part"> · {{ part }}</template><template v-if="block.hidden"> · hidden</template></span>
    <!-- An A/B test's version (the studio's docs/ab-tests.md): only the builder sends testTag, so visitors never see it. -->
    <span v-if="block.testTag" class="tb-frame__test">{{ block.testTag }}</span>
+   <span v-if="membersOnly && !block.lock" class="tb-frame__members"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>Members only</span>
    <button v-if="block.lock && canvas.library.value" type="button" class="tb-frame__open" @click="open">{{ block.lock.kind === 'design' ? 'Edit design' : 'Edit in the Library' }}</button>
    <button v-if="canStyle" type="button" class="tb-frame__style" aria-haspopup="true" :aria-expanded="styling ? 'true' : 'false'" :aria-controls="styling ? menuId : undefined" @click.stop="styling = !styling">Style ▾</button>
   </span>

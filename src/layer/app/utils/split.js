@@ -13,6 +13,18 @@ export const SPLIT_RATIOS = {
  quarters: { label: '25 / 25 / 25 / 25', widths: [1, 1, 1, 1] },
 };
 export const SPLIT_COLUMN_BLOCKS = 6;
+// A Section (blocks/container.js) holds up to this many, at the page's width.
+export const SECTION_TYPE = 'container';
+export const SECTION_BLOCKS = 12;
+
+// Why a block can't go in a Section, or ''. The studio says the same
+// (shared/utils/block-tree.js, sectionRefusal).
+export function sectionRefusal(def) {
+ if (def?.type === SECTION_TYPE) return "A Section can't go inside a Section";
+ if (def?.type === 'split') return "A Split can't go inside a Section";
+ if (def?.frame) return `${def.label ?? 'This block'} is the site's header or footer`;
+ return '';
+}
 
 // How many columns a ratio has.
 export const splitColumns = (ratio) => SPLIT_RATIOS[ratio]?.widths.length ?? 2;
@@ -37,7 +49,7 @@ export function columnRefusal(def, wide) {
 export function findBlockDeep(blocks, id) {
  for (const block of Array.isArray(blocks) ? blocks : []) {
   if (block?.id === id) return block;
-  if (block?.type === 'split' && Array.isArray(block.data?.columns)) {
+  if ((block?.type === 'split' || block?.type === SECTION_TYPE) && Array.isArray(block.data?.columns)) {
    for (const column of block.data.columns) {
     const found = findBlockDeep(column, id);
     if (found) return found;
