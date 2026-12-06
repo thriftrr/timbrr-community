@@ -75,6 +75,19 @@ export function nwAreas(photos, order = []) {
  return [...seen.values()].sort((a, b) => rank(a) - rank(b)).map(({ slug, name, count }) => ({ slug, name, count }));
 }
 
+// The area chips from the site's facets for the Area field ([{ value: the
+// value's id, label, count }]), in `order` then as given; none with no photos.
+export function nwFacetAreas(facets, order = []) {
+ const list = (Array.isArray(facets) ? facets : [])
+  .map((one, at) => ({ id: String(one?.value ?? ''), slug: nwSlug(one?.label), name: String(one?.label ?? ''), count: Number(one?.count) || 0, at }))
+  .filter((one) => one.id && one.slug && one.count > 0);
+ const rank = (one) => {
+  const i = order.indexOf(one.slug);
+  return i === -1 ? order.length + one.at : i;
+ };
+ return list.sort((a, b) => rank(a) - rank(b)).map(({ id, slug, name, count }) => ({ id, slug, name, count }));
+}
+
 // The photos a visitor's pick leaves (`area` a slug, '' for all).
 export function nwInArea(photos, area) {
  return area ? photos.filter((photo) => photo.area?.slug === area) : photos;

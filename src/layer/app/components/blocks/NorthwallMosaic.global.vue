@@ -13,23 +13,27 @@
  const canvas = useCanvas();
 
  const fromCollection = computed(() => props.data.from === 'collection');
- const { entries, total, standIn } = await useEntries(() => (fromCollection.value ? nwSource(props.data.source, NW_GALLERY_FIELDS) : {}), { field: 'source' });
- const collected = computed(() => (fromCollection.value ? nwPhotos(entries.value).slice(0, 5) : []));
+ const source = () => (fromCollection.value ? { ...nwSource(props.data.source, NW_GALLERY_FIELDS), limit: 5 } : {});
+ const { entries, total, standIn } = await useEntries(source, { field: 'source' });
+ // Lead photos on their own, so one older than the newest five still shows (not on the canvas: the studio sends one list).
+ const leadList = canvas ? null : await useEntries(() => (fromCollection.value ? { ...source(), filters: [{ field: 'lead', op: 'eq', value: 'true' }] } : {}), { field: 'leads' });
+ const collected = computed(() => (fromCollection.value ? nwPhotos([...(leadList?.entries.value ?? []), ...entries.value]).filter((photo, i, all) => all.findIndex((one) => one.id === photo.id) === i).slice(0, 5) : []));
 
  const LOOKS = ['mosaic', 'strip'];
  const look = computed(() => (LOOKS.includes(props.data.look) ? props.data.look : 'mosaic'));
  // A mosaic needs three photos to be one; with fewer, only the words show.
  // Each photo as { image, field } (field: where the canvas edits it, typed-in ones only).
  const photos = computed(() => {
-  // A collection with no published photos yet falls back to the typed-in ones.
-  const list = fromCollection.value && (collected.value.length || canvas)
+  // A collection with too few published photos yet (three for the mosaic) falls back to the typed-in ones.
+  const enough = collected.value.length >= (look.value === 'mosaic' ? 3 : 1);
+  const list = fromCollection.value && (enough || canvas)
    ? collected.value.map((photo) => ({ key: photo.id, image: photo.image, field: undefined }))
    : (props.data.items ?? []).flatMap((item, index) => (canvas || item.image?.src ? [{ key: index, image: item.image, field: `items.${index}.image` }] : [])).slice(0, 5);
   return look.value === 'mosaic' && list.length < 3 && !canvas ? [] : list;
  });
  // The button with {count} filled in on the site; the canvas keeps the token to type into.
  const buttonData = computed(() => {
-  if (canvas || !fromCollection.value || !collected.value.length) return { ...props.data, buttons: (props.data.buttons ?? []).map((b, i) => (i || canvas ? b : { ...b, label: nwCountLabel(b.label, NaN) })) };
+  if (canvas || !fromCollection.value || collected.value.length < (look.value === 'mosaic' ? 3 : 1)) return { ...props.data, buttons: (props.data.buttons ?? []).map((b, i) => (i || canvas ? b : { ...b, label: nwCountLabel(b.label, NaN) })) };
   const [first, ...rest] = props.data.buttons ?? [];
   return first ? { ...props.data, buttons: [{ ...first, label: nwCountLabel(first.label, total.value) }, ...rest] } : props.data;
  });

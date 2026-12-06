@@ -8,10 +8,30 @@
  const canvas = useCanvas();
  const route = useRoute();
 
- const { entries, total, pages, more, pending, standIn } = await useEntries(() => nwSource(props.data.source, NW_GALLERY_FIELDS), { field: 'source' });
+ // What's asked of the site: the block's own source with the fields it
+ // draws, and Area as a choice, so the site filters by area and counts every
+ // area (facets, counted without the visitor's own pick).
+ const base = computed(() => ({ ...nwSource(props.data.source, NW_GALLERY_FIELDS), choices: [{ field: 'area', ui: 'buttons' }] }));
+
+ // The pick lives in the address (?area=people), so a chip is a plain link.
+ // On the canvas nothing navigates: a chip just changes what's drawn, from
+ // the list the studio sent (it doesn't filter by a visitor's pick).
+ const picked = ref('');
+ const wanted = computed(() => (canvas ? picked.value : String(route.query.area ?? '').toLowerCase()));
+
+ // The areas and their counts: one entry is enough to ask for them.
+ const opts = canvas ? null : await useEntries(() => ({ ...base.value, limit: 1, show: [] }), { field: 'options' });
+ const ORDER = ['bouldering', 'auto-belay', 'training', 'classes', 'events', 'the-gym', 'outdoors'];
+ const siteAreas = computed(() => nwFacetAreas(opts?.facets.value?.area, ORDER));
+ const pickedId = computed(() => siteAreas.value.find((one) => one.slug === wanted.value)?.id ?? '');
+ const answers = computed(() => (pickedId.value ? { area: pickedId.value } : {}));
+
+ const { entries, total, more, pending, standIn } = await useEntries(base, { field: 'source', answers });
+ // Lead photos on their own, so one past the first page still comes first.
+ const leadList = canvas ? null : await useEntries(() => ({ ...base.value, limit: 12, filters: [...(base.value.filters ?? []), { field: 'lead', op: 'eq', value: 'true' }] }), { field: 'leads', answers });
 
  // Stand-ins while the canvas waits for the studio's copy of the list.
- const STAND_INS = ['Bouldering', 'People', 'Bouldering', 'Training', 'The gym', 'Bouldering', 'People'].map((name, i) => ({
+ const STAND_INS = ['Bouldering', 'Events', 'Bouldering', 'Training', 'The gym', 'Bouldering', 'Classes'].map((name, i) => ({
   id: `s${i}`,
   image: null,
   caption: '',
@@ -21,18 +41,17 @@
   lead: i === 0,
   at: i,
  }));
- const photos = computed(() => (standIn.value ? STAND_INS : nwPhotos(entries.value)));
+ const photos = computed(() => {
+  if (standIn.value) return STAND_INS;
+  const leads = leadList ? nwPhotos(leadList.entries.value) : [];
+  return nwPhotos([...(leadList?.entries.value ?? []), ...entries.value.filter((entry) => !leads.some((lead) => lead.id === String(entry.id)))]);
+ });
 
- // The site's own order for the chips; an area it doesn't name goes after, as first seen.
- const ORDER = ['bouldering', 'auto-belay', 'training', 'classes', 'events', 'the-gym', 'outdoors'];
- const areas = computed(() => nwAreas(photos.value, ORDER));
-
- // The pick lives in the address (?area=people), so a chip is a plain link.
- // On the canvas nothing navigates: a chip just changes what's drawn.
- const picked = ref('');
- const area = computed(() => (canvas ? picked.value : String(route.query.area ?? '').toLowerCase()));
- const known = computed(() => areas.value.some((one) => one.slug === area.value));
- const shown = computed(() => nwInArea(photos.value, known.value ? area.value : ''));
+ // The chips: the site's own counts; on the canvas, counted from what it was sent.
+ const areas = computed(() => (canvas ? nwAreas(photos.value, ORDER) : siteAreas.value));
+ const known = computed(() => areas.value.some((one) => one.slug === wanted.value));
+ const shown = computed(() => (canvas ? nwInArea(photos.value, known.value ? wanted.value : '') : photos.value));
+ const allCount = computed(() => (canvas ? photos.value.length : known.value ? areas.value.reduce((sum, one) => sum + one.count, 0) : Math.max(total.value, photos.value.length)));
  const chipTo = (slug) => ({ query: { ...route.query, area: slug || undefined, more: undefined } });
  const pick = (slug, event) => {
   if (canvas) {
@@ -43,25 +62,34 @@
  };
  const chips = computed(() => props.data.chips !== false && areas.value.length > 1);
 
- // The first `first` photos, then the rest behind a button. With scripts off
- // the button is a link to ?all=1, which draws them all.
+ // The first `first` photos, then twelve more a click. The button is a link
+ // to ?more=n, so with scripts off the server draws that many.
  const first = computed(() => Math.min(50, Math.max(4, Number(props.data.first) || 13)));
  const STEP = 12;
  const asked = Math.max(0, Math.min(40, Number.parseInt(String(route.query.more ?? '0'), 10) || 0));
  const extra = ref(canvas ? 0 : asked);
  const limit = computed(() => first.value + extra.value * STEP);
+ // How many photos there are to show: the site's total (filtered by the pick), plus leads it pulled forward.
+ const totalShown = computed(() => (canvas ? shown.value.length : Math.max(total.value, shown.value.length)));
+ const loadedAll = computed(() => canvas || entries.value.length >= total.value);
+ // Fetch pages until `limit` photos are in (or there are no more).
+ async function fill() {
+  for (let guard = 0; guard < 8 && !loadedAll.value && shown.value.length < limit.value; guard += 1) {
+   const before = entries.value.length;
+   await more();
+   if (entries.value.length === before) break;
+  }
+ }
+ if (!canvas && extra.value) await fill();
  const visible = computed(() => shown.value.slice(0, limit.value));
- // More in the collection than came in so far (over 50 photos): the next page.
- const beyond = computed(() => !known.value && entries.value.length < total.value);
- const hasMore = computed(() => visible.value.length < shown.value.length || beyond.value);
+ const hasMore = computed(() => visible.value.length < shown.value.length || !loadedAll.value);
  const moreTo = computed(() => ({ query: { ...route.query, more: String(extra.value + 1) } }));
  async function showMore(event) {
   event.preventDefault();
   if (canvas) return;
   extra.value += 1;
-  if (beyond.value && limit.value > entries.value.length) await more();
+  await fill();
  }
- const totalShown = computed(() => (known.value ? shown.value.length : Math.max(total.value, shown.value.length)));
 
  const LOOKS = ['grid', 'wall'];
  const look = computed(() => (LOOKS.includes(props.data.look) ? props.data.look : 'grid'));
@@ -119,14 +147,15 @@
   touchX = null;
   if (Math.abs(dx) > 48 && shown.value.length > 1) step(dx < 0 ? 1 : -1);
  }
- // A click on the dark around the photo closes it.
+ // A click on the dark around the photo (not the photo, a button or the words) closes it.
  const onBackdrop = (event) => {
-  if (event.target === dialog.value) close();
+  const t = event.target;
+  if (t === dialog.value || t?.classList?.contains('nw-gal__stage') || t?.classList?.contains('nw-gal__boxtop')) close();
  };
 
  const hasHead = computed(() => shows('tagline', props.data.tagline) || shows('headline', props.data.headline));
+ // What a tile's link and the lightbox are called.
  const label = (photo) => photo.caption || photo.alt || photo.area?.name || 'Photo';
- // The images' own alt text; an empty one is decorative to a screen reader, so the link says what it opens.
 </script>
 
 <template>
@@ -139,9 +168,9 @@
     </div>
     <nav v-if="chips" class="nw-gal__chips" aria-label="Photos by area">
      <NuxtLink :to="chipTo('')" class="nw-gal__chip" :aria-current="!known ? 'true' : undefined" @click="pick('', $event)">
-      <span>{{ data.all_label || 'All' }}</span><span v-if="data.counts !== false" class="nw-gal__count">{{ Math.max(total, photos.length) }}</span>
+      <span>{{ data.all_label || 'All' }}</span><span v-if="data.counts !== false" class="nw-gal__count">{{ allCount }}</span>
      </NuxtLink>
-     <NuxtLink v-for="one in areas" :key="one.slug" :to="chipTo(one.slug)" class="nw-gal__chip" :aria-current="area === one.slug ? 'true' : undefined" @click="pick(one.slug, $event)">
+     <NuxtLink v-for="one in areas" :key="one.slug" :to="chipTo(one.slug)" class="nw-gal__chip" :aria-current="wanted === one.slug ? 'true' : undefined" @click="pick(one.slug, $event)">
       <span>{{ one.name }}</span><span v-if="data.counts !== false" class="nw-gal__count">{{ one.count }}</span>
      </NuxtLink>
     </nav>
@@ -161,7 +190,7 @@
      </component>
     </li>
    </ul>
-   <p v-else-if="!pending" class="nw-gal__empty">{{ photos.length ? data.empty || 'No photos here yet.' : 'No photos in the collection yet. Publish a few and they show here.' }}</p>
+   <p v-else-if="!pending && canvas" class="nw-gal__empty">No photos in the collection yet. Publish a few and they show here.</p>
 
    <div v-if="hasMore" class="nw-gal__more">
     <p class="nw-gal__tally">{{ visible.length }} of {{ totalShown }} photos</p>

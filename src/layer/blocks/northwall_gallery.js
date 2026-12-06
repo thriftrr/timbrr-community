@@ -6,8 +6,8 @@ import { collectionSourceSchema, defineBlock, headlineField, taglineField } from
 // add a photo to the collection and it shows here, with no page to edit.
 // Lead photos come first, then the newest. Chips over the photos narrow them
 // to one area (Bouldering, Events, …: the collection's Area values, each with
-// a count); they are plain links (?area=bouldering), so they work with
-// scripts off. A photo opens large in a lightbox: arrows and the arrow keys
+// a count, filtered and counted by the site); they are plain links
+// (?area=bouldering), so they work with scripts off. A photo opens large in a lightbox: arrows and the arrow keys
 // step through what the chips left, Esc closes, focus comes back to the
 // photo. Captions show in the lightbox only. `first` photos show, then a
 // button adds twelve more at a time (?more=1, a plain link with scripts off).
@@ -35,7 +35,6 @@ export default defineBlock({
   more_label: z.string().max(40).default('Show more photos'),
   lightbox: z.boolean().default(true),
   look: z.enum(['grid', 'wall']).default('grid'),
-  empty: z.string().max(160).default(''),
  }),
  fields: [
   taglineField,
@@ -57,7 +56,6 @@ export default defineBlock({
    ],
    help: 'Wall keeps every photo’s own shape; Grid crops them square around one large one.',
   },
-  { key: 'empty', label: 'When a chip leaves nothing', widget: 'text', inline: true, placeholder: 'No photos here yet.' },
  ],
  defaults: {
   tagline: 'Gallery',
@@ -70,7 +68,6 @@ export default defineBlock({
   more_label: 'Show more photos',
   lightbox: true,
   look: 'grid',
-  empty: 'No photos here yet.',
  },
  wys: { tagline: [], headline: [] },
 });

@@ -12,8 +12,9 @@ import { buttonSchema, buttonsField, collectionSourceSchema, defineBlock, headli
 // theirs) or come from a collection (`from` collection): the Gallery
 // collection's lead photos first, then the newest, five of them
 // (app/utils/northwall-gallery.js). Then {count} in the button's label is how
-// many photos the collection holds: "See all {count} photos". With none
-// published yet, the typed-in photos show, and {count} drops out.
+// many photos the collection holds: "See all {count} photos". With too few
+// published yet (three for Mosaic), the typed-in photos show, and {count}
+// drops out.
 // Mosaic with fewer photos: four are two by two, three are the large one
 // and two beside it, and fewer than three are left out (the heading and
 // button stay).
@@ -77,7 +78,7 @@ export default defineBlock({
   headline: 'Take a look for yourself.',
   look: 'mosaic',
   from: 'typed',
-  source: { collection: 'gallery', sort: 'published', dir: 'desc', limit: 24 },
+  source: { collection: 'gallery', sort: 'published', dir: 'desc', limit: 5 },
   items: [
    { image: { src: 'https://climbnorthwall.com/wp-content/uploads/2020/12/af9def_7aa9a6601b84472d93e168d83534e833mv2_d_1363_1311_s_2.jpg', alt: 'A climber reaching for a hold on an overhang' } },
    { image: { src: 'https://climbnorthwall.com/wp-content/uploads/2020/12/af9def_e9173c8a5f3a4a1dac547599885611b3mv2.jpg', alt: 'A chalked hand on a hold' } },

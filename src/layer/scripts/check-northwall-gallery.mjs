@@ -4,7 +4,7 @@
 // An entry read from the studio's shape, lead photos first, the area chips
 // and their counts, a pick, the {count} label and the lightbox's wrap-round.
 import assert from 'node:assert/strict';
-import { NW_GALLERY_FIELDS, nwAreas, nwCountLabel, nwInArea, nwPhoto, nwPhotos, nwSlug, nwStep } from '../app/utils/northwall-gallery.js';
+import { NW_GALLERY_FIELDS, nwAreas, nwFacetAreas, nwCountLabel, nwInArea, nwPhoto, nwPhotos, nwSlug, nwStep } from '../app/utils/northwall-gallery.js';
 import gallery from '../blocks/northwall_gallery.js';
 import mosaic from '../blocks/northwall_mosaic.js';
 
@@ -34,6 +34,7 @@ const cases = {
   assert.equal(gallery.owner, 'North Wall');
   assert.equal(gallery.schema.parse({}).look, 'grid');
   assert.equal(gallery.schema.parse({}).first, 13);
+  assert.equal('empty' in gallery.schema.parse({}), false);
  },
  'an entry reads into a photo; one with no picture is left out': () => {
   const photo = nwPhoto(list[1], 1);
@@ -55,6 +56,20 @@ const cases = {
    { slug: 'events', name: 'Events', count: 1 },
    { slug: 'outdoors', name: 'Outdoors', count: 1 },
   ]);
+ },
+ 'chips from the site’s facets: ordered, empty ones dropped': () => {
+  const facets = [
+   { value: 'id-ev', label: 'Events', count: 2 },
+   { value: 'id-bo', label: 'Bouldering', count: 10 },
+   { value: 'id-zz', label: 'Silks', count: 1 },
+   { value: 'id-no', label: 'Outdoors', count: 0 },
+  ];
+  assert.deepEqual(nwFacetAreas(facets, ['bouldering', 'events']), [
+   { id: 'id-bo', slug: 'bouldering', name: 'Bouldering', count: 10 },
+   { id: 'id-ev', slug: 'events', name: 'Events', count: 2 },
+   { id: 'id-zz', slug: 'silks', name: 'Silks', count: 1 },
+  ]);
+  assert.deepEqual(nwFacetAreas(undefined), []);
  },
  'a pick leaves that area; none leaves all': () => {
   const photos = nwPhotos(list);
