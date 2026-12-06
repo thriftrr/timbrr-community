@@ -60,8 +60,9 @@
   picked.value = to;
  }
 
- // The one answer open to start with: the first in the topic shown first.
- const firstOpen = computed(() => groups.value[0]?.rows[0]?.index);
+ // The one answer open to start with: the first in the topic being drawn
+ // (the one a ?topic= address picks, else the first).
+ const firstOpen = computed(() => (groups.value.find((group) => group.slug === topic.value) ?? groups.value[0])?.rows[0]?.index);
  const name = computed(() => `nw-faq-${scope?.id ?? 'block'}`);
 
  // A link to a question (#do-i-need-a-climbing-partner) picks its topic and
