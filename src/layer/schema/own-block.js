@@ -128,12 +128,19 @@ const lookShape = {
  above: z.enum(['tight', 'normal', 'roomy']).optional(),
  below: z.enum(['tight', 'normal', 'roomy']).optional(),
  divider: z.boolean().default(false),
+ // The shared Style panel (FB-212): the text's color over the band, how wide
+ // the block's content runs and how its heading lines up. 'auto' and
+ // 'normal' draw exactly as before, so no page changes until someone picks.
+ look_text: z.enum(['auto', 'dark', 'light']).default('auto'),
+ look_width: z.enum(['normal', 'wide', 'full']).default('normal'),
+ look_align: z.enum(['auto', 'start', 'center']).default('auto'),
 };
 export const OWN_LOOK_FIELDS = [
  {
   key: 'background',
   label: 'Background',
   widget: 'color',
+  look: 'colours',
   options: [
    { label: 'Page', value: 'page', swatch: 'bg' },
    { label: 'Soft', value: 'soft', swatch: 'surface' },
@@ -141,10 +148,44 @@ export const OWN_LOOK_FIELDS = [
    { label: 'Dark', value: 'dark', swatch: 'dark' },
   ],
  },
+ {
+  key: 'look_text',
+  label: 'Text',
+  widget: 'buttons',
+  look: 'colours',
+  options: [
+   { label: 'Auto', value: 'auto' },
+   { label: 'Dark', value: 'dark' },
+   { label: 'Light', value: 'light' },
+  ],
+ },
+ {
+  key: 'look_width',
+  label: 'Width',
+  widget: 'buttons',
+  look: 'width',
+  options: [
+   { label: 'Normal', value: 'normal' },
+   { label: 'Wide', value: 'wide' },
+   { label: 'Full', value: 'full' },
+  ],
+ },
+ {
+  key: 'look_align',
+  label: 'Heading',
+  widget: 'buttons',
+  look: 'width',
+  options: [
+   { label: 'As designed', value: 'auto' },
+   { label: 'Left', value: 'start' },
+   { label: 'Centred', value: 'center' },
+  ],
+ },
  ...['above', 'below'].map((key) => ({
   key,
   label: key === 'above' ? 'Space above' : 'Space below',
   widget: 'buttons',
+  look: 'spacing',
   fallback: 'spacing',
   options: [
    { label: 'Tight', value: 'tight' },
@@ -152,7 +193,7 @@ export const OWN_LOOK_FIELDS = [
    { label: 'Roomy', value: 'roomy' },
   ],
  })),
- { key: 'divider', label: 'Line above', widget: 'switch' },
+ { key: 'divider', label: 'Line above', widget: 'switch', look: 'spacing' },
 ];
 
 // ── Values a placed block holds, by field kind ──

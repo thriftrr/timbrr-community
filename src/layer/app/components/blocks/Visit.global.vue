@@ -9,7 +9,14 @@
  // minute's. It starts empty on the server and stays empty for typed hours or
  // without a time zone, so it can be absent but never wrong. The map is a
  // drawing that links out, never an embed, so the page has no map script to
- // wait on and no map bill to run up.
+ // wait on and no map bill to run up, unless the owner picks Street map or
+ // Satellite (FB-215): then it's Google's live map of the address, in a frame.
+ //
+ // Socials are the site's own, from Site settings (FB-209), unless the block
+ // predates the switch and has its own list. Icons, when on, go before the
+ // address, the number and the email (FB-211).
+ import { socialLinks } from '../../../schema/frames.js';
+
  const props = defineProps({ data: { type: Object, required: true } });
  // Empty fields aren't drawn, but one being typed into on the canvas stays.
  const shows = useFieldShown();
@@ -58,8 +65,16 @@
  // The map and the social links open another site in a new tab unless the
  // box says otherwise (app/utils/new-tab.js).
  const mapTab = computed(() => tabAttrs(mapHref.value, custom.value.map_url_new_tab));
+ // The live map's frame, or undefined for the drawing.
+ const liveMap = computed(() => visitMapSrc(address.value.replace(/\n/g, ', '), props.data.map));
+ const zoomStep = computed(() => Math.min(5, Math.max(1, Math.round(Number(props.data.map?.zoom)) || 2)));
+ const icons = computed(() => props.data.icons === true);
+ // The site's socials (the same list the footer draws), or, on a block saved
+ // before the switch that has its own, those.
+ const own = computed(() => props.data.socials === undefined && props.data.links.length > 0);
+ const siteSocials = computed(() => (props.data.socials !== false && !own.value ? socialLinks(details.value) : []));
  const links = computed(() =>
-  props.data.links.flatMap((item, index) => {
+  !own.value ? [] : props.data.links.flatMap((item, index) => {
    if (!shows(`links.${index}.title`, item.title) && !shows(`links.${index}.body`, item.body)) return [];
    const href = profileHref(item);
    return [{ item, index, href, tab: tabAttrs(href, item.to_new_tab) }];
@@ -68,7 +83,7 @@
  const areas = computed(() => props.data.areas.map((item, index) => ({ item, index })).filter(({ item, index }) => shows(`areas.${index}.title`, item.title)));
  const hasArea = computed(() => areas.value.length > 0 || shows('area_headline', props.data.area_headline) || shows('area_body', props.data.area_body));
 
- const hasDetails = computed(() => showAddress.value || showPhone.value || showEmail.value || hasNote.value || links.value.length > 0);
+ const hasDetails = computed(() => showAddress.value || showPhone.value || showEmail.value || hasNote.value || links.value.length > 0 || siteSocials.value.length > 0);
  const hasSide = computed(() => showHours.value || showMap.value);
  // Nothing to say at all, on the canvas: where to go to fix that.
  const empty = computed(() => Boolean(canvas) && !hasDetails.value && !hasSide.value && !hasArea.value);
@@ -100,7 +115,7 @@
 <template>
  <section class="tb-section tb-visit">
   <div class="tb-wrap">
-   <div class="tb-visit__inner" :class="{ 'tb-visit__inner--one': !hasSide }">
+   <div class="tb-visit__inner" :class="{ 'tb-visit__inner--one': !hasSide, 'tb-visit__inner--left': data.map_side === 'left', 'tb-visit__inner--icons': icons }">
     <div class="tb-visit__words">
      <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
      <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading" />
@@ -108,10 +123,16 @@
       <span class="tb-visit__dot" aria-hidden="true"></span>
       {{ status.label }}
      </p>
-     <address v-if="showAddress" class="tb-visit__address">{{ address }}</address>
+     <address v-if="showAddress" class="tb-visit__address">
+      <span v-if="icons" class="tb-visit__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 22s-7-6-7-12a7 7 0 0114 0c0 6-7 12-7 12z" /><circle cx="12" cy="10" r="2.5" /></svg></span><span>{{ address }}</span>
+     </address>
      <ul v-if="showPhone || showEmail" class="tb-visit__contact" role="list">
-      <li v-if="showPhone"><a :href="telHref(phone)" class="tb-visit__link">{{ phone }}</a></li>
-      <li v-if="showEmail"><a :href="mailHref(email)" class="tb-visit__link">{{ email }}</a></li>
+      <li v-if="showPhone">
+       <span v-if="icons" class="tb-visit__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1 1 .4 1.9.7 2.8a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.8.7a2 2 0 011.7 2z" /></svg></span><a :href="telHref(phone)" class="tb-visit__link">{{ phone }}</a>
+      </li>
+      <li v-if="showEmail">
+       <span v-if="icons" class="tb-visit__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 7l-10 6L2 7" /></svg></span><a :href="mailHref(email)" class="tb-visit__link">{{ email }}</a>
+      </li>
      </ul>
      <TbRich v-if="hasNote" :doc="note" class="tb-visit__note" />
      <ul v-if="links.length" class="tb-visit__links" role="list">
@@ -119,6 +140,14 @@
        <a :href="href" v-bind="tab" class="tb-visit__social">
         <TbText v-if="shows(`links.${index}.title`, item.title)" :data="data" :field="`links.${index}.title`" class="tb-visit__network" />
         <TbText v-if="shows(`links.${index}.body`, item.body)" :data="data" :field="`links.${index}.body`" />
+       </a>
+      </li>
+     </ul>
+     <ul v-if="siteSocials.length" class="tb-visit__links tb-visit__links--site" role="list">
+      <li v-for="row in siteSocials" :key="row.network">
+       <a :href="row.href" v-bind="tabAttrs(row.href)" class="tb-visit__social">
+        <svg width="16" height="16" viewBox="0 0 24 24" :fill="row.line ? 'none' : 'currentColor'" :stroke="row.line ? 'currentColor' : 'none'" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path :d="row.path" /></svg>
+        <span class="tb-visit__network">{{ row.label }}</span>
        </a>
       </li>
      </ul>
@@ -139,7 +168,10 @@
        <dd class="tb-visit__time">{{ row.body }}</dd>
       </div>
      </dl>
-     <a v-if="showMap" :href="mapHref" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="tb-visit__map" v-bind="mapTab">
+     <div v-if="showMap && liveMap" class="tb-visit__map tb-visit__map--live">
+      <iframe :src="liveMap" :title="`Map: ${address.replace(/\n/g, ', ')}`" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+     </div>
+     <a v-else-if="showMap" :href="mapHref" :style="{ '--tb-visit-zoom': zoomStep }" :tabindex="showAddress ? -1 : undefined" :aria-hidden="showAddress ? 'true' : undefined" :aria-label="showAddress ? undefined : 'Open the map'" class="tb-visit__map" v-bind="mapTab">
       <span class="tb-visit__road tb-visit__road--main"></span>
       <span class="tb-visit__road tb-visit__road--cross"></span>
       <svg class="tb-visit__pin" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true">
@@ -351,12 +383,69 @@
   color: var(--site-body);
  }
 
- /* The map: a street grid in the site's colors, and a pin. */
+ /* The hours and map on the left (map_side). */
+ .tb-visit__inner--left .tb-visit__side {
+  order: -1;
+ }
+
+ /* Icons before the address, number and email (FB-211). */
+ .tb-visit__inner--icons .tb-visit__address,
+ .tb-visit__inner--icons .tb-visit__contact li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+ }
+
+ .tb-visit__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--site-surface);
+  color: var(--site-accent);
+ }
+
+ .tb-visit__icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+ }
+
+ .tb-visit__links--site {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+ }
+
+ .tb-visit__links--site li + li {
+  margin-top: 0;
+ }
+
+ .tb-visit__links--site .tb-visit__social {
+  align-items: center;
+  gap: 6px;
+ }
+
+ /* The live map: Google's frame, the same size as the drawing. */
+ .tb-visit__map--live iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+ }
+
+ /* The map: a street grid in the site's colors, and a pin. Zoom (1 Street …
+    5 Town) makes the grid finer as it goes out. */
  .tb-visit__map {
   --tb-visit-paper: color-mix(in srgb, var(--site-surface), var(--site-bg));
   --tb-visit-land: color-mix(in srgb, var(--site-accent) 10%, var(--tb-visit-paper));
   --tb-visit-line: color-mix(in srgb, var(--site-accent) 20%, var(--tb-visit-paper));
-  --tb-visit-cell: clamp(26px, 3vw, 34px);
+  --tb-visit-cell: calc(clamp(26px, 3vw, 34px) * (1.3 - var(--tb-visit-zoom, 2) * 0.15));
   position: relative;
   display: block;
   min-height: clamp(180px, 20vw, 220px);

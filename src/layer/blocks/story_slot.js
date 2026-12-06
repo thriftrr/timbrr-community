@@ -34,6 +34,6 @@ export default defineBlock({
  }),
  fields: [{ key: 'field', label: 'Story', widget: 'story_slot' }],
  defaults: { field: '', allow: 'any', only: [], starters: [], max: 0, empty: true },
- without: ['background', 'spacing', 'above', 'below', 'divider'],
+ without: ['background', 'spacing', 'above', 'below', 'divider', 'look_text', 'look_width', 'look_align'],
  wys: {},
 });

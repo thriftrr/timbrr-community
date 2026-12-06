@@ -160,6 +160,18 @@ export function profileHref(item) {
  return /^https:\/\//i.test(handle) ? safeHref(handle) : undefined;
 }
 
+// The Visit block's live map (FB-215): Google's keyless embed of the address,
+// street or satellite, at one of five zoom steps (1 Street … 5 Town). Only for
+// look 'street' or 'satellite'; anything else, or no address, is undefined.
+const VISIT_MAP_ZOOM = [17, 16, 15, 14, 12];
+export function visitMapSrc(place, map) {
+ const where = String(place ?? '').replace(/\s+/g, ' ').trim().slice(0, 240);
+ const look = map?.look;
+ if (!where || (look !== 'street' && look !== 'satellite')) return undefined;
+ const step = Math.min(5, Math.max(1, Math.round(Number(map?.zoom)) || 2));
+ return `https://maps.google.com/maps?q=${encodeURIComponent(where)}&t=${look === 'satellite' ? 'k' : 'm'}&z=${VISIT_MAP_ZOOM[step - 1]}&output=embed`;
+}
+
 // What a table draws (schema/define.js, tableSchema): each row as the cells
 // that show, with their place and reach. A cell another one covers is left
 // out. Whatever doesn't fit is put right here rather than drawn broken: a

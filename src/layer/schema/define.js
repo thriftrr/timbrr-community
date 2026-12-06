@@ -55,6 +55,9 @@ export const WIDGETS = [
  'shop_product',
  // A Shopify collection in that store: its handle, picked the same way.
  'shop_collection',
+ // The Visit block's map (FB-215): { look: 'drawn' | 'street' | 'satellite',
+ // zoom: 1..5 }, picked from three picture tiles and a stepper.
+ 'map',
  // retired: what the retired content blocks name; drop with them
  'content',
  'content_field',
@@ -77,12 +80,19 @@ const lookShape = {
  above: z.enum(['tight', 'normal', 'roomy']).optional(),
  below: z.enum(['tight', 'normal', 'roomy']).optional(),
  divider: z.boolean().default(false),
+ // The shared Style panel (FB-212): the text's color over the band, how wide
+ // the block's content runs and how its heading lines up. 'auto' and
+ // 'normal' draw exactly as before, so no page changes until someone picks.
+ look_text: z.enum(['auto', 'dark', 'light']).default('auto'),
+ look_width: z.enum(['normal', 'wide', 'full']).default('normal'),
+ look_align: z.enum(['auto', 'start', 'center']).default('auto'),
 };
 const lookFields = [
  {
   key: 'background',
   label: 'Background',
   widget: 'color',
+  look: 'colours',
   // `swatch` names the brand color the studio fills each choice with.
   options: [
    { label: 'Page', value: 'page', swatch: 'bg' },
@@ -91,10 +101,44 @@ const lookFields = [
    { label: 'Dark', value: 'dark', swatch: 'dark' },
   ],
  },
+ {
+  key: 'look_text',
+  label: 'Text',
+  widget: 'buttons',
+  look: 'colours',
+  options: [
+   { label: 'Auto', value: 'auto' },
+   { label: 'Dark', value: 'dark' },
+   { label: 'Light', value: 'light' },
+  ],
+ },
+ {
+  key: 'look_width',
+  label: 'Width',
+  widget: 'buttons',
+  look: 'width',
+  options: [
+   { label: 'Normal', value: 'normal' },
+   { label: 'Wide', value: 'wide' },
+   { label: 'Full', value: 'full' },
+  ],
+ },
+ {
+  key: 'look_align',
+  label: 'Heading',
+  widget: 'buttons',
+  look: 'width',
+  options: [
+   { label: 'As designed', value: 'auto' },
+   { label: 'Left', value: 'start' },
+   { label: 'Centred', value: 'center' },
+  ],
+ },
  ...['above', 'below'].map((key) => ({
   key,
   label: key === 'above' ? 'Space above' : 'Space below',
   widget: 'buttons',
+  look: 'spacing',
   fallback: 'spacing', // shown, and drawn, from `spacing` while unset
   options: [
    { label: 'Tight', value: 'tight' },
@@ -102,7 +146,7 @@ const lookFields = [
    { label: 'Roomy', value: 'roomy' },
   ],
  })),
- { key: 'divider', label: 'Line above', widget: 'switch' },
+ { key: 'divider', label: 'Line above', widget: 'switch', look: 'spacing' },
 ];
 
 // One block: its data shape (`schema`, zod), how the studio edits it

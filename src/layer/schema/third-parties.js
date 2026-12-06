@@ -153,6 +153,22 @@ export const THIRD_PARTIES = [
   source: 'no Google page found that answers it (2026-11-19)',
  },
  {
+  id: 'google_maps_embed',
+  name: 'Google Maps (live map)',
+  kind: 'load',
+  // The Visit block's Street map and Satellite looks (FB-215), opt-in per
+  // block; its default drawn map loads nothing. Built by visitMapSrc
+  // (app/utils/blocks.js) on maps.google.com's embed address.
+  origins: ['maps.google.com'],
+  via: ['visitMapSrc'],
+  what: 'A live Google map of the business’s address, in Google’s own frame, on a page where the owner chose one.',
+  collects: 'The visitor’s IP address and browser details when the frame opens, and whatever Google collects from a map it shows.',
+  processor: 'Google',
+  // Not looked up yet: test in a browser or find Google's page before stating it.
+  cookies: TO_BE_VERIFIED,
+  source: 'not looked up (2026-12-06); Google’s Maps Embed documentation does not list cookies',
+ },
+ {
   id: 'openstreetmap',
   name: 'OpenStreetMap',
   kind: 'load',

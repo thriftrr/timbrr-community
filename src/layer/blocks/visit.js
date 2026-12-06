@@ -15,7 +15,9 @@ export default defineBlock({
  label: 'Visit',
  description: 'Hours, address, map and phone from Settings',
  category: 'dynamic',
- loads: ['google_maps'],
+ // google_maps is the "Get directions" link and the drawn map's; the live
+ // map (map.look street or satellite, FB-215) is google_maps_embed.
+ loads: ['google_maps', 'google_maps_embed'],
  icon: 'visit',
  inside: true,
  keywords: ['open', 'opening hours', 'address', 'map', 'directions', 'phone', 'contact', 'find us', 'where'],
@@ -64,6 +66,24 @@ export default defineBlock({
   show_address: z.boolean().optional(),
   show_map: z.boolean().optional(),
   show_phone: z.boolean().optional(),
+  // Show the site's socials from Site settings (FB-209). Unset on a block
+  // saved before the switch: it keeps drawing its own `links` if it has any,
+  // and the site's otherwise.
+  socials: z.boolean().optional(),
+  // A small pin, phone and envelope before the address, number and email (FB-211).
+  icons: z.boolean().default(false),
+  // The map's look and zoom (FB-215): 'drawn' is the drawing in the site's
+  // colours that loads nothing; street and satellite are a live Google map.
+  map: z
+   .object({
+    look: z.enum(['drawn', 'street', 'satellite']).default('drawn'),
+    zoom: z.int().min(1).max(5).default(2),
+   })
+   .prefault({}),
+  // Which side the hours and map sit on.
+  map_side: z.enum(['left', 'right']).default('right'),
+  // The per-block socials from before `socials`: no longer offered, still drawn
+  // on a block that has them until the switch is set.
   links: z
    .array(
     z.object({
@@ -101,31 +121,37 @@ export default defineBlock({
    key: 'show',
    label: 'Show',
    widget: 'checks',
+   // `section` names the inspector fold a field goes in, and `tab` keeps a
+   // choice on Content: what the block shows isn't its look (FB-212).
+   section: 'What it shows',
+   tab: 'content',
    options: [
     { label: 'Hours', value: 'hours' },
     { label: 'Open now', value: 'open_now', help: 'Worked out from your hours and time zone in Site settings. With neither, it just doesn’t show.' },
     { label: 'Address', value: 'address' },
-    { label: 'Map', value: 'map', help: 'A drawn map that opens the address in Google Maps, not a live map.' },
+    { label: 'Map', value: 'map', help: 'Pick how it looks under Map.' },
     { label: 'Phone and email', value: 'phone' },
    ],
   },
+  { key: 'icons', label: 'Icons before each line', widget: 'switch', section: 'What it shows', tab: 'content' },
+  // `follows: 'social'`: the studio lists the site's socials under the switch.
+  { key: 'socials', label: 'Show the site’s socials', widget: 'switch', follows: 'social', section: 'Social', tab: 'content' },
+  { key: 'map', label: 'Map', widget: 'map', section: 'Map' },
   {
-   key: 'links',
-   label: 'Social',
-   widget: 'items',
-   itemLabel: 'title',
-   max: 8,
-   subfields: [
-    { key: 'title', label: 'Network', widget: 'text', inline: true, placeholder: 'Instagram' },
-    { key: 'body', label: 'Handle', widget: 'text', inline: true, placeholder: '@yourshop' },
-    { key: 'to', label: 'Links to', widget: 'text', link: true, help: 'Not needed for Instagram, Facebook, TikTok, X or YouTube: the handle is enough.' },
+   key: 'map_side',
+   label: 'Map side',
+   widget: 'buttons',
+   options: [
+    { label: 'Left', value: 'left' },
+    { label: 'Right', value: 'right' },
    ],
   },
-  { key: 'area_headline', label: 'Service area headline', widget: 'text', inline: true, placeholder: 'Where we work' },
-  { key: 'area_body', label: 'Service area text', widget: 'html', inline: true },
+  { key: 'area_headline', label: 'Service area headline', widget: 'text', inline: true, placeholder: 'Where we work', section: 'Service areas' },
+  { key: 'area_body', label: 'Service area text', widget: 'html', inline: true, section: 'Service areas' },
   {
    key: 'areas',
    label: 'Service areas',
+   section: 'Service areas',
    // One short name each, typed as tags; saved as rows of { title }, as
    // they always were, so the canvas still edits each one in place.
    widget: 'tags',
@@ -137,6 +163,7 @@ export default defineBlock({
    key: 'custom',
    label: 'From site settings',
    widget: 'group',
+   section: 'From site settings',
    help: 'These come from Site settings. Override one to use your own on this block only.',
    // `follows` (docs/manifest.md § Widgets): the studio shows what Site
    // details has, read-only, with an "Override on this block" switch. Off, the
@@ -170,6 +197,8 @@ export default defineBlock({
   tagline: 'Visit',
   headline: 'Come see us',
   show: PARTS,
+  icons: true,
+  socials: true,
  },
  wys: {
   tagline: [],
