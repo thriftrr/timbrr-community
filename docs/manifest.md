@@ -70,7 +70,7 @@ For a particular kind of value:
 | `code` | a pasted snippet, as text | `placeholder` |
 | `hours` | a week of opening hours, as the site's details keep them: seven rows, Monday first, each `{ closed, open, close }`; `[]` while unset | |
 | `table` | a grid of cells: `{ align, rows, header_row, header_col }` (`tableSchema` in `schema/define.js`; below) | |
-| `blocks` | a Split's columns: a list of lists of blocks, `[[{ id, type, data }]]` (docs/sub-blocks.md). The studio draws what each column holds, to open, reorder or remove; blocks go in by dragging onto the page. The schema must be a list of lists | |
+| `blocks` | a Split's columns: a list of lists of blocks, `[[{ id, type, data }]]` (docs/sub-blocks.md). The studio draws what each column holds, to open, reorder or remove; blocks go in by dragging onto the page. The schema must be a list of lists. A Section (`container`, 2026-12-06) keeps its blocks the same way with exactly one list: the studio draws it as "Blocks inside" with Add a block inside | |
 | `shop_product` | a product in the site's connected Shopify store: its handle, `''` while unset. The studio's picker searches the store | |
 | `shop_collection` | a Shopify collection in that store: its handle, `''` while unset, picked the same way | |
 | `map` | the Visit block's map: `{ look: 'drawn' \| 'street' \| 'satellite', zoom: 1..5 }`, three picture tiles and a five-step zoom | studio Dec 6 or later |
