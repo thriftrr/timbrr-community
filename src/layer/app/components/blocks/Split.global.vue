@@ -237,19 +237,41 @@
   --tb-people-across: 2;
  }
 
- /* ── In the studio's canvas: the drop zone ── */
+ /* ── In the studio's canvas: the drop zone (FB-208) ──
+    Studio UI on a client's section, so its colours are fixed, never the
+    section's: a pine dashed edge with a white halo inside it (it shows on
+    light and dark bands alike) around a white chip with a pine edge and
+    deep-pine text, 10.2:1 on any section. Drag-over fills the chip pine;
+    a refusal turns it alert red. Same chip as the page's end zone
+    (.tb-canvas__end-label in assets/site.css). */
  .tb-split__drop {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-height: 120px;
-  border: 1.5px dashed #b9c9b3;
+  border: 1.5px dashed #2f6b4f;
   border-radius: 10px;
   padding: 16px;
-  font: 600 13px/1.3 'Public Sans', system-ui, sans-serif;
-  color: #5c6b5f;
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.55);
   zoom: var(--tb-ui, 1);
+ }
+
+ .tb-split__drop-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1.5px solid #2f6b4f;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  font: 600 13px/1.3 'Public Sans', system-ui, sans-serif;
+  color: #254832;
+ }
+
+ .tb-split__drop-chip svg {
+  flex: none;
  }
 
  .tb-split__col.is-over {
@@ -258,9 +280,23 @@
  }
 
  .tb-split__col.is-over .tb-split__drop {
-  border-color: #2f6b4f;
-  background: rgb(47 107 79 / 0.08);
-  color: #254832;
+  border-style: solid;
+  border-width: 2px;
+  background: rgb(47 107 79 / 0.1);
+ }
+
+ .tb-split__col.is-over .tb-split__drop-chip {
+  background: #2f6b4f;
+  color: #fff;
+ }
+
+ .tb-split__col.is-refused .tb-split__drop {
+  border-color: #9a4f45;
+ }
+
+ .tb-split__col.is-refused .tb-split__drop-chip {
+  border-color: #9a4f45;
+  color: #9a4f45;
  }
 
  .tb-split__col.is-refused {
