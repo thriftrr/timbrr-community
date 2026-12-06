@@ -16,8 +16,15 @@
  // The pick lives in the address (?area=people), so a chip is a plain link.
  // On the canvas nothing navigates: a chip just changes what's drawn, from
  // the list the studio sent (it doesn't filter by a visitor's pick).
- const picked = ref('');
- const wanted = computed(() => (canvas ? picked.value : String(route.query.area ?? '').toLowerCase()));
+ // A click answers at once (`picked`); the address catches up a moment later and takes over.
+ const picked = ref(null);
+ const wanted = computed(() => (canvas || picked.value !== null ? (picked.value ?? '') : String(route.query.area ?? '').toLowerCase()));
+ watch(
+  () => route.query.area,
+  () => {
+   if (!canvas) picked.value = null;
+  },
+ );
 
  // The areas and their counts: one entry is enough to ask for them.
  const opts = canvas ? null : await useEntries(() => ({ ...base.value, limit: 1, show: [] }), { field: 'options' });
@@ -50,14 +57,17 @@
  // The chips: the site's own counts; on the canvas, counted from what it was sent.
  const areas = computed(() => (canvas ? nwAreas(photos.value, ORDER) : siteAreas.value));
  const known = computed(() => areas.value.some((one) => one.slug === wanted.value));
- const shown = computed(() => (canvas ? nwInArea(photos.value, known.value ? wanted.value : '') : photos.value));
+ // The pick filters what's already here at once (so tiles that don't fit
+ // leave straight away), and the site's answer fills in the rest.
+ // On the site, once its answer is in, that answer is what shows.
+ const shown = computed(() => (canvas || picked.value !== null || pending.value ? nwInArea(photos.value, known.value ? wanted.value : '') : photos.value));
  const allCount = computed(() => (canvas ? photos.value.length : known.value ? areas.value.reduce((sum, one) => sum + one.count, 0) : Math.max(total.value, photos.value.length)));
  const chipTo = (slug) => ({ query: { ...route.query, area: slug || undefined, more: undefined } });
  const pick = (slug, event) => {
-  if (canvas) {
-   event.preventDefault();
-   picked.value = slug;
-  }
+  // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
+  if (!canvas && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button)) return;
+  if (canvas) event.preventDefault();
+  picked.value = slug;
   extra.value = 0;
  };
  const chips = computed(() => props.data.chips !== false && areas.value.length > 1);
@@ -84,12 +94,64 @@
  const visible = computed(() => shown.value.slice(0, limit.value));
  const hasMore = computed(() => visible.value.length < shown.value.length || !loadedAll.value);
  const moreTo = computed(() => ({ query: { ...route.query, more: String(extra.value + 1) } }));
+ const loading = ref(false);
  async function showMore(event) {
-  event.preventDefault();
-  if (canvas) return;
-  extra.value += 1;
-  await fill();
+  event?.preventDefault();
+  if (canvas || loading.value) return;
+  loading.value = true;
+  try {
+   extra.value += 1;
+   await fill();
+  } finally {
+   loading.value = false;
+  }
  }
+
+ // Near the bottom, the next twelve load by themselves (`auto_more`); the
+ // button stays for anyone who'd rather click, and with scripts off.
+ const sentinel = ref(null);
+ const auto = computed(() => props.data.auto_more !== false && !canvas);
+ let watcher = null;
+ const nearBottom = () => {
+  const box = sentinel.value?.getBoundingClientRect();
+  return Boolean(box) && box.top < window.innerHeight + 600;
+ };
+ async function keepLoading() {
+  // Keep going while the end is still in reach (a tall screen, a short row).
+  for (let guard = 0; guard < 6 && auto.value && !pending.value && hasMore.value && nearBottom(); guard += 1) {
+   await showMore();
+   await nextTick();
+  }
+ }
+ onMounted(() => {
+  if (!auto.value || typeof IntersectionObserver === 'undefined') return;
+  watcher = new IntersectionObserver((seen) => seen.some((one) => one.isIntersecting) && keepLoading(), { rootMargin: '0px 0px 600px 0px' });
+  watch(
+   sentinel,
+   (el, old) => {
+    if (old) watcher?.unobserve(old);
+    if (el) watcher?.observe(el);
+   },
+   { immediate: true },
+  );
+ });
+ onBeforeUnmount(() => watcher?.disconnect());
+
+ // ── Tiles leaving (a chip pick) fade out where they stood, so the rest can
+ // slide into place under them (TransitionGroup's move). ──
+ // Where each tile stood, read before the list changes (each leaving tile
+ // taken out of the flow moves the next one, so they can't be read as they go).
+ const listRef = ref(null);
+ const stood = new WeakMap();
+ onBeforeUpdate(() => {
+  for (const li of listRef.value?.$el?.children ?? []) stood.set(li, { offsetLeft: li.offsetLeft, offsetTop: li.offsetTop, offsetWidth: li.offsetWidth, offsetHeight: li.offsetHeight });
+ });
+ function beforeLeave(el) {
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = stood.get(el) ?? el;
+  Object.assign(el.style, { position: 'absolute', left: `${offsetLeft}px`, top: `${offsetTop}px`, width: `${offsetWidth}px`, height: `${offsetHeight}px`, margin: '0' });
+ }
+ // New tiles arrive one after another, a beat apart.
+ const enterDelay = (i) => `${Math.min(11, Math.max(0, i - (visible.value.length - STEP))) * 35}ms`;
 
  const LOOKS = ['grid', 'wall'];
  const look = computed(() => (LOOKS.includes(props.data.look) ? props.data.look : 'grid'));
@@ -122,12 +184,41 @@
  function close() {
   dialog.value?.close?.();
  }
+ // The list changing under an open lightbox (Back, a lead arriving): keep
+ // showing the same photo, or close if it's gone.
+ watch(shown, (list, old) => {
+  if (!open.value) return;
+  const id = old?.[at.value]?.id;
+  const i = list.findIndex((photo) => photo.id === id);
+  if (i >= 0) at.value = i;
+  else close();
+ });
  function onClose() {
   open.value = false;
   opener?.focus?.();
   opener = null;
  }
- const step = (by) => (at.value = nwStep(at.value, by, shown.value.length));
+ // Past the last photo that's in, the next ones are fetched first; it wraps round only once all are in.
+ // Presses while the next ones are on their way are let go.
+ let stepping = false;
+ async function step(by) {
+  if (stepping) return;
+  if (by > 0 && at.value >= shown.value.length - 1 && !loadedAll.value) {
+   stepping = true;
+   try {
+    await more();
+   } finally {
+    stepping = false;
+   }
+   if (at.value < shown.value.length - 1) {
+    at.value += 1;
+    return;
+   }
+   // Still on its way (or nothing came): stay put rather than wrap round.
+   if (!loadedAll.value) return;
+  }
+  at.value = nwStep(at.value, by, shown.value.length);
+ }
  function onKey(event) {
   if (event.key === 'ArrowRight') {
    event.preventDefault();
@@ -176,8 +267,8 @@
     </nav>
    </header>
 
-   <ul v-if="visible.length" class="nw-gal__photos" role="list">
-    <li v-for="(photo, i) in visible" :key="photo.id" class="nw-gal__photo" :class="{ 'nw-gal__photo--big': big(i) }" :style="look === 'wall' ? { '--r': shape(photo) } : undefined">
+   <TransitionGroup v-if="photos.length" ref="listRef" tag="ul" name="nw-gal-t" class="nw-gal__photos" role="list" @before-leave="beforeLeave">
+    <li v-for="(photo, i) in visible" :key="photo.id" class="nw-gal__photo" :class="{ 'nw-gal__photo--big': big(i) }" :style="{ ...(look === 'wall' ? { '--r': shape(photo) } : {}), '--in': enterDelay(i) }">
      <component
       :is="lightbox && photo.image ? 'a' : 'div'"
       class="nw-gal__open"
@@ -189,10 +280,10 @@
       <span v-else class="nw-gal__blank" aria-hidden="true" />
      </component>
     </li>
-   </ul>
-   <p v-else-if="!pending && canvas" class="nw-gal__empty">No photos in the collection yet. Publish a few and they show here.</p>
+   </TransitionGroup>
+   <p v-if="!photos.length && !pending && canvas" class="nw-gal__empty">No photos in the collection yet. Publish a few and they show here.</p>
 
-   <div v-if="hasMore" class="nw-gal__more">
+   <div v-if="hasMore && visible.length" ref="sentinel" class="nw-gal__more" :aria-busy="loading ? 'true' : undefined">
     <p class="nw-gal__tally">{{ visible.length }} of {{ totalShown }} photos</p>
     <NuxtLink :to="moreTo" class="tb-button tb-button--outline" @click="showMore">
      <svg class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in BUTTON_ICONS.arrow" :key="d" :d="d" /></svg>
@@ -201,10 +292,10 @@
    </div>
   </div>
 
-  <dialog v-if="lightbox" ref="dialog" class="nw-gal__box" :aria-label="current ? label(current) : 'Photo'" @close="onClose" @keydown="onKey" @click="onBackdrop" @touchstart.passive="onTouch" @touchend="onSwipe">
+  <dialog v-if="lightbox" ref="dialog" class="nw-gal__box" :aria-label="current ? label(current) : 'Photo'" :aria-describedby="current?.description ? 'nw-gal-desc' : undefined" @close="onClose" @keydown="onKey" @click="onBackdrop" @touchstart.passive="onTouch" @touchend="onSwipe">
    <template v-if="open && current">
     <div class="nw-gal__boxtop">
-     <p class="nw-gal__boxat" aria-live="polite">{{ at + 1 }} / {{ shown.length }}</p>
+     <p class="nw-gal__boxat" aria-live="polite">{{ at + 1 }} / {{ Math.max(totalShown, shown.length) }}</p>
      <button type="button" class="nw-gal__btn" aria-label="Close" autofocus @click="close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
      </button>
@@ -218,11 +309,14 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
      </button>
     </div>
-    <p class="nw-gal__boxcap">
-     <span v-if="current.area" class="nw-gal__tag">{{ current.area.name }}</span>
-     <b v-if="current.caption">{{ current.caption }}</b>
-     <span v-if="current.credit" class="nw-gal__credit">{{ current.credit }}</span>
-    </p>
+    <div class="nw-gal__boxcap">
+     <p class="nw-gal__boxline">
+      <span v-if="current.area" class="nw-gal__tag">{{ current.area.name }}</span>
+      <b v-if="current.caption">{{ current.caption }}</b>
+     </p>
+     <p v-if="current.description" id="nw-gal-desc" class="nw-gal__desc">{{ current.description }}</p>
+     <p v-if="current.credit" class="nw-gal__credit">{{ current.credit }}</p>
+    </div>
    </template>
   </dialog>
  </section>
@@ -485,16 +579,36 @@
  }
 
  .nw-gal__boxcap {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 12px 20px 22px;
+  font-size: 15px;
+  text-align: center;
+ }
+
+ .nw-gal__boxcap p {
+  margin: 0;
+ }
+
+ .nw-gal__boxline {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 8px 14px;
-  min-height: 64px;
-  margin: 0;
-  padding: 12px 20px 20px;
-  font-size: 15px;
-  text-align: center;
+ }
+
+ .nw-gal__boxline:empty {
+  display: none;
+ }
+
+ .nw-gal__desc {
+  max-width: 62ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.86);
  }
 
  .nw-gal__boxcap b {
@@ -514,7 +628,49 @@
  }
 
  .nw-gal__credit {
-  color: rgb(255 255 255 / 0.7);
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.6);
+ }
+
+ /* ── Tiles coming and going: a chip pick, or more loading. ── */
+ .nw-gal__photos {
+  position: relative;
+ }
+
+ .nw-gal-t-enter-active {
+  transition:
+   opacity 0.36s ease var(--in, 0ms),
+   transform 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) var(--in, 0ms);
+ }
+
+ .nw-gal-t-enter-from {
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+ }
+
+ .nw-gal-t-leave-active {
+  z-index: 0;
+  pointer-events: none;
+  transition:
+   opacity 0.22s ease,
+   transform 0.22s ease;
+ }
+
+ .nw-gal-t-leave-to {
+  opacity: 0;
+  transform: scale(0.94);
+ }
+
+ .nw-gal-t-move {
+  transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .nw-gal-t-enter-active,
+  .nw-gal-t-leave-active,
+  .nw-gal-t-move {
+   transition: none;
+  }
  }
 
  /* ── A phone: two across, the large one full width; arrows under the photo. ── */

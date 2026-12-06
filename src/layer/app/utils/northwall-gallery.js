@@ -5,14 +5,15 @@
 // scripts/check-northwall-gallery.mjs can check them.
 //
 // The fields are the collection's own keys (studio: Collections › Gallery):
-// photo (a picture), caption, area (a sorting dimension: Bouldering,
+// photo (a picture), caption, description (a few sentences, shown when the
+// photo is opened large), area (a sorting dimension: Bouldering,
 // Auto-belay, …), lead (a switch: "show this one first"), credit. An entry
 // with no picture is left out; an empty caption draws nothing.
 
 // The fields the gallery blocks draw. A list that names none gets each
 // entry's first three fields only (the studio's shownEntries), so the
 // blocks ask for theirs.
-export const NW_GALLERY_FIELDS = ['photo', 'caption', 'area', 'lead', 'credit'];
+export const NW_GALLERY_FIELDS = ['photo', 'caption', 'description', 'area', 'lead', 'credit'];
 
 const fieldOf = (entry, key) => (entry?.fields ?? []).find((field) => field.key === key);
 const textOf = (entry, key) => String(fieldOf(entry, key)?.text ?? fieldOf(entry, key)?.value ?? '').trim();
@@ -33,9 +34,10 @@ export function nwPhoto(entry, index = 0) {
  if (!picture?.src) return null;
  const area = fieldOf(entry, 'area');
  const values = Array.isArray(area?.value) ? area.value : area?.value ? [area.value] : [];
- const first = values
+ const all = values
   .map((value) => (typeof value === 'object' && value ? { slug: value.slug || nwSlug(value.name), name: String(value.name ?? value.slug ?? '') } : { slug: nwSlug(value), name: String(value) }))
-  .find((value) => value.slug && value.name);
+  .filter((value) => value.slug && value.name);
+ const first = all[0];
  const lead = fieldOf(entry, 'lead')?.value;
  const caption = textOf(entry, 'caption');
  return {
@@ -44,7 +46,10 @@ export function nwPhoto(entry, index = 0) {
   caption,
   // The picture's own alt text (never the caption: a caption isn't a description).
   alt: String(picture.alt ?? '').trim(),
+  description: textOf(entry, 'description'),
   area: first ?? null,
+  // Every area it's in, by slug and by its name's slug (a renamed value keeps its old slug).
+  areas: [...new Set(all.flatMap((value) => [value.slug, nwSlug(value.name)]))],
   credit: textOf(entry, 'credit'),
   lead: lead === true || lead === 'true',
   // Where it came in the list (the collection's own order: newest first).
@@ -53,9 +58,12 @@ export function nwPhoto(entry, index = 0) {
 }
 
 // Entries into photos, lead photos first (in their own order), then the rest
-// as the list gave them.
+// as the list gave them; an entry that comes twice is kept once.
 export function nwPhotos(entries) {
- const photos = (entries ?? []).map((entry, index) => nwPhoto(entry, index)).filter(Boolean);
+ const seen = new Set();
+ const photos = (entries ?? [])
+  .map((entry, index) => nwPhoto(entry, index))
+  .filter((photo) => photo && !seen.has(photo.id) && seen.add(photo.id));
  return [...photos.filter((photo) => photo.lead), ...photos.filter((photo) => !photo.lead)];
 }
 
@@ -90,7 +98,7 @@ export function nwFacetAreas(facets, order = []) {
 
 // The photos a visitor's pick leaves (`area` a slug, '' for all).
 export function nwInArea(photos, area) {
- return area ? photos.filter((photo) => photo.area?.slug === area) : photos;
+ return area ? photos.filter((photo) => (photo.areas ?? [photo.area?.slug]).includes(area)) : photos;
 }
 
 // A button label with {count} filled in: "See all {count} photos" → "See all 22 photos".

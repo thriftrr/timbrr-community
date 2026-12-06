@@ -78,18 +78,31 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
   default: () => null,
  });
  const list = computed(() => (sent.value || canvas ? (studio.value ?? null) : data.value));
- // Load more: the pages after the first, fetched one at a time and kept under it.
+ // Load more: the pages after the first, fetched one at a time and kept
+ // under it. `added` counts pages (not entries), and a page that comes back
+ // after the list was asked again (a new pick, a new sort) is dropped.
  const extra = ref([]);
- watch(query, () => (extra.value = []), { deep: true });
+ const added = ref(0);
+ watch(
+  query,
+  () => {
+   extra.value = [];
+   added.value = 0;
+  },
+  { deep: true },
+ );
  const loading = ref(false);
  async function more() {
   if (!asks || loading.value) return;
-  const next = (list.value?.page ?? 1) + extra.value.length + 1;
+  const next = (list.value?.page ?? 1) + added.value + 1;
   if (next > (list.value?.pages ?? 1)) return;
+  const asked = JSON.stringify(query.value);
   loading.value = true;
   try {
    const got = await $fetch('/__timbrr/collections', { query: collectionQuery(toValue(source), { page: next, answers: toValue(answers) }) });
+   if (JSON.stringify(query.value) !== asked) return;
    extra.value = [...extra.value, ...(got?.entries ?? [])];
+   added.value += 1;
   } finally {
    loading.value = false;
   }

@@ -9,7 +9,10 @@ import { collectionSourceSchema, defineBlock, headlineField, taglineField } from
 // a count, filtered and counted by the site); they are plain links
 // (?area=bouldering), so they work with scripts off. A photo opens large in a lightbox: arrows and the arrow keys
 // step through what the chips left, Esc closes, focus comes back to the
-// photo. Captions show in the lightbox only. `first` photos show, then a
+// photo. Captions and descriptions show in the lightbox only. A chip pick
+// animates: tiles that don't fit fade out, the rest slide into place, new
+// ones fade in. Near the bottom the next twelve load as you scroll
+// (`auto_more`). `first` photos show, then a
 // button adds twelve more at a time (?more=1, a plain link with scripts off).
 // No photos at all: visitors see nothing; the canvas says what to do.
 // The look (`look`) only moves the photos:
@@ -33,6 +36,7 @@ export default defineBlock({
   counts: z.boolean().default(true),
   first: z.number().int().min(4).max(50).default(13),
   more_label: z.string().max(40).default('Show more photos'),
+  auto_more: z.boolean().default(true),
   lightbox: z.boolean().default(true),
   look: z.enum(['grid', 'wall']).default('grid'),
  }),
@@ -45,7 +49,8 @@ export default defineBlock({
   { key: 'counts', label: 'Show counts on the chips', widget: 'switch', when: { chips: true } },
   { key: 'first', label: 'Photos at first', widget: 'number', min: 4, max: 50, step: 1, help: 'The rest wait behind a button that adds 12 at a time. 13 fills the grid’s rows.' },
   { key: 'more_label', label: 'Button for the rest', widget: 'text', inline: true, placeholder: 'Show more photos' },
-  { key: 'lightbox', label: 'Open photos large', widget: 'switch', help: 'Click a photo to see it full size, with its caption.' },
+  { key: 'auto_more', label: 'Load more as you scroll', widget: 'switch', help: 'Near the bottom, the next twelve load by themselves. The button stays too.' },
+  { key: 'lightbox', label: 'Open photos large', widget: 'switch', help: 'Click a photo to see it full size, with its caption and description.' },
   {
    key: 'look',
    label: 'Look',
@@ -66,6 +71,7 @@ export default defineBlock({
   counts: true,
   first: 13,
   more_label: 'Show more photos',
+  auto_more: true,
   lightbox: true,
   look: 'grid',
  },
