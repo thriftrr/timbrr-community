@@ -9,7 +9,7 @@
  const route = useRoute();
  const site = useTimbrrSite();
 
- const { entries, standIn } = await useEntries(() => props.data.source, { field: 'source' });
+ const { entries, standIn } = await useEntries(() => nwSource(props.data.source, NW_INDEX_FIELDS), { field: 'source' });
  const today = nwToday(site.value?.details?.timezone || 'America/Chicago');
 
  const STAND_INS = [

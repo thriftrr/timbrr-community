@@ -4,7 +4,7 @@
 // Ages read right, ended sessions drop off, the next-session line, an entry
 // read from the studio's shape, and the audience chips and pick.
 import assert from 'node:assert/strict';
-import { nwWho, nwSameWords, nwWhenParts, nwAges, nwAudiences, nwNextLine, nwPicked, nwProgram, nwShortDate, nwUpcoming } from '../app/utils/northwall-programs.js';
+import { NW_INDEX_FIELDS, NW_SHEET_FIELDS, NW_SCHEDULE_FIELDS, nwSource, nwWho, nwSameWords, nwWhenParts, nwAges, nwAudiences, nwNextLine, nwPicked, nwProgram, nwShortDate, nwUpcoming } from '../app/utils/northwall-programs.js';
 import index from '../blocks/northwall_program_index.js';
 import schedule from '../blocks/northwall_program_schedule.js';
 import sheet from '../blocks/northwall_program_sheet.js';
@@ -102,6 +102,15 @@ const cases = {
   const p = nwProgram({ id: 'y', title: 'Yoga', fields: [{ key: 'body', kind: 'blocks', value: [{ id: 'a', type: 'copy', data: {} }, { id: 'b', type: 'copy', hidden: true, data: {} }, null] }] }, today);
   assert.deepEqual(p.story.map((b) => b.id), ['a']);
   assert.equal(sheet.schema.parse(sheet.defaults).program, '{slug}');
+ },
+ 'each block asks for the fields it draws, within the studio\'s twelve': () => {
+  // With no `show`, the studio sends only an entry\'s first three fields.
+  for (const keys of [NW_INDEX_FIELDS, NW_SHEET_FIELDS, NW_SCHEDULE_FIELDS]) assert.ok(keys.length <= 12);
+  assert.ok(NW_SHEET_FIELDS.includes('body') && NW_SHEET_FIELDS.includes('cta_link'));
+  const s = nwSource({ collection: 'programs', show: ['sort'] }, NW_SHEET_FIELDS);
+  assert.equal(s.collection, 'programs');
+  assert.ok(s.show.includes('body') && s.show.length <= 12);
+  assert.deepEqual(nwSource(undefined, ['when']).show, ['when']);
  },
  'the blocks start from the Programs collection in its Order': () => {
   const i = index.schema.parse(index.defaults);
