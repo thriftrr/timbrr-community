@@ -37,7 +37,14 @@
  );
  const audiences = computed(() => nwAudiences(programs.value, ['kids', 'teens', 'adults']));
  const known = computed(() => audiences.value.some((one) => one.slug === who.value));
- const shown = computed(() => nwPicked(programs.value, known.value ? who.value : ''));
+ const cards = computed(() => props.data.look === 'cards');
+ const cols = computed(() => (props.data.columns === '4' ? 4 : 3));
+ // In cards, a deal (a band across the grid) goes last, so it never leaves a gap in a row.
+ const shown = computed(() => {
+  const list = nwPicked(programs.value, known.value ? who.value : '');
+  return cards.value ? [...list.filter((one) => !one.deal), ...list.filter((one) => one.deal)] : list;
+ });
+ const picSizes = computed(() => (cards.value ? (cols.value === 4 ? '(min-width: 1180px) 25vw, (min-width: 600px) 50vw, 100vw' : '(min-width: 960px) 33vw, (min-width: 600px) 50vw, 100vw') : '(min-width: 760px) 200px, 72px'));
  const chipTo = (slug) => ({ query: { ...route.query, who: slug || undefined } });
  const pick = (slug, event) => {
   // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
@@ -65,7 +72,7 @@
 </script>
 
 <template>
- <section class="tb-section nw-pidx">
+ <section class="tb-section nw-pidx" :class="{ 'nw-pidx--cards': cards, 'nw-pidx--four': cards && cols === 4 }">
   <div class="tb-wrap">
    <header v-if="hasHead || chips" class="nw-pidx__head">
     <div v-if="hasHead" class="nw-pidx__words">
@@ -83,7 +90,7 @@
    </header>
 
    <TransitionGroup v-if="programs.length" ref="listRef" tag="ul" name="nw-pidx-t" class="nw-pidx__list" role="list" @before-leave="beforeLeave">
-    <li v-for="(program, i) in shown" :key="program.id" class="nw-pidx__item" :style="{ '--in': `${i * 45}ms` }">
+    <li v-for="(program, i) in shown" :key="program.id" class="nw-pidx__item" :class="{ 'nw-pidx__item--deal': program.deal }" :style="{ '--in': `${i * 45}ms` }">
      <div v-if="program.deal" class="nw-pidx__deal">
       <p v-if="program.price" class="nw-pidx__badge">{{ program.price }}</p>
       <p class="nw-pidx__dealtext">
@@ -93,7 +100,7 @@
      </div>
      <NuxtLink v-else :to="program.path || undefined" class="nw-pidx__row" :class="{ 'nw-pidx__row--nolink': !program.path }">
       <div class="nw-pidx__pic">
-       <TbImage v-if="program.image" :image="program.image" ratio="10 / 7" sizes="(min-width: 760px) 200px, 72px" />
+       <TbImage v-if="program.image" :image="program.image" ratio="10 / 7" :sizes="picSizes" />
        <span v-else class="nw-pidx__blank" aria-hidden="true" />
       </div>
       <div class="nw-pidx__main">
@@ -442,6 +449,140 @@
   .nw-pidx__badge {
    min-height: 56px;
    font-size: 1.3rem;
+  }
+ }
+
+ /* ── Cards: a grid 3 or 4 across, picture on top, price and arrow at the foot. ── */
+ .nw-pidx--cards {
+  --pidx-cols: 3;
+ }
+
+ .nw-pidx--cards.nw-pidx--four {
+  --pidx-cols: 4;
+ }
+
+ .nw-pidx--cards .nw-pidx__list {
+  display: grid;
+  grid-template-columns: repeat(var(--pidx-cols), minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  padding-top: clamp(24px, 2.6vw, 32px);
+ }
+
+ .nw-pidx--cards .nw-pidx__item::after {
+  display: none;
+ }
+
+ .nw-pidx--cards .nw-pidx__item--deal {
+  grid-column: 1 / -1;
+ }
+
+ .nw-pidx--cards .nw-pidx__row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+   'pic pic'
+   'main main'
+   'when when'
+   'price arrow';
+  gap: 0;
+  align-items: start;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--site-border);
+  background: var(--site-bg);
+  transition: border-color 0.2s ease;
+ }
+
+ .nw-pidx--cards .nw-pidx__row:hover {
+  border-color: var(--site-heading);
+ }
+
+ .nw-pidx--cards .nw-pidx__pic {
+  grid-area: pic;
+  overflow: hidden;
+ }
+
+ .nw-pidx--cards .nw-pidx__pic img {
+  transition: transform 0.4s ease;
+ }
+
+ .nw-pidx--cards .nw-pidx__row:hover .nw-pidx__pic img {
+  transform: scale(1.03);
+ }
+
+ .nw-pidx--cards .nw-pidx__main {
+  grid-area: main;
+  padding: 20px 22px 0;
+ }
+
+ .nw-pidx--cards .nw-pidx__pitch {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.95rem;
+ }
+
+ .nw-pidx--cards .nw-pidx__when {
+  grid-area: when;
+  padding: 16px 22px 0;
+ }
+
+ .nw-pidx--cards .nw-pidx__price {
+  grid-area: price;
+  align-self: center;
+  margin-top: 18px;
+  padding: 14px 0 16px 22px;
+  border-top: 1px solid var(--site-border);
+ }
+
+ .nw-pidx--cards .nw-pidx__price:empty::before {
+  content: '\00a0';
+ }
+
+ .nw-pidx--cards .nw-pidx__arrow {
+  grid-area: arrow;
+  display: block;
+  box-sizing: content-box;
+  align-self: stretch;
+  margin-top: 18px;
+  padding: 14px 22px 16px 12px;
+  border-top: 1px solid var(--site-border);
+  height: 22px;
+ }
+
+ .nw-pidx--cards .nw-pidx__row--nolink .nw-pidx__price {
+  grid-column: 1 / -1;
+  padding-right: 22px;
+ }
+
+ /* The deal band across the grid. */
+ .nw-pidx--cards .nw-pidx__deal {
+  grid-template-columns: 160px minmax(0, 1fr);
+  padding: 0;
+  background: var(--site-surface);
+ }
+
+ @media (max-width: 1179px) {
+  .nw-pidx--cards.nw-pidx--four {
+   --pidx-cols: 3;
+  }
+ }
+
+ @media (max-width: 959px) {
+  .nw-pidx--cards,
+  .nw-pidx--cards.nw-pidx--four {
+   --pidx-cols: 2;
+  }
+ }
+
+ @media (max-width: 599px) {
+  .nw-pidx--cards,
+  .nw-pidx--cards.nw-pidx--four {
+   --pidx-cols: 1;
+  }
+
+  .nw-pidx--cards .nw-pidx__deal {
+   grid-template-columns: 96px minmax(0, 1fr);
+   gap: 16px;
   }
  }
 </style>
