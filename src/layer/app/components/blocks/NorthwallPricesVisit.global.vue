@@ -252,7 +252,7 @@
        </ul>
        <dl v-if="showHours" class="nw-pv__hours">
         <div v-for="(row, index) in hours" :key="index" class="nw-pv__hours-row" :class="{ 'is-today': alone && index === todayRow }">
-         <dt>{{ row.title }}<span v-if="alone && index === todayRow" class="nw-pv__today">Today</span></dt>
+         <dt>{{ row.title }}<span v-if="alone && index === todayRow" class="nw-pv__today"><span class="nw-pv__sr">, </span>Today</span></dt>
          <dd>{{ row.body }}</dd>
         </div>
        </dl>
@@ -874,8 +874,10 @@
  .nw-pv--alone .nw-pv__visit > .nw-pv__group-name {
   grid-area: head;
   margin-top: 0;
-  font-size: clamp(30px, 1.6vw + 20px, 40px);
+  /* The page's section heading, the same size as the blocks around it. */
+  font-size: calc(clamp(26px, 3.2vw, 34px) * var(--site-heading-scale, 1));
   font-weight: var(--site-heading-weight, 700);
+  line-height: 1.1;
  }
 
  .nw-pv--alone .nw-pv__map {
@@ -936,7 +938,7 @@
   margin-left: 10px;
   padding: 3px 5px;
   border: 1.5px solid var(--site-eyebrow);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
   line-height: 1;
@@ -957,5 +959,15 @@
    margin-top: clamp(28px, 6vw, 40px);
    aspect-ratio: 16 / 10;
   }
+ }
+
+ /* Read out, not shown: "Sunday, Today". */
+ .nw-pv__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
  }
 </style>
