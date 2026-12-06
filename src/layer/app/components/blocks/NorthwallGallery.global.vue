@@ -59,10 +59,13 @@
  const known = computed(() => areas.value.some((one) => one.slug === wanted.value));
  // The pick filters what's already here at once (so tiles that don't fit
  // leave straight away), and the site's answer fills in the rest.
- const shown = computed(() => nwInArea(photos.value, known.value ? wanted.value : ''));
+ // On the site, once its answer is in, that answer is what shows.
+ const shown = computed(() => (canvas || picked.value !== null || pending.value ? nwInArea(photos.value, known.value ? wanted.value : '') : photos.value));
  const allCount = computed(() => (canvas ? photos.value.length : known.value ? areas.value.reduce((sum, one) => sum + one.count, 0) : Math.max(total.value, photos.value.length)));
  const chipTo = (slug) => ({ query: { ...route.query, area: slug || undefined, more: undefined } });
  const pick = (slug, event) => {
+  // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
+  if (!canvas && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button)) return;
   if (canvas) event.preventDefault();
   picked.value = slug;
   extra.value = 0;
@@ -115,7 +118,7 @@
  };
  async function keepLoading() {
   // Keep going while the end is still in reach (a tall screen, a short row).
-  for (let guard = 0; guard < 6 && auto.value && hasMore.value && nearBottom(); guard += 1) {
+  for (let guard = 0; guard < 6 && auto.value && !pending.value && hasMore.value && nearBottom(); guard += 1) {
    await showMore();
    await nextTick();
   }
@@ -136,8 +139,15 @@
 
  // ── Tiles leaving (a chip pick) fade out where they stood, so the rest can
  // slide into place under them (TransitionGroup's move). ──
+ // Where each tile stood, read before the list changes (each leaving tile
+ // taken out of the flow moves the next one, so they can't be read as they go).
+ const listRef = ref(null);
+ const stood = new WeakMap();
+ onBeforeUpdate(() => {
+  for (const li of listRef.value?.$el?.children ?? []) stood.set(li, { offsetLeft: li.offsetLeft, offsetTop: li.offsetTop, offsetWidth: li.offsetWidth, offsetHeight: li.offsetHeight });
+ });
  function beforeLeave(el) {
-  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = el;
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = stood.get(el) ?? el;
   Object.assign(el.style, { position: 'absolute', left: `${offsetLeft}px`, top: `${offsetTop}px`, width: `${offsetWidth}px`, height: `${offsetHeight}px`, margin: '0' });
  }
  // New tiles arrive one after another, a beat apart.
@@ -174,6 +184,15 @@
  function close() {
   dialog.value?.close?.();
  }
+ // The list changing under an open lightbox (Back, a lead arriving): keep
+ // showing the same photo, or close if it's gone.
+ watch(shown, (list, old) => {
+  if (!open.value) return;
+  const id = old?.[at.value]?.id;
+  const i = list.findIndex((photo) => photo.id === id);
+  if (i >= 0) at.value = i;
+  else close();
+ });
  function onClose() {
   open.value = false;
   opener?.focus?.();
@@ -195,6 +214,8 @@
     at.value += 1;
     return;
    }
+   // Still on its way (or nothing came): stay put rather than wrap round.
+   if (!loadedAll.value) return;
   }
   at.value = nwStep(at.value, by, shown.value.length);
  }
@@ -246,7 +267,7 @@
     </nav>
    </header>
 
-   <TransitionGroup v-if="visible.length" tag="ul" name="nw-gal-t" class="nw-gal__photos" role="list" @before-leave="beforeLeave">
+   <TransitionGroup v-if="photos.length" ref="listRef" tag="ul" name="nw-gal-t" class="nw-gal__photos" role="list" @before-leave="beforeLeave">
     <li v-for="(photo, i) in visible" :key="photo.id" class="nw-gal__photo" :class="{ 'nw-gal__photo--big': big(i) }" :style="{ ...(look === 'wall' ? { '--r': shape(photo) } : {}), '--in': enterDelay(i) }">
      <component
       :is="lightbox && photo.image ? 'a' : 'div'"
@@ -260,9 +281,9 @@
      </component>
     </li>
    </TransitionGroup>
-   <p v-else-if="!pending && canvas" class="nw-gal__empty">No photos in the collection yet. Publish a few and they show here.</p>
+   <p v-if="!photos.length && !pending && canvas" class="nw-gal__empty">No photos in the collection yet. Publish a few and they show here.</p>
 
-   <div v-if="hasMore" ref="sentinel" class="nw-gal__more" :aria-busy="loading ? 'true' : undefined">
+   <div v-if="hasMore && visible.length" ref="sentinel" class="nw-gal__more" :aria-busy="loading ? 'true' : undefined">
     <p class="nw-gal__tally">{{ visible.length }} of {{ totalShown }} photos</p>
     <NuxtLink :to="moreTo" class="tb-button tb-button--outline" @click="showMore">
      <svg class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in BUTTON_ICONS.arrow" :key="d" :d="d" /></svg>

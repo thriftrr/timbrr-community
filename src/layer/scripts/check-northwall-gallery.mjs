@@ -80,6 +80,18 @@ const cases = {
   assert.deepEqual(nwInArea(photos, 'bouldering').map((p) => p.id), ['c', 'a']);
   assert.equal(nwInArea(photos, '').length, 5);
  },
+ 'a photo in two areas, or a renamed one, matches each; repeats are dropped': () => {
+  const two = { id: 'm', fields: [
+   { key: 'photo', kind: 'image', value: { src: 'x.webp', alt: 'x' } },
+   { key: 'area', kind: 'dimensionValues', value: [{ name: 'Bouldering', slug: 'bouldering' }, { name: 'The gym', slug: 'gym' }] },
+  ] };
+  const [photo] = nwPhotos([two, two]);
+  assert.equal(nwPhotos([two, two]).length, 1);
+  assert.deepEqual(photo.areas, ['bouldering', 'gym', 'the-gym']);
+  assert.equal(nwInArea([photo], 'the-gym').length, 1);
+  assert.equal(nwInArea([photo], 'gym').length, 1);
+  assert.equal(nwInArea([photo], 'events').length, 0);
+ },
  '{count} in a label': () => {
   assert.equal(nwCountLabel('See all {count} photos', 22), 'See all 22 photos');
   assert.equal(nwCountLabel('See all {count} photos', 0), 'See all photos');
