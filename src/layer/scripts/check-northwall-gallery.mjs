@@ -16,6 +16,7 @@ const entry = (id, { area, lead = false, caption = '', src = `https://media.timb
   { key: 'caption', kind: 'text', value: caption, text: caption },
   { key: 'area', kind: 'dimensionValues', value: area ? [{ id: `v-${area}`, name: area, slug: nwSlug(area) }] : [], text: area ?? '' },
   { key: 'lead', kind: 'switch', value: lead, text: lead ? 'Yes' : 'No' },
+  { key: 'description', kind: 'textarea', value: id === 'b' ? 'Teams of two on the wall.' : '', text: id === 'b' ? 'Teams of two on the wall.' : '' },
  ],
 });
 const list = [
@@ -29,7 +30,8 @@ const list = [
 
 const cases = {
  'the blocks ask for the fields they draw': () => {
-  assert.deepEqual(NW_GALLERY_FIELDS, ['photo', 'caption', 'area', 'lead', 'credit']);
+  assert.deepEqual(NW_GALLERY_FIELDS, ['photo', 'caption', 'description', 'area', 'lead', 'credit']);
+  assert.equal(gallery.schema.parse({}).auto_more, true);
   assert.equal(gallery.type, 'northwall_gallery');
   assert.equal(gallery.owner, 'North Wall');
   assert.equal(gallery.schema.parse({}).look, 'grid');
@@ -41,6 +43,8 @@ const cases = {
   assert.equal(photo.caption, 'League night');
   assert.deepEqual(photo.area, { slug: 'events', name: 'Events' });
   assert.equal(photo.alt, 'Photo b');
+  assert.equal(photo.description, 'Teams of two on the wall.');
+  assert.equal(nwPhoto(list[0]).description, '');
   assert.equal(nwPhoto(list[3]), null);
  },
  'alt text never falls back to the caption': () => {

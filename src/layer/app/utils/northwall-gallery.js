@@ -5,14 +5,15 @@
 // scripts/check-northwall-gallery.mjs can check them.
 //
 // The fields are the collection's own keys (studio: Collections › Gallery):
-// photo (a picture), caption, area (a sorting dimension: Bouldering,
+// photo (a picture), caption, description (a few sentences, shown when the
+// photo is opened large), area (a sorting dimension: Bouldering,
 // Auto-belay, …), lead (a switch: "show this one first"), credit. An entry
 // with no picture is left out; an empty caption draws nothing.
 
 // The fields the gallery blocks draw. A list that names none gets each
 // entry's first three fields only (the studio's shownEntries), so the
 // blocks ask for theirs.
-export const NW_GALLERY_FIELDS = ['photo', 'caption', 'area', 'lead', 'credit'];
+export const NW_GALLERY_FIELDS = ['photo', 'caption', 'description', 'area', 'lead', 'credit'];
 
 const fieldOf = (entry, key) => (entry?.fields ?? []).find((field) => field.key === key);
 const textOf = (entry, key) => String(fieldOf(entry, key)?.text ?? fieldOf(entry, key)?.value ?? '').trim();
@@ -44,6 +45,7 @@ export function nwPhoto(entry, index = 0) {
   caption,
   // The picture's own alt text (never the caption: a caption isn't a description).
   alt: String(picture.alt ?? '').trim(),
+  description: textOf(entry, 'description'),
   area: first ?? null,
   credit: textOf(entry, 'credit'),
   lead: lead === true || lead === 'true',
