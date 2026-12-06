@@ -11,6 +11,19 @@
 // cta_label, cta_link, partner (name, link) and sort. A field an entry leaves
 // empty draws nothing.
 
+// The fields each block draws. A list that names none gets each entry's
+// first three fields only (the studio's shownEntries), so every block asks
+// for its own, up to the studio's twelve.
+export const NW_INDEX_FIELDS = ['featured_image', 'summary', 'audience', 'ages_from', 'ages_to', 'when', 'price_line', 'is_deal', 'sessions', 'sort'];
+export const NW_SHEET_FIELDS = ['body', 'price_line', 'prices', 'audience', 'ages_from', 'ages_to', 'when', 'sessions', 'partner', 'cta_label', 'cta_link'];
+export const NW_SCHEDULE_FIELDS = ['when', 'sessions', 'prices', 'partner', 'cta_label', 'cta_link'];
+
+// A block's `source` asking for those fields (and keeping any it names itself, up to twelve).
+export function nwSource(source, keys) {
+ const s = source && typeof source === 'object' ? source : {};
+ return { ...s, show: [...new Set([...keys, ...(Array.isArray(s.show) ? s.show : [])])].slice(0, 12) };
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const fieldOf = (entry, key) => (entry?.fields ?? []).find((field) => field.key === key);
