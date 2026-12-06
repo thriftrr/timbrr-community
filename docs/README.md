@@ -166,11 +166,16 @@ North Wall, a climbing gym:
   price they come to. Nothing is charged; its button goes wherever signing up
   happens.
 - `northwall_price_groups` Folding price list: prices under group names that
-  open and close.
+  open and close. Card is the Memberships rate card; Board (the Information
+  page) sets the groups side by side as ruled columns of big prices, a group
+  with one price as a dark band under them with its badge, then one quiet
+  line and link.
 - `northwall_prices_visit` Prices & visit: the "Come on out!" section as one
   block. Prices as tiles or a list beside Visit's parts (hours, Open now,
   address, a drawn map, phone and email, from Site details), Visit on either
-  side or left out. The prices are typed in, in groups like the price list's,
+  side or left out. With no prices and a map (the Information page), the map
+  sits left as tall as the details beside it, typed hours tag today's row in
+  the browser, and on a phone the map comes last. The prices are typed in, in groups like the price list's,
   or come from a collection through the `collection` picker, grouped by a
   field the owner names (`read`) in the order the picker sorts them. A price
   marked large is drawn across the width under its group, with a badge. The
@@ -233,6 +238,12 @@ North Wall, a climbing gym:
   icon, a name and an optional line; no buttons and no links in the list.
   List (the default) puts each icon in a soft square of the link color;
   Photo sets a photo beside the words and a compact list.
+- `northwall_faq` FAQ: the Information page's questions in topics, each
+  answer a <details> folded until it's opened, one open at a time. Up to 60
+  (the core FAQ stops at 30). Index (the default) shows every topic three
+  across and turns into chips under 860px; Chips shows one topic at a time.
+  Chips are links (?topic=), a #question link opens its answer, and the
+  block writes FAQPage structured data for every question.
 - `northwall_mosaic` Photo mosaic: a few photos and one button to the full
   gallery. Mosaic (the default) has the first photo large and four beside it
   two by two (four are two by two, three are one large and two, fewer show

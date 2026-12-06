@@ -9,18 +9,23 @@ import { buttonSchema, buttonsField, defineBlock, headlineField, richText, richT
 // price named its group). It stays in the schema, unedited, so a page that
 // still has it keeps saving and drawing until its prices are put in groups.
 //
-// Two looks (`look`):
+// Three looks (`look`):
 //  list   the groups as a list that opens and closes (the default)
 //  card   a blue rate card: the groups as tabs; a group with Counter on is a
 //         stepper that looks each count's price up from its rows' People
 //         (app/utils/northwall-rates.js), with an add-on per person; then fine
 //         print, one button and a quiet line under it. It can sit in a Split.
+//  board  the price board: groups side by side as ruled columns of big
+//         prices; a group with a single price is the deal, a dark band
+//         across under them (its group name isn't drawn, so it's not said
+//         twice), with its badge. Then one quiet line and link.
 const price = z.object({
  name: z.string().max(60).default('New price'),
  price: z.string().max(30).default('$0'),
  period: z.string().max(30).default(''),
  detail: z.string().max(200).default(''),
  people: z.coerce.number().int().min(0).max(10).default(0),
+ badge: z.string().max(30).default(''),
 });
 
 export default defineBlock({
@@ -36,7 +41,7 @@ export default defineBlock({
   tagline: z.string().max(80).default(''),
   headline: z.string().max(160).default(''),
   opens: z.enum(['first', 'all']).default('first'),
-  look: z.enum(['list', 'card']).default('list'),
+  look: z.enum(['list', 'card', 'board']).default('list'),
   groups: z
    .array(
     z.object({
@@ -72,8 +77,9 @@ export default defineBlock({
    options: [
     { label: 'List', value: 'list' },
     { label: 'Card', value: 'card' },
+    { label: 'Board', value: 'board' },
    ],
-   help: 'Card is a blue rate card with a tab for each group, named by the group. It can go in a Split column.',
+   help: 'Card is a blue rate card with a tab for each group, named by the group. It can go in a Split column. Board puts the groups side by side, and a group with one price becomes a band across under them.',
   },
   {
    key: 'opens',
@@ -110,6 +116,7 @@ export default defineBlock({
       { key: 'price', label: 'Price', widget: 'text', inline: true, placeholder: '$40' },
       { key: 'period', label: 'Period', widget: 'text', inline: true, placeholder: '/month' },
       { key: 'detail', label: 'Detail', widget: 'text', inline: true, help: 'One line under the name. Leave it empty for none.' },
+      { key: 'badge', label: 'Badge', widget: 'text', inline: true, placeholder: 'Save $2', when: { '^look': 'board' }, help: 'A few words on the band, for a group with one price. Leave it empty for none.' },
       { key: 'people', label: 'People', widget: 'stepper', min: 0, max: 10, when: { '^look': 'card' }, help: 'With Counter on: how many people this price covers. 0 lists it under the total.' },
      ],
     },
@@ -118,9 +125,9 @@ export default defineBlock({
   { key: 'note', label: 'Note', widget: 'text', inline: true, when: { look: 'list' }, help: 'Small print under the list. Leave it empty for none.' },
   { key: 'fine', label: 'Fine print', widget: 'html', inline: true, when: { look: 'card' }, help: 'Under the prices, on the card. Leave it empty for none.' },
   { ...buttonsField, label: 'Button', max: 1, when: { look: 'card' }, help: 'The one thing to do. tel: links call.' },
-  { key: 'aside', label: 'Quiet line', widget: 'text', inline: true, placeholder: 'Already a member?', when: { look: 'card' }, help: 'Small, under the button. Leave it empty for none.' },
-  { key: 'aside_label', label: 'Quiet link', widget: 'text', inline: true, placeholder: 'Update your membership', when: { look: 'card', aside: { filled: true } } },
-  { key: 'aside_to', label: 'Quiet link goes to', widget: 'text', link: true, when: { look: 'card', aside_label: { filled: true } } },
+  { key: 'aside', label: 'Quiet line', widget: 'text', inline: true, placeholder: 'Already a member?', when: { look: ['card', 'board'] }, help: 'Small, under the button (on the board, under the prices). Leave it empty for none.' },
+  { key: 'aside_label', label: 'Quiet link', widget: 'text', inline: true, placeholder: 'Update your membership', when: { look: ['card', 'board'], aside: { filled: true } } },
+  { key: 'aside_to', label: 'Quiet link goes to', widget: 'text', link: true, when: { look: ['card', 'board'], aside_label: { filled: true } } },
  ],
  defaults: {
   tagline: '',

@@ -82,11 +82,19 @@
  }
 
  // Each tab's group, its index in the data, and its stepper (or none).
+ // ── The Board look ──
+ // Groups with several prices side by side; a group with one price is the
+ // deal, drawn as a band across under them, its group name left out (it's
+ // the deal's own name again). Then one quiet line and its link.
+ const board = computed(() => props.data.look === 'board');
+ const columns = computed(() => groups.value.filter((group) => group.rows.length !== 1));
+ const deals = computed(() => groups.value.filter((group) => group.rows.length === 1));
+
  const panels = computed(() => (card.value ? tabs.value.map((group) => { const g = groups.value.indexOf(group); return { group, g, calc: props.data.groups?.length ? counter(g) : null }; }) : []));
 </script>
 
 <template>
- <section v-if="!card" class="tb-section nw-prices">
+ <section v-if="!card && !board" class="tb-section nw-prices">
   <div class="tb-wrap tb-wrap--narrow">
    <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline)" class="tb-section__head">
     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
@@ -113,6 +121,50 @@
     </component>
    </div>
    <TbText v-if="shows('note', data.note)" :data="data" field="note" tag="p" class="nw-prices__note" />
+  </div>
+ </section>
+ <section v-else-if="board" class="tb-section nw-board">
+  <div class="tb-wrap">
+   <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline)" class="tb-section__head tb-section__head--start nw-board__head">
+    <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
+    <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading" />
+   </header>
+   <div v-if="columns.length" class="nw-board__cols" :style="{ '--nw-board-cols': Math.min(columns.length, 3) }">
+    <div v-for="(group, at) in columns" :key="group.at || at" class="nw-board__col">
+     <h3 v-if="group.name" class="nw-board__group">
+      <TbText v-if="group.at" :data="data" :field="group.at" />
+      <template v-else>{{ group.name }}</template>
+     </h3>
+     <ul class="nw-board__list" role="list">
+      <li v-for="entry in group.rows" :key="entry.at" class="nw-board__row">
+       <div class="nw-board__text">
+        <TbText :data="data" :field="`${entry.at}.name`" tag="h4" class="nw-board__name" />
+        <TbText v-if="shows(`${entry.at}.detail`, entry.row.detail)" :data="data" :field="`${entry.at}.detail`" tag="p" class="nw-board__detail" />
+       </div>
+       <p class="nw-board__price">
+        <TbText :data="data" :field="`${entry.at}.price`" />
+        <TbText v-if="shows(`${entry.at}.period`, entry.row.period)" :data="data" :field="`${entry.at}.period`" class="nw-board__period" />
+       </p>
+      </li>
+     </ul>
+    </div>
+   </div>
+   <div v-for="(group, at) in deals" :key="`d-${group.at || at}`" class="nw-board__deal">
+    <div class="nw-board__text">
+     <h3 class="nw-board__deal-name">
+      <TbText :data="data" :field="`${group.rows[0].at}.name`" />
+      <TbText v-if="shows(`${group.rows[0].at}.badge`, group.rows[0].row.badge)" :data="data" :field="`${group.rows[0].at}.badge`" class="nw-board__badge" />
+     </h3>
+     <TbText v-if="shows(`${group.rows[0].at}.detail`, group.rows[0].row.detail)" :data="data" :field="`${group.rows[0].at}.detail`" tag="p" class="nw-board__detail" />
+    </div>
+    <p class="nw-board__price">
+     <TbText :data="data" :field="`${group.rows[0].at}.price`" />
+     <TbText v-if="shows(`${group.rows[0].at}.period`, group.rows[0].row.period)" :data="data" :field="`${group.rows[0].at}.period`" class="nw-board__period" />
+    </p>
+   </div>
+   <p v-if="shows('aside', data.aside) || shows('aside_label', data.aside_label)" class="nw-board__aside">
+    <TbText v-if="shows('aside', data.aside)" :data="data" field="aside" />{{ ' ' }}<a v-if="shows('aside_label', data.aside_label)" :href="asideHref" v-bind="tabAttrs(asideHref, data.aside_to_new_tab)" class="nw-board__link"><TbText :data="data" field="aside_label" /></a>
+   </p>
   </div>
  </section>
  <section v-else class="tb-section nw-rate">
@@ -590,4 +642,158 @@
   text-underline-offset: 3px;
  }
 
+
+ /* ── Board ── */
+ .nw-board__head {
+  margin-bottom: clamp(28px, 3vw, 44px);
+ }
+
+ .nw-board__head .tb-heading {
+  margin: 0;
+ }
+
+ .nw-board__cols {
+  display: grid;
+  grid-template-columns: repeat(var(--nw-board-cols, 2), minmax(0, 1fr));
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+ }
+
+ .nw-board__group {
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--site-heading);
+  font-family: var(--site-font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--site-heading);
+ }
+
+ .nw-board__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+ }
+
+ .nw-board__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(14px, 1.4vw, 18px) 0;
+  border-bottom: 1px solid var(--site-border);
+ }
+
+ .nw-board__name {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-size: clamp(17px, 0.4vw + 14px, 19px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--site-heading);
+ }
+
+ .nw-board__detail {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--site-muted);
+ }
+
+ /* The price sits on the name's line, however long the detail under it. */
+ .nw-board__price {
+  flex: none;
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-size: clamp(26px, 1.2vw + 18px, 34px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--site-heading);
+ }
+
+ .nw-board__period {
+  margin-left: 4px;
+  font-size: 0.45em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--site-muted);
+ }
+
+ .nw-board__deal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: clamp(28px, 3vw, 40px);
+  padding: clamp(20px, 2vw, 26px) clamp(20px, 2.4vw, 32px);
+  background: var(--site-dark);
+  color: var(--site-dark-ink, #fff);
+ }
+
+ .nw-board__deal + .nw-board__deal {
+  margin-top: 12px;
+ }
+
+ .nw-board__deal-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-size: clamp(19px, 0.5vw + 16px, 22px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: inherit;
+ }
+
+ /* An outline in the band's own ink, words at 12px: readable on the dark band. */
+ .nw-board__badge {
+  padding: 5px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--site-dark-ink, #fff) 55%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+ }
+
+ .nw-board__deal .nw-board__detail {
+  color: color-mix(in srgb, var(--site-dark-ink, #fff) 78%, transparent);
+ }
+
+ .nw-board__deal .nw-board__price {
+  font-size: clamp(34px, 1.6vw + 22px, 44px);
+  color: inherit;
+ }
+
+ .nw-board__deal .nw-board__period {
+  color: inherit;
+  opacity: 0.75;
+ }
+
+ .nw-board__aside {
+  margin: clamp(20px, 2vw, 26px) 0 0;
+  font-size: 0.95rem;
+  color: var(--site-muted);
+ }
+
+ .nw-board__link {
+  font-weight: 700;
+  color: var(--site-accent);
+  text-decoration: none;
+ }
+
+ .nw-board__link:hover {
+  text-decoration: underline;
+ }
+
+ @media (max-width: 760px) {
+  .nw-board__cols {
+   grid-template-columns: minmax(0, 1fr);
+  }
+ }
 </style>
