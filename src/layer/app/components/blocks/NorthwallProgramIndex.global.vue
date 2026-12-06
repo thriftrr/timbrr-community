@@ -24,18 +24,41 @@
  );
 
  // The pick lives in the address (?who=kids), so a chip is a plain link. On
- // the canvas nothing navigates: a chip just changes what's drawn.
- const picked = ref('');
- const who = computed(() => (canvas ? picked.value : String(route.query.who ?? '').toLowerCase()));
+ // the canvas nothing navigates: a chip just changes what's drawn. On the
+ // site a click answers at once (`picked`) and the address takes over when
+ // it catches up, so the rows move with the click itself (no layout shift).
+ const picked = ref(null);
+ const who = computed(() => (canvas || picked.value !== null ? (picked.value ?? '') : String(route.query.who ?? '').toLowerCase()));
+ watch(
+  () => route.query.who,
+  () => {
+   if (!canvas) picked.value = null;
+  },
+ );
  const audiences = computed(() => nwAudiences(programs.value, ['kids', 'teens', 'adults']));
  const known = computed(() => audiences.value.some((one) => one.slug === who.value));
  const shown = computed(() => nwPicked(programs.value, known.value ? who.value : ''));
  const chipTo = (slug) => ({ query: { ...route.query, who: slug || undefined } });
  const pick = (slug, event) => {
-  if (!canvas) return;
-  event.preventDefault();
+  // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
+  if (!canvas && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button)) return;
+  if (canvas) event.preventDefault();
   picked.value = slug;
  };
+
+ // Rows that don't fit a pick fade out where they stood while the rest slide
+ // into place (TransitionGroup's move); rows coming back fade in a beat apart.
+ // Where each row stood is read before the list changes: each leaving row
+ // taken out of the flow would move the next one.
+ const listRef = ref(null);
+ const stood = new WeakMap();
+ onBeforeUpdate(() => {
+  for (const li of listRef.value?.$el?.children ?? []) stood.set(li, { offsetLeft: li.offsetLeft, offsetTop: li.offsetTop, offsetWidth: li.offsetWidth, offsetHeight: li.offsetHeight });
+ });
+ function beforeLeave(el) {
+  const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = stood.get(el) ?? el;
+  Object.assign(el.style, { position: 'absolute', left: `${offsetLeft}px`, top: `${offsetTop}px`, width: `${offsetWidth}px`, height: `${offsetHeight}px`, margin: '0' });
+ }
 
  const hasHead = computed(() => shows('tagline', props.data.tagline) || shows('headline', props.data.headline));
  const chips = computed(() => props.data.chips !== false && audiences.value.length > 1);
@@ -59,8 +82,8 @@
     </nav>
    </header>
 
-   <ul v-if="shown.length" class="nw-pidx__list" role="list">
-    <li v-for="program in shown" :key="program.id" class="nw-pidx__item">
+   <TransitionGroup v-if="programs.length" ref="listRef" tag="ul" name="nw-pidx-t" class="nw-pidx__list" role="list" @before-leave="beforeLeave">
+    <li v-for="(program, i) in shown" :key="program.id" class="nw-pidx__item" :style="{ '--in': `${i * 45}ms` }">
      <div v-if="program.deal" class="nw-pidx__deal">
       <p v-if="program.price" class="nw-pidx__badge">{{ program.price }}</p>
       <p class="nw-pidx__dealtext">
@@ -86,8 +109,8 @@
       <svg v-if="program.path" class="nw-pidx__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
      </NuxtLink>
     </li>
-   </ul>
-   <p v-else class="nw-pidx__empty">{{ data.empty || 'Nothing for this group right now.' }}</p>
+   </TransitionGroup>
+   <p v-if="!shown.length" class="nw-pidx__empty">{{ data.empty || 'Nothing for this group right now.' }}</p>
   </div>
  </section>
 </template>
@@ -143,17 +166,67 @@
  }
 
  .nw-pidx__list {
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
  }
 
- .nw-pidx__item {
-  border-bottom: 1px solid var(--site-border);
+ /* Rows coming and going with a pick. Transforms and opacity only, so nothing shifts. */
+ .nw-pidx-t-enter-active {
+  /* After the rows leaving are gone (0.16s), a beat apart. */
+  transition:
+   opacity 0.32s ease calc(0.16s + var(--in, 0ms)),
+   transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.16s + var(--in, 0ms));
  }
 
- .nw-pidx__item:last-child {
-  border-bottom: 0;
+ .nw-pidx-t-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+ }
+
+ .nw-pidx-t-leave-active {
+  z-index: 0;
+  pointer-events: none;
+  transition:
+   opacity 0.16s ease,
+   transform 0.16s ease;
+ }
+
+ .nw-pidx-t-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+ }
+
+ .nw-pidx-t-move {
+  transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .nw-pidx-t-enter-active,
+  .nw-pidx-t-leave-active,
+  .nw-pidx-t-move {
+   transition: none;
+  }
+ }
+
+ /* The rule between rows takes no room, so a row leaving can't nudge what's below. */
+ .nw-pidx__item {
+  position: relative;
+ }
+
+ .nw-pidx__item::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--site-border);
+  pointer-events: none;
+ }
+
+ .nw-pidx__item:last-child::after,
+ .nw-pidx-t-leave-active::after {
+  display: none;
  }
 
  .nw-pidx__row {
