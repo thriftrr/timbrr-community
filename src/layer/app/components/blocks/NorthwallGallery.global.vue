@@ -33,9 +33,20 @@
  const pickedId = computed(() => siteAreas.value.find((one) => one.slug === wanted.value)?.id ?? '');
  const answers = computed(() => (pickedId.value ? { area: pickedId.value } : {}));
 
- const { entries, total, more, pending, standIn } = await useEntries(base, { field: 'source', answers });
+ const { list, entries, more, pending, standIn } = await useEntries(base, { field: 'source', answers });
  // Lead photos on their own, so one past the first page still comes first.
  const leadList = canvas ? null : await useEntries(() => ({ ...base.value, limit: 12, filters: [...(base.value.filters ?? []), { field: 'lead', op: 'eq', value: 'true' }] }), { field: 'leads', answers });
+
+ // Which pick the photos in hand belong to ('' for all), the list and its
+ // lead photos each. A new pick shows empty squares (as many as the pick
+ // holds, so the page is its final height at the click) until both are in
+ // for it; then the photos fill those squares where they stand.
+ const answerKey = computed(() => answers.value.area ?? '');
+ const listFor = ref(answerKey.value);
+ const leadsFor = ref(answerKey.value);
+ watch(list, () => (listFor.value = answerKey.value));
+ if (leadList) watch(leadList.list, () => (leadsFor.value = answerKey.value));
+ const settled = computed(() => listFor.value === answerKey.value && (!leadList || leadsFor.value === answerKey.value));
 
  // Stand-ins while the canvas waits for the studio's copy of the list.
  const STAND_INS = ['Bouldering', 'Events', 'Bouldering', 'Training', 'The gym', 'Bouldering', 'Classes'].map((name, i) => ({
@@ -60,8 +71,11 @@
  // The pick filters what's already here at once (so tiles that don't fit
  // leave straight away), and the site's answer fills in the rest.
  // On the site, once its answer is in, that answer is what shows.
- const shown = computed(() => (canvas || picked.value !== null || pending.value ? nwInArea(photos.value, known.value ? wanted.value : '') : photos.value));
- const allCount = computed(() => (canvas ? photos.value.length : known.value ? areas.value.reduce((sum, one) => sum + one.count, 0) : Math.max(total.value, photos.value.length)));
+ const shown = computed(() => {
+  if (canvas) return nwInArea(photos.value, known.value ? wanted.value : '');
+  return settled.value ? photos.value : [];
+ });
+ const allCount = computed(() => (canvas ? photos.value.length : known.value ? areas.value.reduce((sum, one) => sum + one.count, 0) : Math.max(opts?.total.value ?? 0, photos.value.length)));
  const chipTo = (slug) => ({ query: { ...route.query, area: slug || undefined, more: undefined } });
  const pick = (slug, event) => {
   // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
@@ -72,70 +86,119 @@
  };
  const chips = computed(() => props.data.chips !== false && areas.value.length > 1);
 
- // The first `first` photos, then twelve more a click. The button is a link
- // to ?more=n, so with scripts off the server draws that many.
- const first = computed(() => Math.min(50, Math.max(4, Number(props.data.first) || 13)));
+ // ── How many photos, and room for them before they come. ──
+ // Nothing on the page may move without the visitor asking (no layout
+ // shift): the number of photos the view holds is known before they're
+ // loaded (the area's count, or the whole collection's), so the grid lays
+ // out a square for each from the start and photos fill them in place.
+ // The wall, whose rows depend on each photo's shape, keeps a button.
  const STEP = 12;
+ const first = computed(() => Math.min(50, Math.max(4, Number(props.data.first) || 13)));
+ const LOOKS = ['grid', 'wall'];
+ const look = computed(() => (LOOKS.includes(props.data.look) ? props.data.look : 'grid'));
+ const auto = computed(() => props.data.auto_more !== false && !canvas);
+ // Every square laid out at once: the grid, loading as you scroll.
+ const reserve = computed(() => auto.value && look.value === 'grid');
+ const slots = computed(() => {
+  if (canvas) return shown.value.length;
+  const area = areas.value.find((one) => one.slug === wanted.value);
+  const count = known.value ? (area?.count ?? 0) : (opts?.total.value ?? 0);
+  return Math.max(count, shown.value.length);
+ });
+ const allIn = computed(() => canvas || shown.value.length >= slots.value);
+
+ // The button's steps (`?more=n`, a plain link with scripts off).
  const asked = Math.max(0, Math.min(40, Number.parseInt(String(route.query.more ?? '0'), 10) || 0));
  const extra = ref(canvas ? 0 : asked);
- const limit = computed(() => first.value + extra.value * STEP);
- // How many photos there are to show: the site's total (filtered by the pick), plus leads it pulled forward.
- const totalShown = computed(() => (canvas ? shown.value.length : Math.max(total.value, shown.value.length)));
- const loadedAll = computed(() => canvas || entries.value.length >= total.value);
- // Fetch pages until `limit` photos are in (or there are no more).
- async function fill() {
-  for (let guard = 0; guard < 8 && !loadedAll.value && shown.value.length < limit.value; guard += 1) {
-   const before = entries.value.length;
-   await more();
-   if (entries.value.length === before) break;
+ const limit = computed(() => (reserve.value ? Number.POSITIVE_INFINITY : first.value + extra.value * STEP));
+ // How many squares are laid out: every one (grid), or up to the button.
+ const laid = computed(() => Math.min(slots.value, limit.value));
+ const visible = computed(() => shown.value.slice(0, laid.value));
+ // Squares laid out for photos that aren't in yet, each a spinner while they load.
+ const waiting = computed(() => Math.max(0, laid.value - visible.value.length));
+ const hasMore = computed(() => laid.value < slots.value);
+ const totalShown = computed(() => slots.value);
+ const moreTo = computed(() => ({ query: { ...route.query, more: String(extra.value + 1) } }));
+
+ // Fetch a page at a time until `want` photos are in (or all are).
+ let fetching = false;
+ async function fetchTo(want) {
+  if (canvas || fetching) return;
+  fetching = true;
+  try {
+   for (let guard = 0; guard < 12 && !allIn.value && shown.value.length < want; guard += 1) {
+    const before = entries.value.length;
+    await more();
+    if (entries.value.length === before) break;
+   }
+  } finally {
+   fetching = false;
   }
  }
- if (!canvas && extra.value) await fill();
- const visible = computed(() => shown.value.slice(0, limit.value));
- const hasMore = computed(() => visible.value.length < shown.value.length || !loadedAll.value);
- const moreTo = computed(() => ({ query: { ...route.query, more: String(extra.value + 1) } }));
- const loading = ref(false);
- async function showMore(event) {
+ // With scripts off, ?more=n draws that many on the server.
+ if (!canvas && extra.value) await fetchTo(reserve.value ? 50 * (extra.value + 1) : first.value + extra.value * STEP);
+
+ // The button: the next twelve are fetched ahead of the click, so a click
+ // shows them at once; until they're in, it spins.
+ const ready = computed(() => shown.value.length >= Math.min(slots.value, laid.value + STEP) || allIn.value);
+ function showMore(event) {
   event?.preventDefault();
-  if (canvas || loading.value) return;
-  loading.value = true;
-  try {
-   extra.value += 1;
-   await fill();
-  } finally {
-   loading.value = false;
-  }
+  if (canvas || !ready.value) return;
+  extra.value += 1;
  }
 
- // Near the bottom, the next twelve load by themselves (`auto_more`); the
- // button stays for anyone who'd rather click, and with scripts off.
+ // ── Fetching as you go (scripts on). ──
  const sentinel = ref(null);
- const auto = computed(() => props.data.auto_more !== false && !canvas);
  let watcher = null;
- const nearBottom = () => {
-  const box = sentinel.value?.getBoundingClientRect();
-  return Boolean(box) && box.top < window.innerHeight + 600;
+ const below = (el, margin) => {
+  const box = el?.getBoundingClientRect();
+  return Boolean(box) && box.top < window.innerHeight + margin;
  };
- async function keepLoading() {
-  // Keep going while the end is still in reach (a tall screen, a short row).
-  for (let guard = 0; guard < 6 && auto.value && !pending.value && hasMore.value && nearBottom(); guard += 1) {
-   await showMore();
-   await nextTick();
+ // Grid: the first empty square nearing the screen fetches the next page.
+ // Wall: the next twelve are revealed only while the button is still below
+ // the screen (so nothing in view moves); in view, it's a click.
+ async function onNear() {
+  if (reserve.value) {
+   for (let guard = 0; guard < 6 && !allIn.value && below(target(), 900); guard += 1) {
+    await fetchTo(shown.value.length + 1);
+    await nextTick();
+   }
+   return;
+  }
+  if (auto.value && ready.value && hasMore.value && sentinel.value) {
+   const box = sentinel.value.getBoundingClientRect();
+   if (box.top > window.innerHeight) extra.value += 1;
   }
  }
+ // What scrolling watches: the first empty square (grid), or the button.
+ const target = () => (reserve.value ? (listRef.value?.$el?.querySelector?.('.nw-gal__slot') ?? null) : sentinel.value);
+ let watched = null;
+ function rewatch() {
+  if (!watcher) return;
+  const el = target();
+  if (el === watched) return;
+  if (watched) watcher.unobserve(watched);
+  if (el) watcher.observe(el);
+  watched = el;
+ }
  onMounted(() => {
-  if (!auto.value || typeof IntersectionObserver === 'undefined') return;
-  watcher = new IntersectionObserver((seen) => seen.some((one) => one.isIntersecting) && keepLoading(), { rootMargin: '0px 0px 600px 0px' });
-  watch(
-   sentinel,
-   (el, old) => {
-    if (old) watcher?.unobserve(old);
-    if (el) watcher?.observe(el);
-   },
-   { immediate: true },
-  );
+  // Keep the next batch in hand for the button.
+  watch([laid, () => shown.value.length, slots], () => !reserve.value && hasMore.value && fetchTo(laid.value + STEP), { immediate: true });
+  if (typeof IntersectionObserver === 'undefined') return;
+  watcher = new IntersectionObserver((seen) => seen.some((one) => one.isIntersecting) && onNear(), { rootMargin: '0px 0px 900px 0px' });
+  rewatch();
  });
+ onUpdated(rewatch);
  onBeforeUnmount(() => watcher?.disconnect());
+ // The page markup for scripts off: empty squares go, the link to more shows.
+ const router = useRouter();
+ const esc = (text) => String(text ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+ const noscript = computed(() => {
+  if (canvas || !reserve.value || !waiting.value) return '';
+  const href = router.resolve({ query: { ...route.query, more: String(extra.value + 1) } }).href;
+  return `<style>.nw-gal__slot{display:none}</style><p class="nw-gal__more"><a class="tb-button tb-button--outline" href="${esc(href)}"><span class="tb-button__label">${esc(props.data.more_label || 'Show more photos')}</span></a></p>`;
+ });
+
 
  // ── Tiles leaving (a chip pick) fade out where they stood, so the rest can
  // slide into place under them (TransitionGroup's move). ──
@@ -151,17 +214,16 @@
   Object.assign(el.style, { position: 'absolute', left: `${offsetLeft}px`, top: `${offsetTop}px`, width: `${offsetWidth}px`, height: `${offsetHeight}px`, margin: '0' });
  }
  // New tiles arrive one after another, a beat apart.
- const enterDelay = (i) => `${Math.min(11, Math.max(0, i - (visible.value.length - STEP))) * 35}ms`;
+ const enterDelay = (i) => `${(i % STEP) * 30}ms`;
 
- const LOOKS = ['grid', 'wall'];
- const look = computed(() => (LOOKS.includes(props.data.look) ? props.data.look : 'grid'));
  // A photo's own shape, for the wall: width over height, 3:2 when unknown.
  const shape = (photo) => {
   const w = Number(photo.image?.width);
   const h = Number(photo.image?.height);
   return w > 0 && h > 0 ? Math.min(2.4, Math.max(0.5, w / h)) : 1.5;
  };
- const big = (i) => look.value === 'grid' && i === 0 && (visible.value.length >= 5 || visible.value.length === 1);
+ // The first square is the large one once there are five, or when it's the only one (fixed by the count, not by what's loaded).
+ const big = (i) => look.value === 'grid' && i === 0 && (laid.value >= 5 || laid.value === 1);
  const sizes = (i) => (big(i) ? '(min-width: 760px) 50vw, 100vw' : look.value === 'wall' ? '(min-width: 760px) 33vw, 50vw' : '(min-width: 760px) 25vw, 50vw');
 
  // ── The lightbox: a <dialog>, so focus stays inside and Esc closes it. ──
@@ -171,6 +233,14 @@
  const at = ref(0);
  let opener = null;
  const current = computed(() => shown.value[at.value] ?? null);
+ // The big photo's box is sized from its width and height before it loads; a spinner shows until it has.
+ const bigLoaded = ref(false);
+ watch(current, () => (bigLoaded.value = false));
+ const bigSize = computed(() => {
+  const w = Number(current.value?.image?.width);
+  const h = Number(current.value?.image?.height);
+  return w > 0 && h > 0 ? { width: w, height: h } : { width: 1600, height: 1067 };
+ });
  async function show(i, event) {
   if (!lightbox.value) return;
   event?.preventDefault();
@@ -203,10 +273,10 @@
  let stepping = false;
  async function step(by) {
   if (stepping) return;
-  if (by > 0 && at.value >= shown.value.length - 1 && !loadedAll.value) {
+  if (by > 0 && at.value >= shown.value.length - 1 && !allIn.value) {
    stepping = true;
    try {
-    await more();
+    await fetchTo(shown.value.length + 1);
    } finally {
     stepping = false;
    }
@@ -215,7 +285,7 @@
     return;
    }
    // Still on its way (or nothing came): stay put rather than wrap round.
-   if (!loadedAll.value) return;
+   if (!allIn.value) return;
   }
   at.value = nwStep(at.value, by, shown.value.length);
  }
@@ -250,7 +320,7 @@
 </script>
 
 <template>
- <section class="tb-section nw-gal" :class="[`nw-gal--${look}`, { 'nw-gal--solo': visible.length === 1 }]" :hidden="!canvas && !pending && !photos.length ? true : undefined">
+ <section class="tb-section nw-gal" :class="[`nw-gal--${look}`, { 'nw-gal--solo': laid === 1 }]" :hidden="!canvas && !pending && !photos.length ? true : undefined">
   <div class="tb-wrap">
    <header v-if="hasHead || chips" class="nw-gal__head">
     <div v-if="hasHead" class="nw-gal__words">
@@ -267,7 +337,7 @@
     </nav>
    </header>
 
-   <TransitionGroup v-if="photos.length" ref="listRef" tag="ul" name="nw-gal-t" class="nw-gal__photos" role="list" @before-leave="beforeLeave">
+   <TransitionGroup v-if="photos.length || waiting" ref="listRef" tag="ul" name="nw-gal-t" class="nw-gal__photos" role="list" :aria-busy="pending && waiting ? 'true' : undefined" @before-leave="beforeLeave">
     <li v-for="(photo, i) in visible" :key="photo.id" class="nw-gal__photo" :class="{ 'nw-gal__photo--big': big(i) }" :style="{ ...(look === 'wall' ? { '--r': shape(photo) } : {}), '--in': enterDelay(i) }">
      <component
       :is="lightbox && photo.image ? 'a' : 'div'"
@@ -280,13 +350,18 @@
       <span v-else class="nw-gal__blank" aria-hidden="true" />
      </component>
     </li>
+    <li v-for="n in waiting" :key="`slot-${visible.length + n - 1}`" class="nw-gal__photo nw-gal__slot" :class="{ 'nw-gal__photo--big': big(visible.length + n - 1) }" :style="look === 'wall' ? { '--r': 1.5 } : undefined" aria-hidden="true">
+     <span v-if="pending || n <= STEP" class="nw-gal__spin" />
+    </li>
    </TransitionGroup>
+   <noscript v-if="noscript" v-html="noscript" />
    <p v-if="!photos.length && !pending && canvas" class="nw-gal__empty">No photos in the collection yet. Publish a few and they show here.</p>
 
-   <div v-if="hasMore && visible.length" ref="sentinel" class="nw-gal__more" :aria-busy="loading ? 'true' : undefined">
-    <p class="nw-gal__tally">{{ visible.length }} of {{ totalShown }} photos</p>
-    <NuxtLink :to="moreTo" class="tb-button tb-button--outline" @click="showMore">
-     <svg class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in BUTTON_ICONS.arrow" :key="d" :d="d" /></svg>
+   <div v-if="hasMore" ref="sentinel" class="nw-gal__more">
+    <p class="nw-gal__tally">{{ laid }} of {{ totalShown }} photos</p>
+    <NuxtLink :to="moreTo" class="tb-button tb-button--outline nw-gal__morebtn" :aria-disabled="ready ? undefined : 'true'" :aria-busy="ready ? undefined : 'true'" @click="showMore">
+     <span v-if="!ready" class="tb-button__icon tb-button__icon--arrow nw-gal__spin nw-gal__spin--btn" aria-hidden="true" />
+     <svg v-else class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in BUTTON_ICONS.arrow" :key="d" :d="d" /></svg>
      <span class="tb-button__label">{{ data.more_label || 'Show more photos' }}</span>
     </NuxtLink>
    </div>
@@ -295,7 +370,7 @@
   <dialog v-if="lightbox" ref="dialog" class="nw-gal__box" :aria-label="current ? label(current) : 'Photo'" :aria-describedby="current?.description ? 'nw-gal-desc' : undefined" @close="onClose" @keydown="onKey" @click="onBackdrop" @touchstart.passive="onTouch" @touchend="onSwipe">
    <template v-if="open && current">
     <div class="nw-gal__boxtop">
-     <p class="nw-gal__boxat" aria-live="polite">{{ at + 1 }} / {{ Math.max(totalShown, shown.length) }}</p>
+     <p class="nw-gal__boxat" aria-live="polite">{{ at + 1 }} / {{ slots }}</p>
      <button type="button" class="nw-gal__btn" aria-label="Close" autofocus @click="close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
      </button>
@@ -304,7 +379,10 @@
      <button v-if="shown.length > 1" type="button" class="nw-gal__btn nw-gal__btn--prev" aria-label="Previous photo" @click="step(-1)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6" /></svg>
      </button>
-     <img :key="current.id" :src="current.image.src" :alt="current.alt" class="nw-gal__big" />
+     <div class="nw-gal__frame" :style="{ aspectRatio: `${bigSize.width} / ${bigSize.height}` }">
+      <span v-if="!bigLoaded" class="nw-gal__spin nw-gal__spin--light" role="status" aria-label="Loading photo" />
+      <img :key="current.id" :src="current.image.src" :alt="current.alt" :width="bigSize.width" :height="bigSize.height" class="nw-gal__big" :class="{ 'is-in': bigLoaded }" @load="bigLoaded = true" @error="bigLoaded = true" />
+     </div>
      <button v-if="shown.length > 1" type="button" class="nw-gal__btn nw-gal__btn--next" aria-label="Next photo" @click="step(1)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
      </button>
@@ -467,6 +545,59 @@
   flex-basis: calc(var(--r) * 230px);
  }
 
+ /* ── Squares waiting for their photo, and the spinner. ── */
+ .nw-gal__slot {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--site-heading) 7%, var(--site-surface));
+ }
+
+ .nw-gal--wall .nw-gal__slot {
+  aspect-ratio: var(--r);
+ }
+
+ .nw-gal__spin {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 3px solid color-mix(in srgb, var(--site-heading) 22%, transparent);
+  border-top-color: var(--site-link);
+  border-radius: 50%;
+  animation: nw-gal-spin 0.8s linear infinite;
+ }
+
+ .nw-gal__spin--light {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-color: rgb(255 255 255 / 0.25);
+  border-top-color: #fff;
+ }
+
+ /* The button's spinner sits where its arrow does, at the arrow's size. */
+ .nw-gal__spin--btn {
+  width: 1.1em;
+  height: 1.1em;
+  border-width: 2px;
+  flex: none;
+ }
+
+ .nw-gal__morebtn[aria-disabled='true'] {
+  cursor: progress;
+ }
+
+ @keyframes nw-gal-spin {
+  to {
+   transform: rotate(360deg);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .nw-gal__spin {
+   animation-duration: 2.4s;
+  }
+ }
+
  .nw-gal__empty {
   margin: 0;
   padding: 32px 0;
@@ -534,13 +665,29 @@
   padding: 0 clamp(10px, 2vw, 22px);
  }
 
- .nw-gal__big {
+ /* The big photo's box: its own shape, as large as the stage allows, set before it loads. */
+ .nw-gal__frame {
   grid-column: 2;
+  position: relative;
   justify-self: center;
+  align-self: center;
   max-width: 100%;
   max-height: 100%;
+  height: 100%;
   min-height: 0;
+ }
+
+ .nw-gal__big {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+ }
+
+ .nw-gal__big.is-in {
+  opacity: 1;
  }
 
  .nw-gal__btn {
@@ -702,7 +849,7 @@
    padding: 0 10px;
   }
 
-  .nw-gal__big {
+  .nw-gal__frame {
    grid-column: 1 / -1;
    grid-row: 1;
   }
