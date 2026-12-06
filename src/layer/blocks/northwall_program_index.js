@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { collectionSourceSchema, defineBlock, headlineField, taglineField } from '../schema/define.js';
 
-// North Wall's programs as a timetable you scan down: one ruled row per
+// North Wall's programs, as a timetable you scan down (`look` rows) or a grid
+// of cards 3 or 4 across (`look` cards, `columns`; deals go last as a band).
+// In rows: one ruled row per
 // program (a picture, its ages, its name and a sentence, when it runs with the
 // next session under it, and one price line), the whole row a link to the
 // program's page. Chips over the list narrow it to who's climbing (Kids,
@@ -29,6 +31,8 @@ export default defineBlock({
   all_label: z.string().max(30).default('All'),
   counts: z.boolean().default(true),
   empty: z.string().max(160).default(''),
+  look: z.enum(['rows', 'cards']).default('rows'),
+  columns: z.enum(['3', '4']).default('3'),
  }),
  fields: [
   taglineField,
@@ -38,6 +42,27 @@ export default defineBlock({
   { key: 'all_label', label: 'First chip', widget: 'text', inline: true, placeholder: 'All', when: { chips: true } },
   { key: 'counts', label: 'Show counts on the chips', widget: 'switch', when: { chips: true } },
   { key: 'empty', label: 'When a chip leaves nothing', widget: 'text', inline: true, placeholder: 'Nothing for this group right now.' },
+  {
+   key: 'look',
+   label: 'Look',
+   widget: 'buttons',
+   options: [
+    { label: 'Rows', value: 'rows' },
+    { label: 'Cards', value: 'cards' },
+   ],
+   help: 'Rows: one program a line. Cards: a grid, picture on top.',
+  },
+  {
+   key: 'columns',
+   label: 'Cards across',
+   widget: 'buttons',
+   options: [
+    { label: '3', value: '3' },
+    { label: '4', value: '4' },
+   ],
+   help: 'On a wide screen; fewer on smaller ones, one on a phone.',
+   when: { look: 'cards' },
+  },
  ],
  defaults: {
   tagline: 'Clubs, camps, classes & more',
@@ -47,5 +72,7 @@ export default defineBlock({
   all_label: 'All',
   counts: true,
   empty: 'Nothing for this group right now.',
+  look: 'rows',
+  columns: '3',
  },
 });
