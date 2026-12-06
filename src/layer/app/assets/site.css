@@ -1352,20 +1352,24 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
 }
 
 /* The end of the page, where a dragged block lands to go last. It lights
-   up while a drag is over the canvas; on an empty page it's the page. */
+   up while a drag is over the canvas; on an empty page it's the page.
+   Studio UI on the site's own background, so its colours are fixed: the
+   same white chip as an empty Split column (FB-208, .tb-split__drop in
+   blocks/Split.global.vue), readable on a light or a dark site. */
 
 .tb-canvas__end {
  display: flex;
  flex-direction: column;
  align-items: center;
  justify-content: center;
- gap: 4px;
- height: 46px;
+ gap: 6px;
+ min-height: 52px;
  margin: 16px var(--site-gutter) 24px;
- border: 1.5px dashed #e2e7d8;
+ border: 1.5px dashed #2f6b4f;
  border-radius: 10px;
- font: 600 13px/1.4 'Public Sans', system-ui, sans-serif;
- color: #8a968c;
+ padding: 6px;
+ box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.55);
+ font: 600 13px/1.3 'Public Sans', system-ui, sans-serif;
  transition:
   border-color 120ms ease,
   background-color 120ms ease;
@@ -1373,8 +1377,9 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
 }
 
 .tb-canvas__end.is-over {
- border-color: #2f6b4f;
- background: #edf1e7;
+ border-style: solid;
+ border-width: 2px;
+ background: rgb(47 107 79 / 0.1);
 }
 
 .tb-canvas__end.is-empty {
@@ -1386,16 +1391,30 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
  display: inline-flex;
  align-items: center;
  gap: 8px;
+ border: 1.5px solid #2f6b4f;
+ border-radius: 999px;
+ padding: 7px 14px;
+ background: #fff;
+ box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+ color: #254832;
+}
+
+.tb-canvas__end.is-over .tb-canvas__end-label {
+ background: #2f6b4f;
+ color: #fff;
 }
 
 .tb-canvas__end-label svg {
  flex: none;
- color: #2f6b4f;
 }
 
 .tb-canvas__end-hint {
+ border-radius: 999px;
+ padding: 2px 10px;
+ background: rgb(255 255 255 / 0.92);
  font-size: 12px;
  font-weight: 400;
+ color: #4a574d;
 }
 
 .tb-canvas__nothing {
