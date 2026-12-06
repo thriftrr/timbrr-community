@@ -6,17 +6,38 @@
  // No captions or lightbox: the button is the way into the gallery. A photo
  // with no picture is left out on the site; with none at all, and no words,
  // the block is hidden (the canvas says what to add).
+ // Photos come typed in (`from` typed) or from a collection (`from`
+ // collection, app/utils/northwall-gallery.js): lead photos, then the newest.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
 
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const source = () => (fromCollection.value ? { ...nwSource(props.data.source, NW_GALLERY_FIELDS), limit: 5 } : {});
+ const { entries, total, standIn } = await useEntries(source, { field: 'source' });
+ // Lead photos on their own, so one older than the newest five still shows (not on the canvas: the studio sends one list).
+ const leadList = canvas ? null : await useEntries(() => (fromCollection.value ? { ...source(), filters: [{ field: 'lead', op: 'eq', value: 'true' }] } : {}), { field: 'leads' });
+ const collected = computed(() => (fromCollection.value ? nwPhotos([...(leadList?.entries.value ?? []), ...entries.value]).filter((photo, i, all) => all.findIndex((one) => one.id === photo.id) === i).slice(0, 5) : []));
+
  const LOOKS = ['mosaic', 'strip'];
  const look = computed(() => (LOOKS.includes(props.data.look) ? props.data.look : 'mosaic'));
  // A mosaic needs three photos to be one; with fewer, only the words show.
+ // Each photo as { image, field } (field: where the canvas edits it, typed-in ones only).
  const photos = computed(() => {
-  const list = (props.data.items ?? []).flatMap((item, index) => (canvas || item.image?.src ? [index] : [])).slice(0, 5);
+  // A collection with too few published photos yet (three for the mosaic) falls back to the typed-in ones.
+  const enough = collected.value.length >= (look.value === 'mosaic' ? 3 : 1);
+  const list = fromCollection.value && (enough || canvas)
+   ? collected.value.map((photo) => ({ key: photo.id, image: photo.image, field: undefined }))
+   : (props.data.items ?? []).flatMap((item, index) => (canvas || item.image?.src ? [{ key: index, image: item.image, field: `items.${index}.image` }] : [])).slice(0, 5);
   return look.value === 'mosaic' && list.length < 3 && !canvas ? [] : list;
  });
+ // The button with {count} filled in on the site; the canvas keeps the token to type into.
+ const buttonData = computed(() => {
+  if (canvas || !fromCollection.value || collected.value.length < (look.value === 'mosaic' ? 3 : 1)) return { ...props.data, buttons: (props.data.buttons ?? []).map((b, i) => (i || canvas ? b : { ...b, label: nwCountLabel(b.label, NaN) })) };
+  const [first, ...rest] = props.data.buttons ?? [];
+  return first ? { ...props.data, buttons: [{ ...first, label: nwCountLabel(first.label, total.value) }, ...rest] } : props.data;
+ });
+ const waiting = computed(() => fromCollection.value && standIn.value);
  const button = computed(() => {
   const b = (props.data.buttons ?? [])[0];
   return Boolean(b && shows('buttons.0.label', b.label));
@@ -36,7 +57,7 @@
   :hidden="nothing && !canvas ? true : undefined"
  >
   <div class="tb-wrap nw-mo__wrap">
-   <p v-if="nothing" class="nw-mo__hint">Add a few photos and a button to the full gallery.</p>
+   <p v-if="nothing" class="nw-mo__hint">{{ fromCollection ? (waiting ? 'Loading photos…' : 'No photos in the collection yet. Publish a few and they show here.') : 'Add a few photos and a button to the full gallery.' }}</p>
    <template v-else>
     <div v-if="hasHead || button" class="nw-mo__head">
      <div v-if="hasHead">
@@ -44,16 +65,16 @@
       <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading nw-mo__headline" />
      </div>
      <div v-if="button && look !== 'strip'" class="tb-buttons nw-mo__buttons">
-      <TbButton :data="data" field="buttons.0" />
+      <TbButton :data="buttonData" field="buttons.0" />
      </div>
     </div>
     <ul v-if="photos.length" class="nw-mo__photos" role="list">
-     <li v-for="(index, i) in photos" :key="index" class="nw-mo__photo">
-      <TbImage :image="data.items[index].image" :field="`items.${index}.image`" :ratio="ratio(i)" :sizes="sizes(i)" class="nw-mo__image" />
+     <li v-for="(photo, i) in photos" :key="photo.key" class="nw-mo__photo">
+      <TbImage :image="photo.image" :field="photo.field" :ratio="ratio(i)" :sizes="sizes(i)" class="nw-mo__image" />
      </li>
     </ul>
     <div v-if="button && look === 'strip'" class="tb-buttons nw-mo__buttons nw-mo__buttons--under">
-     <TbButton :data="data" field="buttons.0" />
+     <TbButton :data="buttonData" field="buttons.0" />
     </div>
    </template>
   </div>
