@@ -6,7 +6,7 @@
 // its skipped weeks, the closed-days strip, the description's ages and own
 // words, which calendar ids are read, and what has ended dropping off.
 import assert from 'node:assert/strict';
-import { nwFold, nwGoogleAdd, nwIcalAddress, nwParseIcal, nwRgpCalendar, nwRowMeta, nwSeriesName, nwEventAges, nwEventStory, nwTimeRange, nwWebcal } from '../app/utils/northwall-events.js';
+import { nwIsClosure, nwFold, nwGoogleAdd, nwIcalAddress, nwParseIcal, nwRgpCalendar, nwRowMeta, nwSeriesName, nwEventAges, nwEventStory, nwTimeRange, nwWebcal } from '../app/utils/northwall-events.js';
 import block from '../blocks/northwall_events.js';
 
 const CAL = '6f290f42e9fb4e12926bdb594e672d2a';
@@ -91,6 +91,33 @@ assert.deepEqual(
 );
 assert.equal(nwFold(events, { now, days: 31 }).closures.length, 3, 'closures within 31 days (to Jan 6) still show');
 assert.deepEqual(nwFold('nope', { now }), { closures: [], months: [], count: 0 });
+
+// What counts as the gym shut, and a short closure says from when.
+assert.equal(nwIsClosure('GYM CLOSED!'), true);
+assert.equal(nwIsClosure('Closed for Christmas'), true);
+assert.equal(nwIsClosure('Gym is closed'), true);
+assert.equal(nwIsClosure('Closed-door comp'), false);
+assert.equal(nwIsClosure('Doors closed at 9 for the comp'), false);
+const early = nwParseIcal(vevent('Gym closed early', '20270120T210000Z', '20270121T030000Z'));
+assert.deepEqual(nwFold(early, { now }).closures.map((c) => c.label), ['Wed Jan 20 from 3 pm']);
+
+// The same class again in spring is its own row, and so is another time slot.
+const twice = nwParseIcal(
+ vevent('Youth Club 1/2', '20270111T223000Z', '20270112T000000Z') +
+  vevent('Youth Club 2/2', '20270118T223000Z', '20270119T000000Z') +
+  vevent('Youth Club 1/2', '20270405T213000Z', '20270405T230000Z') +
+  vevent('Youth Club 2/2', '20270412T213000Z', '20270412T230000Z') +
+  vevent('Open Climb', '20270111T160000Z', '20270111T180000Z') +
+  vevent('Open Climb', '20270111T230000Z', '20270112T010000Z'),
+);
+const split = nwFold(twice, { now, days: 183 }).months.flatMap((m) => m.rows.map((r) => `${r.next.day} ${r.name} ${nwRowMeta(r)}`));
+assert.deepEqual(split, [
+ '2027-01-11 Open Climb 10 am–noon · One Monday',
+ '2027-01-11 Open Climb 5–7 pm · One Monday',
+ '2027-01-11 Youth Club 4:30–6 pm · 2 Mondays',
+ '2027-04-05 Youth Club 4:30–6 pm · 2 Mondays',
+]);
+assert.equal(nwFold(twice, { now }).months.flatMap((m) => m.rows).filter((r) => r.name === 'Youth Club').length, 1, 'spring waits past the 3 months');
 
 // Only a Rock Gym Pro link leaves from a sheet.
 const evil = nwParseIcal('BEGIN:VEVENT\nDTSTART:20270111T223000Z\nSUMMARY:Club 1/2\nURL:javascript:alert(1)\nEND:VEVENT\nBEGIN:VEVENT\nDTSTART:20270118T223000Z\nSUMMARY:Club 2/2\nURL:https://evil.example/x\nEND:VEVENT');

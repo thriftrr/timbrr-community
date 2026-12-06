@@ -126,7 +126,9 @@ export const nwSeriesName = (summary) =>
   .replace(/\s*\(?\b\d{1,2}\s*(?:\/|of)\s*\d{1,2}\)?\s*$/i, '')
   .trim();
 
-export const nwIsClosure = (summary) => /\bclosed\b/i.test(String(summary ?? ''));
+// "GYM CLOSED!", "Closed for Christmas", "Gym closed early": the gym shut, not
+// a class that mentions the word ("Closed-door comp" or "Doors closed at 9" aren't).
+export const nwIsClosure = (summary) => /^\W*(?:the\s+)?(?:gym\s+(?:is\s+)?)?closed\b(?!-)/i.test(String(summary ?? '').trim());
 
 // The description as plain text: tags out, entities read, spaces tidied.
 export function nwPlain(html) {
@@ -226,33 +228,49 @@ export function nwFold(events, { timeZone = 'America/Chicago', now = Date.now(),
   const ended = allDay ? (e.end && e.end > e.start ? e.end <= today : startDay < today) : (e.end ?? e.start) <= now;
   if (ended) continue;
   if (nwIsClosure(e.summary)) {
-   if (startDay > lastDay) continue;
-   if (closures && !closed.has(startDay)) closed.set(startDay, { day: startDay, label: nwDayLabel(startDay) });
+   if (startDay > lastDay || !closures || closed.has(startDay)) continue;
+   // All day, or most of it (Rock Gym Pro's "GYM CLOSED!" runs noon to 10 pm),
+   // is the day; a shorter one says when it starts ("from 3 pm").
+   const short = !allDay && e.end && e.end - e.start < 8 * 3600000;
+   closed.set(startDay, { day: startDay, label: nwDayLabel(startDay) + (short ? ` from ${nwTimeRange(local(e.start, timeZone))}` : '') });
    continue;
   }
   const name = nwSeriesName(e.summary);
   if (!name) continue;
-  const key = name.toLowerCase();
-  if (!series.has(key)) series.set(key, { name, sessions: [], description: '', url: '', lowest: Infinity });
+  const start = allDay ? null : local(e.start, timeZone);
+  const end = allDay || !e.end ? null : local(e.end, timeZone);
+  // One class a time slot: the same name at another time is its own row.
+  const key = `${name.toLowerCase()}|${start ? nwTimeRange(start, end) : ''}`;
+  if (!series.has(key)) series.set(key, { name, sessions: [], description: '' });
   const one = series.get(key);
-  one.sessions.push({ startDay, start: allDay ? null : local(e.start, timeZone), end: allDay || !e.end ? null : local(e.end, timeZone), url: e.url || '' });
-  if (!one.description && e.description) one.description = e.description;
   const of = /(\d{1,2})\s*(?:\/|of)\s*(\d{1,2})\)?\s*$/.exec(String(e.summary));
-  // "3/8": the lowest number still to come says whether the class has begun.
-  if (of) one.lowest = Math.min(one.lowest, +of[1]);
+  one.sessions.push({ startDay, start, end, url: e.url || '', n: of ? +of[1] : null });
+  if (!one.description && e.description) one.description = e.description;
  }
 
  const rows = [];
  for (const [key, one] of series) {
-  const sessions = one.sessions.sort((a, b) => (a.startDay === b.startDay ? (a.start?.h ?? 0) * 60 + (a.start?.mi ?? 0) - ((b.start?.h ?? 0) * 60 + (b.start?.mi ?? 0)) : a.startDay < b.startDay ? -1 : 1));
+  const all = one.sessions.sort((a, b) => (a.startDay < b.startDay ? -1 : a.startDay > b.startDay ? 1 : 0));
+  // The same class run again later (spring after winter) is a run of its own:
+  // a gap of more than three weeks, or its "1/8" counting again, starts one.
+  const runs = [];
+  for (const s of all) {
+   const last = runs.at(-1)?.at(-1);
+   const gap = last ? (Date.parse(`${s.startDay}T00:00:00Z`) - Date.parse(`${last.startDay}T00:00:00Z`)) / 86400000 : 0;
+   if (!last || gap > 21 || (s.n !== null && last.n !== null && s.n <= last.n)) runs.push([s]);
+   else runs.at(-1).push(s);
+  }
+  for (const [r, sessions] of runs.entries()) {
   const first = sessions[0];
-  // A class shows when its next session is within reach; all its dates come with it.
+  // A run shows when its next session is within reach; all its dates come with it.
   if (first.startDay > lastDay) continue;
+  // The lowest "3/8" still to come says whether it has begun.
+  const numbers = sessions.map((s) => s.n).filter((n) => n !== null);
   const dows = new Set(sessions.map((s) => dayParts(s.startDay).dow));
   const times = new Set(sessions.map((s) => (s.start ? nwTimeRange(s.start, s.end) : '')));
   const weekday = dows.size === 1 ? [...dows][0] : null;
   const count = sessions.length;
-  const started = Number.isFinite(one.lowest) && one.lowest > 1;
+  const started = numbers.length > 0 && Math.min(...numbers) > 1;
   // Weeks a weekly class skips ("no class Jan 18, Feb 15"), only when every
   // session is the same weekday and the gaps are whole weeks.
   const skipped = [];
@@ -265,7 +283,7 @@ export function nwFold(events, { timeZone = 'America/Chicago', now = Date.now(),
   }
   const np = dayParts(first.startDay);
   rows.push({
-   id: key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+   id: `${key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-${r}`,
    name: one.name,
    ages: nwEventAges(one.description),
    story: nwEventStory(one.description),
@@ -278,6 +296,7 @@ export function nwFold(events, { timeZone = 'America/Chicago', now = Date.now(),
    skipped: skipped.length <= 4 ? skipped.map(nwMonthDay) : [],
    dates: sessions.map((s) => nwMonthDay(s.startDay)),
   });
+  }
  }
  rows.sort((a, b) => (a.next.day === b.next.day ? a.name.localeCompare(b.name) : a.next.day < b.next.day ? -1 : 1));
 

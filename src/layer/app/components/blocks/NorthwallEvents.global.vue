@@ -12,6 +12,8 @@
  const timeZone = computed(() => site.value?.details?.timezone || 'America/Chicago');
 
  const cal = computed(() => nwRgpCalendar(props.data.calendar));
+ // The server's clock, kept for the browser, so both fold the feed the same way.
+ const now = useState('nw-ev-now', () => Date.now());
  const { data: feed, error } = await useFetch('/__timbrr/rgp-events', {
   query: computed(() => ({ cal: cal.value })),
   key: computed(() => `nw-rgp-${cal.value}`),
@@ -24,7 +26,7 @@
  const STAND_IN = (() => {
   const week = 7 * 86400000;
   const at = (days, h) => {
-   const d = new Date(Date.now() + days * 86400000);
+   const d = new Date(now.value + days * 86400000);
    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h);
   };
   const series = (name, first, ages, n) =>
@@ -34,7 +36,7 @@
  const standIn = computed(() => !cal.value);
  const failed = computed(() => !!cal.value && (!!error.value || !Array.isArray(feed.value?.events)));
  const days = computed(() => ({ 1: 31, 3: 92, 6: 183 })[props.data.ahead] ?? 92);
- const folded = computed(() => nwFold(standIn.value ? STAND_IN : (feed.value?.events ?? []), { timeZone: timeZone.value, days: days.value, closures: props.data.closures !== false }));
+ const folded = computed(() => nwFold(standIn.value ? STAND_IN : (feed.value?.events ?? []), { timeZone: timeZone.value, now: now.value, days: days.value, closures: props.data.closures !== false }));
 
  const calendarPage = computed(() => (cal.value ? `https://app.rockgympro.com/b/widget/?a=calendar&widget_guid=${cal.value}` : ''));
  const webcal = computed(() => nwWebcal(cal.value));
@@ -63,7 +65,24 @@
   if (event.target === sheet.value) close();
  }
 
- // ── Add to my calendar: copying the link ──
+ // ── Add to my calendar: a <details>, so it opens with scripts off too; Esc
+ // or a click anywhere else closes it. ──
+ const menu = ref(null);
+ function shut(event) {
+  if (!menu.value?.open) return;
+  if (event.type === 'keydown' ? event.key === 'Escape' : !menu.value.contains(event.target)) {
+   menu.value.open = false;
+   if (event.type === 'keydown') menu.value.querySelector('summary')?.focus();
+  }
+ }
+ onMounted(() => {
+  document.addEventListener('click', shut);
+  document.addEventListener('keydown', shut);
+ });
+ onBeforeUnmount(() => {
+  document.removeEventListener('click', shut);
+  document.removeEventListener('keydown', shut);
+ });
  const copied = ref(false);
  async function copyLink() {
   try {
@@ -77,6 +96,8 @@
 
  const hasHead = computed(() => shows('tagline', props.data.tagline) || shows('headline', props.data.headline));
  const metaOf = (row) => nwRowMetaParts(row, { ages: false });
+ // Month names sit under the block's headline, or stand in for it.
+ const monthTag = computed(() => (shows('headline', props.data.headline) ? 'h3' : 'h2'));
  const ARROW = 'M5 12h14M13 6l6 6-6 6';
 </script>
 
@@ -90,7 +111,7 @@
 
    <p v-if="failed" class="nw-ev__failed">
     The calendar didn’t load just now.
-    <a :href="calendarPage" target="_blank" rel="noopener">See it on Rock Gym Pro</a>
+    <a :href="calendarPage" v-bind="tabAttrs(calendarPage)">See it on Rock Gym Pro</a>
    </p>
 
    <template v-else>
@@ -102,7 +123,7 @@
     </div>
 
     <div v-for="month in folded.months" :key="month.key" class="nw-ev__month">
-     <h3 class="nw-ev__monthname">{{ month.name }}</h3>
+     <component :is="monthTag" class="nw-ev__monthname">{{ month.name }}</component>
      <ul class="nw-ev__list" role="list">
       <li v-for="row in month.rows" :key="row.id">
        <button type="button" class="nw-ev__row" :aria-haspopup="'dialog'" @click="show(row, $event)">
@@ -126,16 +147,17 @@
 
     <p v-if="!folded.months.length" class="nw-ev__empty">{{ data.empty || 'Nothing on the calendar right now.' }}</p>
 
-    <details v-if="subscribe" class="nw-ev__add">
+    <details v-if="subscribe" ref="menu" class="nw-ev__add">
      <summary class="tb-button tb-button--solid">
-      <svg class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
       <span class="tb-button__label">{{ data.subscribe_label || 'Add to my calendar' }}</span>
+      <svg class="nw-ev__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
      </summary>
      <ul class="nw-ev__addmenu" role="list">
       <li><a :href="webcal || undefined">Apple Calendar or Outlook</a></li>
-      <li><a :href="google || undefined" target="_blank" rel="noopener">Google Calendar</a></li>
+      <li><a :href="google || undefined" v-bind="tabAttrs(google)">Google Calendar</a></li>
       <li><button type="button" @click="copyLink">{{ copied ? 'Link copied' : 'Copy the link' }}</button></li>
      </ul>
+     <p class="nw-ev__live" aria-live="polite">{{ copied ? 'Calendar link copied.' : '' }}</p>
     </details>
    </template>
   </div>
@@ -146,7 +168,7 @@
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
     </button>
     <p v-if="open.ages" class="tb-eyebrow nw-ev__sheetages">{{ open.ages }}</p>
-    <h3 :id="`nw-ev-${open.id}`" class="nw-ev__sheetname">{{ open.name }}</h3>
+    <h2 :id="`nw-ev-${open.id}`" class="nw-ev__sheetname">{{ open.name }}</h2>
     <p v-if="open.story" class="nw-ev__story">{{ open.story }}</p>
     <dl class="nw-ev__facts">
      <div v-if="open.weekday || open.time">
@@ -154,7 +176,7 @@
       <dd>{{ [open.weekday && `${open.weekday}s`, open.time].filter(Boolean).join(', ') }}</dd>
      </div>
      <div>
-      <dt>{{ open.count === 1 ? 'The date' : open.started ? `The ${open.count} dates left` : `The ${open.count} dates` }}</dt>
+      <dt>{{ open.count === 1 ? 'Date' : open.started ? 'Dates left' : 'Dates' }}</dt>
       <dd>
        <ul class="nw-ev__dates" role="list">
         <li v-for="d in open.dates" :key="d">{{ d }}</li>
@@ -162,7 +184,7 @@
       </dd>
      </div>
     </dl>
-    <a v-if="open.url && !canvas" :href="open.url" target="_blank" rel="noopener" class="tb-button tb-button--solid nw-ev__book">
+    <a v-if="open.url && !canvas" :href="open.url" v-bind="tabAttrs(open.url)" class="tb-button tb-button--solid nw-ev__book">
      <svg class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
      <span class="tb-button__label">{{ data.book_label || 'Book on Rock Gym Pro' }}</span>
     </a>
@@ -377,8 +399,26 @@
   padding: 6px 0;
   list-style: none;
   background: var(--site-bg, #fff);
-  border: 1px solid var(--site-border, #d9d6d7);
-  box-shadow: 8px 8px 0 var(--site-surface, #f1f1f1);
+  border: 1px solid var(--site-heading);
+ }
+
+ .nw-ev__chev {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.18s ease;
+ }
+
+ .nw-ev__add[open] .nw-ev__chev {
+  transform: rotate(180deg);
+ }
+
+ .nw-ev__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
  }
 
  .nw-ev__addmenu a,
@@ -412,7 +452,6 @@
   max-height: min(86dvh, 760px);
   padding: 0;
   border: 0;
-  border-top: 4px solid var(--site-accent);
   background: var(--site-bg, #fff);
   color: var(--site-body, inherit);
   overflow: auto;
@@ -562,7 +601,8 @@
  }
 
  @media (prefers-reduced-motion: reduce) {
-  .nw-ev__arrow {
+  .nw-ev__arrow,
+  .nw-ev__chev {
    transition: none;
   }
  }

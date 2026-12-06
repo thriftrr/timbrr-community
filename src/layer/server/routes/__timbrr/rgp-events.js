@@ -9,9 +9,18 @@ import { nwIcalAddress, nwParseIcal } from '../../../app/utils/northwall-events.
 //
 // Kept 15 minutes, here and at the edge, so a busy page asks Rock Gym Pro
 // about four times an hour. Rock Gym Pro failing, or slow past 8 seconds, is
-// a 502 the block turns into a link to the calendar.
+// a 502 the block turns into a link to the calendar; a failure is remembered
+// for 5 minutes too, so made-up ids can't make us ask Rock Gym Pro on every
+// request. At most 50 calendars are kept, the oldest let go first.
 const KEEP = 15 * 60 * 1000;
+const KEEP_FAILED = 5 * 60 * 1000;
+const MAX = 50;
 const kept = new Map();
+function keep(cal, value) {
+ kept.delete(cal);
+ kept.set(cal, value);
+ while (kept.size > MAX) kept.delete(kept.keys().next().value);
+}
 const startMs = (e) => (typeof e.start === 'string' ? Date.parse(`${e.start}T00:00:00Z`) : e.start);
 
 export default defineEventHandler(async (event) => {
@@ -23,6 +32,8 @@ export default defineEventHandler(async (event) => {
  }
  const now = Date.now();
  let hit = kept.get(cal);
+ if (hit?.failed && now - hit.at <= KEEP_FAILED) return failed(event);
+ if (hit?.failed) hit = null;
  if (!hit || now - hit.at > KEEP) {
   try {
    const res = await fetch(address, { headers: { accept: 'text/calendar' }, signal: AbortSignal.timeout(8000) });
@@ -30,14 +41,15 @@ export default defineEventHandler(async (event) => {
    const text = (await res.text()).slice(0, 2_000_000);
    if (!text.includes('BEGIN:VCALENDAR')) throw new Error('Not a calendar');
    hit = { at: now, events: nwParseIcal(text) };
-   if (kept.size > 20) kept.clear();
-   kept.set(cal, hit);
+   keep(cal, hit);
   } catch {
+   // A feed we had stays in use (stale beats nothing); one we never had is a failure.
    if (!hit) {
-    setResponseHeaders(event, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
-    setResponseStatus(event, 502);
-    return { statusCode: 502, message: "Couldn't read the calendar from Rock Gym Pro." };
+    keep(cal, { at: now, failed: true });
+    return failed(event);
    }
+   // Ask again in 5 minutes, not on every request.
+   hit.at = now - KEEP + KEEP_FAILED;
   }
  }
  // What hasn't ended (a day's grace), soonest first, at most 400.
@@ -50,3 +62,9 @@ export default defineEventHandler(async (event) => {
  setResponseHeaders(event, { 'Cache-Control': 'public, max-age=900', 'X-Robots-Tag': 'noindex' });
  return { events };
 });
+
+function failed(event) {
+ setResponseHeaders(event, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+ setResponseStatus(event, 502);
+ return { statusCode: 502, message: "Couldn't read the calendar from Rock Gym Pro." };
+}
