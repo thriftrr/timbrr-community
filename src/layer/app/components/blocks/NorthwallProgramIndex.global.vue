@@ -10,7 +10,7 @@
  const site = useTimbrrSite();
 
  const { entries, standIn } = await useEntries(() => nwSource(props.data.source, NW_INDEX_FIELDS), { field: 'source' });
- const today = nwToday(site.value?.details?.timezone || 'America/Chicago');
+ const today = nwToday(site?.value?.details?.timezone || 'America/Chicago');
 
  const STAND_INS = [
   { title: 'Youth climbing club', ages: 'Ages 7–12', when: 'Tuesdays · 4:30–6 pm', price: '$120 a session' },
