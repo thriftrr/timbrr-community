@@ -1,5 +1,5 @@
 <script setup>
- // One column of a Split: its blocks, drawn through TbBlocks like the page's
+ // One column of a Split, or the one list a Section holds (place 'section'): its blocks, drawn through TbBlocks like the page's
  // own, told where they sit (`place`, read with useBlockPlace) so each draws
  // its compact form. In the studio's canvas an empty column is a drop zone,
  // and while a block is dragged over it the column lights up, or says why it
@@ -30,9 +30,9 @@
 </script>
 
 <template>
- <div class="tb-split__col" :class="{ 'is-over': target && !target.refused, 'is-refused': target?.refused }" :data-split-column="index" :data-split-id="scope?.id">
+ <div :class="[place === 'section' ? 'tb-container__body' : 'tb-split__col', { 'is-over': target && !target.refused, 'is-refused': target?.refused }]" :data-split-column="index" :data-split-id="scope?.id" :data-holder="place === 'section' ? 'section' : 'split'">
   <TbBlocks v-if="blocks.length" :blocks="drawn" />
-  <div v-else-if="empty" class="tb-split__drop">
+  <div v-else-if="empty" :class="place === 'section' ? 'tb-container__drop' : 'tb-split__drop'">
    <span class="tb-split__drop-chip" :role="target?.refused ? 'status' : undefined">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     {{ target?.refused || 'Drop a block here' }}

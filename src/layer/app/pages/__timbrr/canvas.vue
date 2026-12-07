@@ -698,7 +698,9 @@ import { createInsights } from '../../utils/insights-canvas.js';
   const column = Number(el.dataset.splitColumn);
   const type = dragType(given);
   const ratio = blocks.value.find((block) => block.id === id)?.data?.ratio ?? 'halves';
-  const refused = type ? columnRefusal(defs.get(type) ?? { type, label: type }, splitWide(ratio, column)) : '';
+  const def = defs.get(type) ?? { type, label: type };
+  // A Section takes any full-width block; a Split's column only what fits it.
+  const refused = !type ? '' : el.dataset.holder === 'section' ? sectionRefusal(def) : columnRefusal(def, splitWide(ratio, column));
   dropColumn.value = { id, column, refused };
   dropIndex.value = null;
   dropInto = null;
