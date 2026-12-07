@@ -62,6 +62,13 @@
   'tb-look--tight': data.value?.spacing === 'tight',
   'tb-look--roomy': data.value?.spacing === 'roomy',
   'tb-look--divider': data.value?.divider === true,
+  // The shared Style panel (FB-212); 'auto' and 'normal' add nothing.
+  'tb-look--text-dark': data.value?.look_text === 'dark',
+  'tb-look--text-light': data.value?.look_text === 'light',
+  'tb-look--wide': data.value?.look_width === 'wide',
+  'tb-look--full': data.value?.look_width === 'full',
+  'tb-look--start': data.value?.look_align === 'start',
+  'tb-look--center': data.value?.look_align === 'center',
   // Set apart only when one is; `spacing` alone keeps drawing as before.
   ...(data.value?.above || data.value?.below
    ? { [`tb-look--above-${data.value.above ?? data.value.spacing ?? 'normal'}`]: true, [`tb-look--below-${data.value.below ?? data.value.spacing ?? 'normal'}`]: true }

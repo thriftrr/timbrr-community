@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildManifest, componentName } from '../schema/manifest.js';
 import { SITE_LOADS, THIRD_PARTIES, cookieProblem, originMatches } from '../schema/third-parties.js';
-import { calculatorTotal, embedFrame, priceNumber, streamSrc } from '../app/utils/blocks.js';
+import { calculatorTotal, embedFrame, priceNumber, streamSrc, visitMapSrc } from '../app/utils/blocks.js';
 import { safeHref } from '../app/utils/timbrr.js';
 
 // A link never leaves for another host by a back slash or a control character a browser drops.
@@ -60,7 +60,12 @@ for (const bad of [
 ])
  equal(streamSrc(bad), undefined, String(bad));
 
-console.log('ok  embedFrame, priceNumber, calculatorTotal');
+equal(visitMapSrc('Unit 4, Canal Wharf\nLeeds', { look: 'satellite', zoom: 1 }), 'https://maps.google.com/maps?q=Unit%204%2C%20Canal%20Wharf%20Leeds&t=k&z=17&output=embed');
+equal(visitMapSrc('Leeds', { look: 'street', zoom: 9 }), 'https://maps.google.com/maps?q=Leeds&t=m&z=12&output=embed');
+equal(visitMapSrc('Leeds', { look: 'drawn', zoom: 2 }), undefined);
+equal(visitMapSrc('', { look: 'street' }), undefined);
+
+console.log('ok  embedFrame, priceNumber, calculatorTotal, visitMapSrc');
 
 // ---- Third parties: what a block can load, and what we say about it ----
 

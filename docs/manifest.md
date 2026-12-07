@@ -73,6 +73,9 @@ For a particular kind of value:
 | `blocks` | a Split's columns: a list of lists of blocks, `[[{ id, type, data }]]` (docs/sub-blocks.md). The studio draws what each column holds, to open, reorder or remove; blocks go in by dragging onto the page. The schema must be a list of lists | |
 | `shop_product` | a product in the site's connected Shopify store: its handle, `''` while unset. The studio's picker searches the store | |
 | `shop_collection` | a Shopify collection in that store: its handle, `''` while unset, picked the same way | |
+| `map` | the Visit block's map: `{ look: 'drawn' \| 'street' \| 'satellite', zoom: 1..5 }`, three picture tiles and a five-step zoom | studio Dec 6 or later |
+
+A field may also say where the studio's inspector puts it (Dec 6, FB-218): `tab: 'content' | 'style'` (left out, a `buttons`, `select`, `switch`, `color` or `range` field is Style, in the block's "extras" fold; the rest Content), `section: 'What it shows'`, the Content fold it goes in, and on the look fields every block gets, `look: 'colours' | 'width' | 'spacing'`. A `switch` with `follows: 'social'` gets the site's socials from Site settings listed under it.
 
 **A table** keeps `rows` top to bottom, each a list of cells left to right
 with one for every column: `{ text, colspan?, rowspan? }`. A merged cell is
@@ -318,7 +321,7 @@ same-site paths). Nothing a page holds becomes markup.
   { "name": "bur-oak-site", "version": "0.0.0", "tier": "private" },
   { "name": "@timbrr/community", "version": "0.1.0", "tier": "community" }
  ],
- "widgets": ["text", "textarea", "html", "select", "buttons", "items", "image", "nav", "switch", "group", "form", "stepper", "number", "range", "date", "time", "checks", "color", "icon", "tags", "code", "hours", "table", "blocks", "collection", "collection_field", "story_slot", "quick_facts", "shop_product", "shop_collection", "content", "content_field"],
+ "widgets": ["text", "textarea", "html", "select", "buttons", "items", "image", "nav", "switch", "group", "form", "stepper", "number", "range", "date", "time", "checks", "color", "icon", "tags", "code", "hours", "table", "blocks", "collection", "collection_field", "story_slot", "quick_facts", "shop_product", "shop_collection", "map", "content", "content_field"],
  "blocks": [
   {
    "type": "hours", "tier": "base", "owner": null, "layer": "@timbrr/community",

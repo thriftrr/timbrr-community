@@ -191,6 +191,56 @@ html:has(.tb-site-header-shell.is-sticky) {
  border-top: 1px solid var(--site-border);
 }
 
+/* The shared Style panel (FB-212): text color, width and heading alignment.
+   Text repaints the words' variables for what's inside, after the band's, so
+   "Light" on a Soft band or "Dark" on a Brand one is what the owner asked. */
+.tb-look--text-dark > * {
+ --site-heading: var(--site-dark);
+ --site-ink: var(--site-dark);
+ --site-body: color-mix(in srgb, var(--site-dark) 86%, transparent);
+ --site-muted: color-mix(in srgb, var(--site-dark) 66%, transparent);
+ --site-eyebrow: color-mix(in srgb, var(--site-dark) 76%, transparent);
+ color: var(--site-dark);
+}
+
+.tb-look--text-light > * {
+ --site-heading: var(--site-dark-ink);
+ --site-ink: var(--site-dark-ink);
+ --site-body: color-mix(in srgb, var(--site-dark-ink) 86%, transparent);
+ --site-muted: color-mix(in srgb, var(--site-dark-ink) 68%, transparent);
+ --site-eyebrow: color-mix(in srgb, var(--site-dark-ink) 78%, transparent);
+ color: var(--site-dark-ink);
+}
+
+/* Width: every block lays out in .tb-wrap, which reads --site-max. */
+.tb-look--wide {
+ --site-max: var(--site-wide);
+}
+
+.tb-look--full {
+ --site-max: 100%;
+ --site-wide: 100%;
+}
+
+/* Heading: a block's own head (.tb-section__head) and its text line up. */
+.tb-look--start {
+ text-align: start;
+}
+
+.tb-look--start .tb-section__head {
+ margin-inline: 0;
+ text-align: start;
+}
+
+.tb-look--center {
+ text-align: center;
+}
+
+.tb-look--center .tb-section__head {
+ margin-inline: auto;
+ text-align: center;
+}
+
 .tb-section__head {
  max-width: 620px;
  margin: 0 auto 32px;

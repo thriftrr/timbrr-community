@@ -38,7 +38,7 @@ if (twin) {
 const plain = defineBlock({ type: 'x', schema: z.object({}), fields: [] });
 deepEqual(OWN_LOOK_FIELDS, plain.fields, 'the look fields drifted from defineBlock');
 pass('own blocks get the same look fields as every block');
-deepEqual(Object.keys(ownBlockDef(checkOwnBlock(stackBlock()).doc).schema.shape).slice(-5), Object.keys(plain.schema.shape), 'the look keys drifted');
+deepEqual(Object.keys(ownBlockDef(checkOwnBlock(stackBlock()).doc).schema.shape).slice(-Object.keys(plain.schema.shape).length), Object.keys(plain.schema.shape), 'the look keys drifted');
 pass('and the same look keys in their data');
 
 // ── A block in each layout ──
