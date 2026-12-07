@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineBlock, headlineField, imageSchema, richText, richTextSchema, taglineField } from '../schema/define.js';
+import { defineBlock, collectionSourceSchema, headlineField, imageSchema, richText, richTextSchema, taglineField } from '../schema/define.js';
 import { CARD_ICONS } from '../app/utils/card-icons.js';
 
 // Two to four across: features, services, steps, promises. It took over from
@@ -7,6 +7,12 @@ import { CARD_ICONS } from '../app/utils/card-icons.js';
 // them held, and `style` says which parts show: an image only in Image, an
 // icon only in Icon, the eyebrow as a label or, in Number and Steps, as the
 // number itself. A card with an address links there whatever its style.
+//
+// Or the cards come from a collection (`from`: 'collection'): one card for
+// each entry `source` lists, a picture across the top, a small line, the
+// title and a few words from the fields `map_*` name, linking to the
+// entry's page (app/utils/collection-cards.js). Cards kept before `from`
+// existed are 'own', and draw as they did.
 
 export default defineBlock({
  type: 'cards',
@@ -77,6 +83,7 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  from: z.enum(['own', 'collection']).default('own'),
   tagline: z.string().max(80).default(''),
   headline: z.string().max(160).default(''),
   intro: richTextSchema.default(richText('')),
@@ -97,8 +104,23 @@ export default defineBlock({
    )
    .max(12)
    .default([]),
+  source: collectionSourceSchema,
+  map_picture: z.string().max(40).default(''),
+  map_small: z.string().max(40).default(''),
+  map_title: z.string().max(40).default(''),
+  map_text: z.string().max(40).default(''),
+  map_link: z.string().max(60).default(''),
  }),
  fields: [
+  {
+   key: 'from',
+   label: 'Content comes from',
+   widget: 'buttons',
+   options: [
+    { label: 'My own cards', value: 'own' },
+    { label: 'From a collection', value: 'collection' },
+   ],
+  },
   taglineField,
   headlineField,
   { key: 'intro', label: 'Intro', widget: 'html', inline: true, ai: 'write' },
@@ -106,6 +128,7 @@ export default defineBlock({
    key: 'style',
    label: 'Style',
    widget: 'select',
+   when: { from: { not: 'collection' } },
    options: [
     { label: 'Plain', value: 'plain' },
     { label: 'Icon', value: 'icon' },
@@ -139,6 +162,7 @@ export default defineBlock({
    key: 'items',
    label: 'Cards',
    widget: 'items',
+   when: { from: { not: 'collection' } },
    itemLabel: 'title',
    max: 12,
    subfields: [
@@ -170,8 +194,15 @@ export default defineBlock({
     { key: 'to', label: 'Links to', widget: 'text', link: true, placeholder: '/services or https://…', help: 'With a link, the whole card opens it.' },
    ],
   },
+  { key: 'source', label: 'Show', widget: 'collection', when: { from: 'collection' } },
+  { key: 'map_picture', label: 'Picture', widget: 'text', when: { from: 'collection' }, placeholder: 'Photo', help: 'The name of a picture field.' },
+  { key: 'map_title', label: 'Title', widget: 'text', when: { from: 'collection' }, placeholder: 'Title', help: 'The name of a field. Leave it empty for each entry’s title.' },
+  { key: 'map_small', label: 'Small line', widget: 'text', when: { from: 'collection' }, placeholder: 'Ages', help: 'The name of a field, shown small over the title.' },
+  { key: 'map_text', label: 'Text', widget: 'text', when: { from: 'collection' }, placeholder: 'Summary', help: 'The name of a field, shown under the title.' },
+  { key: 'map_link', label: 'Link', widget: 'text', when: { from: 'collection' }, placeholder: 'Learn more', help: 'Opens each entry’s own page. Leave it empty to link the title.' },
  ],
  defaults: {
+  from: 'own',
   tagline: 'Why us',
   headline: 'What you can count on',
   style: 'plain',

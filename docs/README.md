@@ -790,6 +790,40 @@ never asks for anything: `timbrr:doc`'s `collections` is `{ lists, raw }`
 A studio that sends no `collections` gets the stand-ins for a Collection list and a
 Entry field. Site search still draws its stand-in: it has no site to ask.
 
+### Cards from a collection
+
+A collection's own blocks (the studio's collection › Blocks tab, its
+docs/collection-blocks.md, "A collection's own blocks"; FB-219) and Carousel and
+Cards "From a collection" (FB-213) draw each entry from five keys the studio
+writes (`app/utils/collection-cards.js`, drawn by `TbEntryCard`):
+
+- `map_picture`, `map_small`, `map_title`, `map_text`: the fields a card's
+  picture (across the top), small line (over the title), title and words
+  come from, by key (a name typed by hand is found too). '' is none; the
+  title's '' is the entry's own title.
+- `map_link`: the words of a link to the entry's own page, "See the program"
+  ('' for none: the title links instead). With it the whole card follows it.
+
+Each list asks for those fields beside its `source.show` (`withCardShow`), so the
+entries carry them; the studio also writes them into `source.show`, which is
+what its canvas lists are read with.
+
+- **Collection list**: on `cards`, `carousel` and `list`, any of the five set
+  draws each entry with `TbEntryCard` (a list as a row beside a small
+  picture). None set: exactly as before. They are schema keys only, not
+  inspector fields: the studio's set-up screen writes them.
+- **Carousel** and **Cards** have `from`, `'own'` (what was kept before:
+  their typed slides or cards, as they were) or `'collection'`: one slide or
+  card for each entry `source` lists (a `collection` field, so the studio's
+  canvas sends its list). Their `items` (and Cards' `style`) only apply to
+  `own`; `source` and the `map_*` fields only to `collection`. A Carousel's
+  slide button opens the entry's page with `map_link`'s words. The studio
+  shows its own "Content comes from" picker in place of these fields.
+
+A key the layer doesn't know (a newer studio's) is let through by the
+manifest's schema and dropped by the block's own: a page never breaks on it.
+`node layer/scripts/check-collection-cards.mjs` checks the plain parts.
+
 ### A collection's page design
 
 A collection's entry pages are drawn from its page design, a Library

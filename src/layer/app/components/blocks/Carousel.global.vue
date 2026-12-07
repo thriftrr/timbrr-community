@@ -6,15 +6,27 @@
  // with nothing in it isn't drawn; with one slide there is nothing to click
  // through, so the controls aren't either. All the slides are in the page,
  // the others hidden, so it reads the same without scripts.
+ //
+ // From a collection (`from`: 'collection'), each entry the source lists is
+ // a slide: its picture, small line, title and words from the fields the
+ // block names (app/utils/collection-cards.js), its button opening the entry's
+ // page. Asked for like a Collection list's entries (useEntries), and sent by
+ // the studio on its canvas.
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
  const shows = useFieldShown();
+ const fed = computed(() => props.data.from === 'collection');
+ const keys = computed(() => cardKeys(props.data, []));
+ const feedSource = computed(() => (fed.value ? withCardShow(props.data.source ?? {}, keys.value) : { collection: '' }));
+ const feed = await useEntries(feedSource, { field: 'source' });
 
  // The slides that say something, each with its place in the list, which is
  // what its fields are named by. A button to another site opens in a new tab
  // unless the box says otherwise (app/utils/new-tab.js).
  const slides = computed(() =>
-  props.data.items.flatMap((item, index) => {
+  fed.value
+   ? feed.entries.value.map((entry, index) => ({ entry, index, card: entryCard(entry, keys.value), href: safeHref(entry.path) }))
+   : (props.data.items ?? []).flatMap((item, index) => {
    const has = Boolean(safeSrc(item.image.src)) || item.title.trim() || item.body.trim() || item.button_label.trim() || shows(`items.${index}.title`, item.title) || shows(`items.${index}.body`, item.body) || shows(`items.${index}.button_label`, item.button_label);
    return has ? [{ item, index, href: safeHref(item.button_to) }] : [];
   }),
@@ -51,19 +63,32 @@
 <template>
  <section class="tb-section tb-carousel" aria-roledescription="carousel" aria-label="Highlights">
   <div class="tb-wrap">
-   <p v-if="!total && canvas" class="tb-carousel__empty">Add a slide in the panel on the right: a picture, a title, a few words, a button.</p>
+   <p v-if="!total && canvas && fed" class="tb-carousel__empty">{{ data.source?.collection ? (feed.standIn.value ? 'Loading the entries…' : 'Nothing here yet: no live entries match.') : 'Pick a collection in the panel on the right.' }}</p>
+   <p v-else-if="!total && canvas" class="tb-carousel__empty">Add a slide in the panel on the right: a picture, a title, a few words, a button.</p>
    <div v-else-if="total" class="tb-carousel__frame" tabindex="0" @keydown="onKey">
     <div class="tb-carousel__slides" aria-live="polite" aria-atomic="true">
      <div
       v-for="(slide, place) in slides"
       :key="slide.index"
       class="tb-carousel__slide"
-      :class="{ 'tb-carousel__slide--plain': !safeSrc(slide.item.image.src) }"
+      :class="{ 'tb-carousel__slide--plain': slide.entry ? !slide.card.picture : !safeSrc(slide.item.image.src) }"
       role="group"
       aria-roledescription="slide"
       :aria-label="`${place + 1} of ${total}`"
       :hidden="place !== at"
      >
+      <template v-if="slide.entry">
+       <TbImage v-if="slide.card.picture" :image="slide.card.picture" ratio="3 / 2" sizes="(min-width: 860px) 560px, 100vw" class="tb-carousel__image" />
+       <div class="tb-carousel__text">
+        <p v-if="slide.card.small" class="tb-eyebrow tb-carousel__small"><TbFieldValue :field="slide.card.small" :entry="slide.entry" :collection="feed.collection.value" brief /></p>
+        <h2 class="tb-heading tb-carousel__title">{{ slide.card.title }}</h2>
+        <p v-if="slide.card.text" class="tb-carousel__body"><TbFieldValue :field="slide.card.text" :entry="slide.entry" :collection="feed.collection.value" brief /></p>
+        <div v-if="keys.link && slide.href" class="tb-buttons tb-carousel__buttons">
+         <NuxtLink :to="slide.href" class="tb-button tb-button--solid"><span class="tb-button__label">{{ keys.link }}</span></NuxtLink>
+        </div>
+       </div>
+      </template>
+      <template v-else>
       <TbImage v-if="safeSrc(slide.item.image.src)" :image="slide.item.image" :field="`items.${slide.index}.image`" ratio="3 / 2" sizes="(min-width: 860px) 560px, 100vw" class="tb-carousel__image" />
       <div class="tb-carousel__text">
        <TbText v-if="shows(`items.${slide.index}.title`, slide.item.title)" :data="data" :field="`items.${slide.index}.title`" tag="h2" class="tb-heading tb-carousel__title" />
@@ -72,6 +97,7 @@
         <a :href="slide.href" v-bind="tabAttrs(slide.href, slide.item.button_to_new_tab)" class="tb-button tb-button--solid"><span class="tb-button__label"><TbText :data="data" :field="`items.${slide.index}.button_label`" /></span></a>
        </div>
       </div>
+      </template>
      </div>
     </div>
     <div v-if="many" class="tb-carousel__controls">
@@ -143,6 +169,10 @@
 
  .tb-carousel__title {
   font-size: calc(clamp(24px, 3vw, 32px) * var(--site-heading-scale));
+ }
+
+ .tb-carousel__small {
+  margin: 0 0 8px;
  }
 
  .tb-carousel__body {
