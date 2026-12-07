@@ -44,10 +44,16 @@
   const range = monthRange(key);
   return [{ field, op: 'gte', value: range.from }, { field, op: 'lte', value: range.to }];
  };
- // What's asked of the studio: the block's own, with the fields a row draws, the order a visitor picked and the month.
+ // Cards, a carousel or a list whose block says what each shows (a collection's
+ // own block, set up in the studio; app/utils/collection-cards.js): each entry
+ // is drawn by TbEntryCard. With none of those keys set, as before.
+ const mapped = computed(() => ['cards', 'carousel', 'list'].includes(props.data.layout) && cardMapped(props.data));
+ const card = computed(() => cardKeys(props.data, []));
+ // What's asked of the studio: the block's own, with the fields a row or a card draws, the order a visitor picked and the month.
  const listSource = computed(() => {
-  const out = { ...source.value };
+  let out = { ...source.value };
   if (rowish.value) out.show = [...new Set([...(out.show ?? []), ...neededKeys(keys0.value)])].slice(0, 12);
+  if (mapped.value) out = withCardShow(out, card.value);
   if (askSort.value) Object.assign(out, { sort: askSort.value.sort, dir: askSort.value.dir });
   if (askMonth.value && keys0.value.date) out.filters = [...(out.filters ?? []), ...dateRange(askMonth.value, keys0.value.date)];
   return out;
@@ -361,8 +367,10 @@
       v-for="(entry, index) in entries"
       :key="entry.id"
       class="tb-collection-list__item"
-      :class="{ 'tb-card': ['cards', 'carousel'].includes(data.layout), 'tb-collection-list__item--link': entry.path, 'tb-collection-list__item--featured': featured && index === 0 }"
+      :class="{ 'tb-card': ['cards', 'carousel'].includes(data.layout), 'tb-collection-list__item--link': entry.path && !mapped, 'tb-collection-list__item--featured': featured && index === 0, 'tb-collection-list__item--mapped': mapped }"
      >
+      <TbEntryCard v-if="mapped" :entry="entry" :keys="card" :collection="list?.collection" :row="data.layout === 'list'" />
+      <template v-else>
       <TbImage v-if="pictured && picture(entry)" :image="picture(entry).value" :ratio="data.layout === 'grid' ? '1 / 1' : '3 / 2'" sizes="(min-width: 720px) 400px, 100vw" class="tb-collection-list__image" />
       <div v-else-if="data.layout === 'grid'" class="tb-collection-list__image tb-collection-list__image--none" aria-hidden="true" />
       <div class="tb-collection-list__words">
@@ -377,6 +385,7 @@
         </div>
        </dl>
       </div>
+      </template>
      </li>
     </ul>
     <div v-if="data.layout === 'carousel'" class="tb-collection-list__arrows">
@@ -733,6 +742,12 @@
  .tb-collection-list__items--list .tb-collection-list__item {
   border-bottom: 1px solid var(--site-border);
   padding-block: 18px;
+ }
+
+ /* A card drawn as its block's set-up says: the picture to the card's edges. */
+ .tb-collection-list__item--mapped.tb-card {
+  padding: 0;
+  overflow: hidden;
  }
 
  /* The title's link covers its card or row. */

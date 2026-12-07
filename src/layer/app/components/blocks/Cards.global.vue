@@ -7,7 +7,15 @@
  // with an address has its title link there, and on the site the whole card
  // follows it; in the studio's canvas its words stay clickable for typing
  // instead. Narrower screens take fewer across.
+ //
+ // From a collection (`from`: 'collection'), each entry the source lists is
+ // a card drawn by TbEntryCard: a picture across the top, a small line, the
+ // title, a few words and a link to its page, as the block names them.
  const props = defineProps({ data: { type: Object, required: true } });
+ const fed = computed(() => props.data.from === 'collection');
+ const keys = computed(() => cardKeys(props.data, []));
+ const feedSource = computed(() => (fed.value ? withCardShow(props.data.source ?? {}, keys.value) : { collection: '' }));
+ const feed = await useEntries(feedSource, { field: 'source' });
  // Empty fields aren't drawn, but one being typed into on the canvas stays.
  const shows = useFieldShown();
 
@@ -19,7 +27,7 @@
  const boxed = computed(() => props.data.style !== 'badge');
  // Fewer cards than columns share the row, and one on its own stays
  // card-sized rather than spanning the page.
- const across = computed(() => Math.max(1, Math.min(Number(props.data.columns), props.data.items.length)));
+ const across = computed(() => Math.max(1, Math.min(Number(props.data.columns), fed.value ? feed.entries.value.length : props.data.items.length)));
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
  // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
  const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
@@ -38,9 +46,25 @@
     <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading" />
     <TbRich v-if="shows('intro', data.intro)" :data="data" field="intro" class="tb-lede" />
    </header>
+   <template v-if="fed">
+    <p v-if="canvas && !feed.entries.value.length" class="tb-cards__empty">{{ data.source?.collection ? (feed.standIn.value ? 'Loading the entries…' : 'Nothing here yet: no live entries match.') : 'Pick a collection in the panel on the right.' }}</p>
+    <ul
+     v-else-if="feed.entries.value.length"
+     class="tb-cards__list"
+     :class="slider ? 'tb-slider' : `tb-cards__list--${across}`"
+     :style="slider ? { '--tb-slider-across': data.columns } : undefined"
+     :tabindex="slider ? 0 : undefined"
+     :aria-label="slider ? (typeof data.headline === 'string' && data.headline) || 'Slides' : undefined"
+     role="list"
+    >
+     <li v-for="entry in feed.entries.value" :key="entry.id" data-motion-item class="tb-cards__card tb-card tb-cards__card--entry">
+      <TbEntryCard :entry="entry" :keys="keys" :collection="feed.collection.value" />
+     </li>
+    </ul>
+   </template>
    <component
     :is="data.style === 'steps' ? 'ol' : 'ul'"
-    v-if="data.items.length"
+    v-else-if="data.items.length"
     class="tb-cards__list"
     :class="slider ? 'tb-slider' : `tb-cards__list--${across}`"
     :style="slider ? { '--tb-slider-across': data.columns } : undefined"
@@ -111,6 +135,21 @@
   min-width: 0;
   padding: clamp(20px, 2.2vw, 24px);
   overflow-wrap: break-word;
+ }
+
+ /* From a collection: the picture to the card's edges, TbEntryCard's own padding. */
+ .tb-cards .tb-cards__card--entry {
+  padding: 0;
+  overflow: hidden;
+ }
+
+ .tb-cards__empty {
+  margin: 0;
+  border: 1.5px dashed var(--site-border);
+  border-radius: var(--site-radius);
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--site-muted);
  }
 
  .tb-cards .tb-cards__title {

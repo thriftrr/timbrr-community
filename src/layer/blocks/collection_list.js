@@ -59,6 +59,15 @@ export default defineBlock({
   ending_text: z.string().max(160).default(''),
   ending_label: z.string().max(80).default(''),
   ending_to: z.string().max(2000).default(''),
+  // Cards, a carousel or a list that say what each card shows: a picture, a
+  // small line, the title, a few words and a link's words (app/utils/collection-cards.js).
+  // The studio's set-up for a collection's own block writes them; they aren't
+  // fields here, so the inspector's Collection list stays as it was.
+  map_picture: z.string().max(40).default(''),
+  map_small: z.string().max(40).default(''),
+  map_title: z.string().max(40).default(''),
+  map_text: z.string().max(40).default(''),
+  map_link: z.string().max(60).default(''),
  }),
  fields: [
   taglineField,
@@ -123,6 +132,6 @@ export default defineBlock({
   { key: 'empty_label', label: 'Button when there are none', widget: 'text', placeholder: 'See all events', help: 'Leave it empty for no button. In rows it is a quiet link: “Get an email when one’s added”.' },
   { key: 'empty_to', label: 'That button goes to', widget: 'text', link: true, when: { empty_label: { filled: true } }, placeholder: '/events' },
  ],
- defaults: { tagline: '', headline: '', layout: 'cards', columns: '3', featured: false, count: false, paging: 'pages', empty: '', empty_label: '', empty_to: '', more_label: '', more_to: '', row_picture: '', row_date: '', row_end: '', row_line: [], row_price: '', row_places: '', row_button: '', row_link: '', row_about: '', row_group: false, row_sort: false, row_month: false, ending: false, ending_text: '', ending_label: '', ending_to: '' },
+ defaults: { tagline: '', headline: '', layout: 'cards', columns: '3', featured: false, count: false, paging: 'pages', empty: '', empty_label: '', empty_to: '', more_label: '', more_to: '', row_picture: '', row_date: '', row_end: '', row_line: [], row_price: '', row_places: '', row_button: '', row_link: '', row_about: '', row_group: false, row_sort: false, row_month: false, ending: false, ending_text: '', ending_label: '', ending_to: '', map_picture: '', map_small: '', map_title: '', map_text: '', map_link: '' },
  wys: { tagline: [], headline: [], empty: [] },
 });
