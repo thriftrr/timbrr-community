@@ -62,8 +62,30 @@
 
  const status = ref(null);
  const closures = ref([]);
+ // Typed hours: the row that covers today, tagged once the page is in the
+ // browser (never on the server, where a cached page would keep the wrong
+ // day). Days are read from the row's words: one day, or a range of them
+ // (Monday – Friday, Mon-Fri). A row it can't read is never tagged.
+ const todayRow = ref(-1);
+ const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+ function rowDays(title) {
+  const found = [...String(title ?? '').toLowerCase().matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?/g)].map((m) => DAYS.indexOf(m[1]));
+  if (found.length === 1) return [found[0]];
+  if (found.length !== 2 || !/[–—-]|\bto\b|\bthrough\b/.test(String(title))) return [];
+  const out = [];
+  for (let day = found[0]; ; day = (day + 1) % 7) {
+   out.push(day);
+   if (day === found[1] || out.length > 7) return out;
+  }
+ }
+ function markToday() {
+  if (!typedHours.value.length) return (todayRow.value = -1);
+  const name = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: details.value?.timezone || 'America/Chicago' }).format(new Date()).toLowerCase().slice(0, 3);
+  todayRow.value = typedHours.value.findIndex((row) => rowDays(row.title).includes(DAYS.indexOf(name)));
+ }
  let clock = null;
  function tell() {
+  markToday();
   const live = on('open_now') && !typedHours.value.length;
   status.value = live ? openNow(details.value?.hours, details.value?.timezone, new Date(), details.value?.closedDays) : null;
   closures.value = upcomingSpecialDays(details.value?.closedDays, details.value?.timezone);
@@ -120,13 +142,15 @@
  const visitSide = computed(() => hasVisit.value || visitHint.value);
  const both = computed(() => pricesSide.value && visitSide.value);
  const nothing = computed(() => !pricesSide.value && !visitSide.value);
+ // Visit alone, with a map: the map on the left, the details beside it.
+ const alone = computed(() => visitSide.value && !pricesSide.value && showMap.value);
  const hasHead = computed(() => shows('tagline', props.data.tagline) || shows('headline', props.data.headline));
 </script>
 
 <template>
  <section
   class="tb-section nw-pv"
-  :class="[`nw-pv--${data.style === 'list' ? 'list' : 'tiles'}`, { 'nw-pv--both': both, 'nw-pv--left': both && data.side === 'left' }]"
+  :class="[`nw-pv--${data.style === 'list' ? 'list' : 'tiles'}`, { 'nw-pv--both': both, 'nw-pv--left': both && data.side === 'left', 'nw-pv--alone': alone }]"
   :hidden="nothing && !canvas ? true : undefined"
  >
   <div class="tb-wrap">
@@ -227,8 +251,8 @@
         <li v-for="closure in closures" :key="closure.from + closure.to"><strong>{{ closure.line }}</strong></li>
        </ul>
        <dl v-if="showHours" class="nw-pv__hours">
-        <div v-for="(row, index) in hours" :key="index" class="nw-pv__hours-row">
-         <dt>{{ row.title }}</dt>
+        <div v-for="(row, index) in hours" :key="index" class="nw-pv__hours-row" :class="{ 'is-today': alone && index === todayRow }">
+         <dt>{{ row.title }}<span v-if="alone && index === todayRow" class="nw-pv__today"><span class="nw-pv__sr">, </span>Today</span></dt>
          <dd>{{ row.body }}</dd>
         </div>
        </dl>
@@ -835,5 +859,115 @@
   .nw-pv__map {
    box-shadow: 5px 5px 0 var(--nw-pv-ink);
   }
+ }
+
+ /* Visit alone, with a map: the map on the left as tall as the details
+    beside it; on a phone the details first and the map last. */
+ .nw-pv--alone .nw-pv__visit {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas: 'map head' 'map details' 'map go' 'credit .';
+  grid-template-rows: auto auto 1fr auto;
+  column-gap: clamp(40px, 5vw, 72px);
+ }
+
+ .nw-pv--alone .nw-pv__visit > .nw-pv__group-name {
+  grid-area: head;
+  margin-top: 0;
+  /* The page's section heading, the same size as the blocks around it. */
+  font-size: calc(clamp(26px, 3.2vw, 34px) * var(--site-heading-scale, 1));
+  font-weight: var(--site-heading-weight, 700);
+  line-height: 1.1;
+ }
+
+ .nw-pv--alone .nw-pv__map {
+  grid-area: map;
+  align-self: stretch;
+  aspect-ratio: auto;
+  min-height: 340px;
+  max-height: none;
+ }
+
+ .nw-pv--alone .nw-pv__credit,
+ .nw-pv--alone .nw-pv__map-hint {
+  grid-area: credit;
+ }
+
+ .nw-pv--alone .nw-pv__details {
+  grid-area: details;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 30px;
+  margin-top: 18px;
+ }
+
+ .nw-pv--alone .nw-pv__directions {
+  grid-area: go;
+  align-self: start;
+ }
+
+ .nw-pv--alone .nw-pv__hours {
+  display: block;
+  border-top: 2px solid var(--site-heading);
+ }
+
+ .nw-pv--alone .nw-pv__hours-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--site-border);
+ }
+
+ .nw-pv--alone .nw-pv__hours dt {
+  font-family: var(--site-font-display);
+  font-weight: 600;
+  color: var(--site-heading);
+ }
+
+ .nw-pv--alone .nw-pv__hours dd {
+  font-weight: 400;
+  color: var(--site-body);
+ }
+
+ .nw-pv--alone .nw-pv__hours-row.is-today dd {
+  font-weight: 700;
+  color: var(--site-heading);
+ }
+
+ .nw-pv__today {
+  margin-left: 10px;
+  padding: 3px 5px;
+  border: 1.5px solid var(--site-eyebrow);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  vertical-align: 2px;
+  color: var(--site-eyebrow);
+ }
+
+ @media (max-width: 860px) {
+  .nw-pv--alone .nw-pv__visit {
+   grid-template-columns: minmax(0, 1fr);
+   grid-template-areas: 'head' 'details' 'go' 'map' 'credit';
+   grid-template-rows: none;
+  }
+
+  .nw-pv--alone .nw-pv__map {
+   min-height: 0;
+   margin-top: clamp(28px, 6vw, 40px);
+   aspect-ratio: 16 / 10;
+  }
+ }
+
+ /* Read out, not shown: "Sunday, Today". */
+ .nw-pv__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
  }
 </style>
