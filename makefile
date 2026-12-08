@@ -76,6 +76,7 @@ check:
 	cd src && node layer/scripts/check-northwall-explore.mjs
 	cd src && node layer/scripts/check-northwall-rates.mjs
 	cd src && node layer/scripts/check-northwall-programs.mjs
+	cd src && node layer/scripts/check-northwall-events.mjs
 	cd src && SKIP_LAYER=1 node layer/scripts/check-collection-hooks.mjs
 	cd src && node layer/scripts/check-missed.mjs
 	cd src && node layer/scripts/build-analytics.mjs --check

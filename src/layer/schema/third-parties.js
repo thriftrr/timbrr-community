@@ -169,6 +169,19 @@ export const THIRD_PARTIES = [
   source: 'not looked up (2026-12-06); Google’s Maps Embed documentation does not list cookies',
  },
  {
+  id: 'google_calendar',
+  name: 'Google Calendar',
+  kind: 'link',
+  origins: ['calendar.google.com'],
+  what: 'An “Add to my calendar” link that follows the gym’s class calendar in Google Calendar. The page loads nothing from Google; the visitor goes there only by clicking.',
+  collects: 'Nothing from this page until a click; then the calendar’s address in the link and whatever Google collects from any visit.',
+  processor: 'Google',
+  // As for Google Maps: our page sets nothing for a link, and what Google sets
+  // once the visitor is there we have not looked up.
+  cookies: TO_BE_VERIFIED,
+  source: 'no Google page looked up yet (2026-12-06)',
+ },
+ {
   id: 'openstreetmap',
   name: 'OpenStreetMap',
   kind: 'load',
@@ -217,8 +230,8 @@ export const THIRD_PARTIES = [
   kind: 'load',
   origins: ['app.rockgympro.com'],
   via: ['embedFrame'],
-  what: 'The gym’s Rock Gym Pro booking or gift card page, in a frame on the page.',
-  collects: 'What the visitor types into the booking page, and their IP address and browser details.',
+  what: 'The gym’s Rock Gym Pro booking or gift card page, in a frame on the page, or a link to book a class there. For the Events calendar our server reads the gym’s public calendar feed itself; nothing about the visitor goes with it.',
+  collects: 'What the visitor types into the booking page, and their IP address and browser details, once the page is framed or they follow a link to it.',
   processor: 'Rock Gym Pro',
   // Rock Gym Pro's support article "Browser Cookie Requirements for Online
   // Booking Widgets" (https://support.rockgympro.com/hc/en-us/articles/43190083914765)
