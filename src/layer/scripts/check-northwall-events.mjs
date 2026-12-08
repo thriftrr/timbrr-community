@@ -6,7 +6,7 @@
 // its skipped weeks, the closed-days strip, the description's ages and own
 // words, which calendar ids are read, and what has ended dropping off.
 import assert from 'node:assert/strict';
-import { nwIsClosure, nwFold, nwGoogleAdd, nwIcalAddress, nwParseIcal, nwRgpCalendar, nwRowMeta, nwSeriesName, nwEventAges, nwEventStory, nwTimeRange, nwWebcal } from '../app/utils/northwall-events.js';
+import { nwIsClosure, nwMonthRange, nwPickMonth, nwMonthGrid, nwLongDay, nwFold, nwGoogleAdd, nwIcalAddress, nwParseIcal, nwRgpCalendar, nwRowMeta, nwSeriesName, nwEventAges, nwEventStory, nwTimeRange, nwWebcal } from '../app/utils/northwall-events.js';
 import block from '../blocks/northwall_events.js';
 
 const CAL = '6f290f42e9fb4e12926bdb594e672d2a';
@@ -90,7 +90,30 @@ assert.deepEqual(
  'nothing starts within 31 days of Dec 6',
 );
 assert.equal(nwFold(events, { now, days: 31 }).closures.length, 3, 'closures within 31 days (to Jan 6) still show');
-assert.deepEqual(nwFold('nope', { now }), { closures: [], months: [], count: 0 });
+assert.deepEqual(nwFold('nope', { now }), { closures: [], months: [], count: 0, today: '2026-12-06' });
+
+// The month view: from this month to the last with anything in it, opening on
+// the next class's month when this one has none; a closed day wins its cell.
+const range = nwMonthRange(f);
+assert.deepEqual(range, { first: '2026-12', last: '2027-02', opens: '2027-01' });
+assert.equal(nwPickMonth('2027-02', range), '2027-02');
+assert.equal(nwPickMonth('2026-11', range), '2027-01', 'before this month: where it opens');
+assert.equal(nwPickMonth('2099-01', range), '2027-01');
+assert.equal(nwPickMonth('<x>', range), '2027-01');
+const jan = nwMonthGrid(f, '2027-01');
+assert.equal(jan.name, 'January 2027');
+assert.equal(jan.weeks.length, 6);
+assert.equal(jan.weeks[0][0].day, '2026-12-27', 'Sunday first, from the month before');
+const cell = (day) => jan.weeks.flat().find((c) => c.day === day);
+assert.equal(cell('2027-01-01').closed, true);
+assert.deepEqual(cell('2027-01-11').items.map((i) => [i.row.name, i.n, i.of]), [['Winter Teen Club', 1, 8]]);
+assert.deepEqual(cell('2027-01-18').items, [], 'no class the week it skips');
+assert.equal(cell('2026-12-31').inMonth, false);
+assert.equal(cell('2026-12-31').closed, false, 'Dec 31 is not a closure in this test feed');
+assert.equal(jan.prev, '2026-12');
+assert.equal(jan.next, '2027-02');
+assert.equal(nwLongDay('2027-01-11'), 'Monday, January 11');
+assert.equal(nwMonthGrid(f, '2026-12').weeks.flat().find((c) => c.day === '2026-12-06').today, true);
 
 // What counts as the gym shut, and a short closure says from when.
 assert.equal(nwIsClosure('GYM CLOSED!'), true);

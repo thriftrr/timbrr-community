@@ -6,14 +6,17 @@ import { defineBlock, headlineField, taglineField } from '../schema/define.js';
 // server (/__timbrr/rgp-events) and set as an agenda in the site's own type.
 // Each class's sessions fold into one row under the month its next session
 // falls in ("8 Mondays · no class Jan 18"); the days the gym is shut ("GYM
-// CLOSED!") go in a strip over the list. A row opens a sheet with the
-// class's own words, its dates and one Book button to Rock Gym Pro; the block
-// ends with one "Add to my calendar" button (subscribe to the same feed).
+// CLOSED!") go in a strip over the list. A List | Month switch shows the same
+// classes as a calendar instead (?view=month in the address). A row, or a
+// class in a day, opens a sheet with the class's own words, its dates and
+// Book now, which opens Rock Gym Pro's own booking form in that window (a
+// frame), with a way out to a new tab. The block ends with one "Add to my
+// calendar" button (subscribe to the same feed).
 // The plain parts are app/utils/northwall-events.js.
 export default defineBlock({
  type: 'northwall_events',
  label: 'Events calendar',
- description: 'Classes and closed days from Rock Gym Pro, as a list by month',
+ description: 'Classes and closed days from Rock Gym Pro, as a list or a month, booked right on the page',
  category: 'dynamic',
  icon: 'events',
  owner: 'North Wall',
@@ -52,7 +55,7 @@ export default defineBlock({
    ],
    help: 'A class shows once its next session is this close, with all its dates.',
   },
-  { key: 'book_label', label: 'Book button', widget: 'text', inline: true, placeholder: 'Book on Rock Gym Pro', help: 'In the sheet a class opens. It goes to that class on Rock Gym Pro, in a new tab.' },
+  { key: 'book_label', label: 'Book button', widget: 'text', inline: true, placeholder: 'Book now', help: 'In the sheet a class opens. It opens that class’s Rock Gym Pro booking form over the page.' },
   { key: 'subscribe', label: '“Add to my calendar” button', widget: 'switch', help: 'Lets people follow the calendar in Apple Calendar, Google Calendar or Outlook.' },
   { key: 'subscribe_label', label: 'Its words', widget: 'text', inline: true, placeholder: 'Add to my calendar', when: { subscribe: true } },
   { key: 'empty', label: 'When nothing is on', widget: 'text', inline: true, placeholder: 'Nothing on the calendar right now.' },

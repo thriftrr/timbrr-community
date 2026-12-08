@@ -244,7 +244,7 @@ export function nwFold(events, { timeZone = 'America/Chicago', now = Date.now(),
   if (!series.has(key)) series.set(key, { name, sessions: [], description: '' });
   const one = series.get(key);
   const of = /(\d{1,2})\s*(?:\/|of)\s*(\d{1,2})\)?\s*$/.exec(String(e.summary));
-  one.sessions.push({ startDay, start, end, url: e.url || '', n: of ? +of[1] : null });
+  one.sessions.push({ startDay, start, end, url: e.url || '', n: of ? +of[1] : null, of: of ? +of[2] : null });
   if (!one.description && e.description) one.description = e.description;
  }
 
@@ -295,6 +295,8 @@ export function nwFold(events, { timeZone = 'America/Chicago', now = Date.now(),
    started,
    skipped: skipped.length <= 4 ? skipped.map(nwMonthDay) : [],
    dates: sessions.map((s) => nwMonthDay(s.startDay)),
+   // Each session's day and its place in the run ("Class 3 of 8"), for the month view.
+   sessions: sessions.map((s) => ({ day: s.startDay, n: s.n, of: s.of })),
   });
   }
  }
@@ -307,8 +309,76 @@ export function nwFold(events, { timeZone = 'America/Chicago', now = Date.now(),
   if (months.at(-1)?.key !== key) months.push({ key, name: `${MONTH_NAMES[p.m - 1]} ${p.y}`, rows: [] });
   months.at(-1).rows.push(row);
  }
- return { closures: [...closed.values()].sort((a, b) => (a.day < b.day ? -1 : 1)), months, count: rows.length };
+ return { closures: [...closed.values()].sort((a, b) => (a.day < b.day ? -1 : 1)), months, count: rows.length, today };
 }
+
+// ── The month view ────────────────────────────────────────────────────────
+
+const monthOf = (day) => day.slice(0, 7);
+function addMonths(key, n) {
+ const [y, m] = key.split('-').map(Number);
+ const d = new Date(Date.UTC(y, m - 1 + n, 1));
+ return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+}
+export const nwMonthName = (key) => {
+ const [y, m] = key.split('-').map(Number);
+ return `${MONTH_NAMES[m - 1]} ${y}`;
+};
+export const nwMonthShort = (key) => MONTHS[Number(key.slice(5, 7)) - 1];
+
+// Which months the month view can show, from a folded feed: from this month
+// to the last one with a class or a closed day in it. It opens on this month
+// if a class is in it, else on the month of the next class.
+export function nwMonthRange(folded) {
+ const today = folded?.today ?? new Date().toISOString().slice(0, 10);
+ const first = monthOf(today);
+ const days = [...(folded?.months ?? []).flatMap((m) => m.rows.flatMap((r) => r.sessions.map((s) => s.day))), ...(folded?.closures ?? []).map((c) => c.day)].filter((d) => d >= today).sort();
+ const last = days.length ? [monthOf(days.at(-1)), first].sort().at(-1) : first;
+ const classDays = (folded?.months ?? []).flatMap((m) => m.rows.flatMap((r) => r.sessions.map((s) => s.day))).filter((d) => d >= today).sort();
+ const opens = classDays.length && monthOf(classDays[0]) > first && !classDays.some((d) => monthOf(d) === first) ? monthOf(classDays[0]) : first;
+ return { first, last, opens };
+}
+
+// A month to show: asked for ("2027-01") if it's in range, else where it opens.
+export function nwPickMonth(asked, range) {
+ return /^\d{4}-\d{2}$/.test(String(asked ?? '')) && asked >= range.first && asked <= range.last ? asked : range.opens;
+}
+
+// The month as weeks of seven days, Sunday first. Each day: { day, date,
+// inMonth, today, past, closed, items: [{ row, n, of }] }. A closed day shows
+// as closed even if a class falls on it.
+export function nwMonthGrid(folded, key) {
+ const today = folded?.today ?? '';
+ const closed = new Set((folded?.closures ?? []).map((c) => c.day));
+ const byDay = new Map();
+ for (const row of (folded?.months ?? []).flatMap((m) => m.rows)) {
+  for (const s of row.sessions) {
+   if (!byDay.has(s.day)) byDay.set(s.day, []);
+   byDay.get(s.day).push({ row, n: s.n, of: s.of });
+  }
+ }
+ for (const list of byDay.values()) list.sort((a, b) => (a.row.time || '').localeCompare(b.row.time || '', 'en', { numeric: true }) || a.row.name.localeCompare(b.row.name));
+ const [y, m] = key.split('-').map(Number);
+ const startDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+ const daysIn = new Date(Date.UTC(y, m, 0)).getUTCDate();
+ const cells = Math.ceil((startDow + daysIn) / 7) * 7;
+ const weeks = [];
+ for (let i = 0; i < cells; i++) {
+  const d = new Date(Date.UTC(y, m - 1, 1 - startDow + i));
+  const day = d.toISOString().slice(0, 10);
+  const isClosed = closed.has(day);
+  const cell = { day, date: d.getUTCDate(), inMonth: d.getUTCMonth() === m - 1, today: day === today, past: day < today, closed: isClosed, items: isClosed ? [] : (byDay.get(day) ?? []) };
+  if (i % 7 === 0) weeks.push([]);
+  weeks.at(-1).push(cell);
+ }
+ return { key, name: nwMonthName(key), weeks, prev: addMonths(key, -1), next: addMonths(key, 1) };
+}
+
+// "Monday, January 11" for a day.
+export const nwLongDay = (day) => {
+ const p = dayParts(day);
+ return `${DAY_NAMES[p.dow]}, ${MONTH_NAMES[p.m - 1]} ${p.d}`;
+};
 
 // The row's one line under its name: "Ages 13–17 · 4:30–6 pm · 8 Mondays · no class Jan 18, Feb 15".
 export const nwRowMeta = (row, opts) => nwRowMetaParts(row, opts).join(' · ');
