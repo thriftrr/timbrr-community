@@ -26,6 +26,7 @@
  import { SOCIAL_NETWORKS, footerData, headerData, navItem, navList } from '../../../schema/frames.js';
  import { motionHead } from '../../../schema/motion.js';
 import { createInsights } from '../../utils/insights-canvas.js';
+ import { createCommentBadges } from '../../utils/comments-canvas.js';
  import { definitions } from '#timbrr/blocks';
 
  definePageMeta({ layout: false });
@@ -392,6 +393,9 @@ import { createInsights } from '../../utils/insights-canvas.js';
  // Insights (`timbrr:insights`): the numbers the studio read, drawn over the
  // page. Does nothing until the studio sends `on: true` (utils/insights-canvas.js).
  const insights = createInsights({ post: (message) => post(message) });
+ // Comments (`timbrr:comments`): how many open threads each block has on
+ // the page's dev or staging address, as small badges (utils/comments-canvas.js).
+ const commentBadges = createCommentBadges();
 
  // The studio records its sessions with rrweb and can't see into this frame,
  // so when it asks, rrweb here passes what happens on the canvas up to the
@@ -413,6 +417,10 @@ import { createInsights } from '../../utils/insights-canvas.js';
   parentOrigin = event.origin;
   if (message.type === 'timbrr:insights') {
    if (!preview) insights.apply(message);
+   return;
+  }
+  if (message.type === 'timbrr:comments') {
+   if (!preview) commentBadges.apply(message);
    return;
   }
   if (message.type === 'timbrr:record') {

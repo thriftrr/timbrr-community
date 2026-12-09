@@ -1,0 +1,492 @@
+<script setup>
+ // The comment overlay on a dev or staging address (the studio's
+ // docs/preview-comments.md; Doop nWOT-3JxVy). Anyone who can see the address
+ // comments and sees every thread. A toolbar at the bottom holds the
+ // address's note, View · Comment (and any mode registered after, registry.js),
+ // the open count (the sidebar) and the pins switch. In Comment mode (C) a
+ // click on the page places a pin instead of doing what it would; the
+ // composer is like the studio's Flag panel: ⌘Enter sends, Esc puts it away
+ // and keeps the draft, a picture of the screen goes along unless unticked.
+ // A guest (the preview password or a link) gives a name once. Everything is
+ // plain text, drawn as text. On a phone the composer, thread and list are
+ // sheets.
+ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+ import { anchorAt, blockBox, placeOf } from './anchor.js';
+ import { deleteComment, editComment, pictureUrl, readComments, resolveThread, screenPicture, sendComment, uploadPicture } from './api.js';
+ import { review, setReviewMode } from './registry.js';
+ import { WORDS } from './words.js';
+
+ const props = defineProps({
+  host: { type: Object, required: true }, // the shadow host, left out of pictures and clicks
+  router: { type: Object, default: null },
+  kind: { type: String, default: 'dev' },
+ });
+
+ const POLL_MS = 10000;
+ const store = (key, fallback) => {
+  try {
+   const value = localStorage.getItem(`review:${key}`);
+   return value === null ? fallback : value === '1';
+  } catch {
+   return fallback;
+  }
+ };
+ const keep = (key, on) => {
+  try {
+   localStorage.setItem(`review:${key}`, on ? '1' : '0');
+  } catch {
+   // Private windows can refuse; it only forgets the choice.
+  }
+ };
+
+ const path = ref(currentPath());
+ const data = ref(null); // { page, me, threads, pages }
+ const state = ref('loading'); // loading | ready | none | failed
+ const pins = ref(store('pins', true));
+ const picture = ref(store('picture', true));
+ const side = ref(false);
+ const sideTab = ref('open');
+ const hover = ref(null); // the block outlined while placing
+ const composer = ref(null); // { anchor, x, y }
+ const draft = reactive({ text: '', name: '', files: [] });
+ const busy = ref(false);
+ const problem = ref('');
+ const openId = ref('');
+ const replyText = ref('');
+ const editing = ref({ id: '', text: '' });
+ const places = ref({});
+ const phone = ref(window.innerWidth <= 600);
+ const area = ref(null);
+
+ function currentPath() {
+  const raw = props.router?.currentRoute?.value?.path ?? window.location.pathname;
+  const clean = String(raw || '/').toLowerCase().replace(/\/+$/, '');
+  return clean || '/';
+ }
+
+ // ── Reading ──
+ let timer = 0;
+ async function load() {
+  try {
+   data.value = await readComments(path.value);
+   state.value = 'ready';
+   if (!data.value.me.guest || draft.name) return;
+   draft.name = data.value.me.name;
+  } catch (error) {
+   if (error.status === 404) {
+    data.value = null;
+    state.value = 'none';
+   } else if (error.status === 401) {
+    window.location.reload();
+   } else state.value = data.value ? 'ready' : 'failed';
+  } finally {
+   measure();
+  }
+ }
+ function poll() {
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+   if (document.visibilityState === 'visible') await load();
+   poll();
+  }, POLL_MS);
+ }
+
+ const threads = computed(() => data.value?.threads ?? []);
+ const open = computed(() => threads.value.filter((thread) => !thread.resolvedAt));
+ const resolved = computed(() => threads.value.filter((thread) => thread.resolvedAt));
+ const placed = computed(() => open.value.filter((thread) => places.value[thread.id]));
+ const moved = computed(() => open.value.filter((thread) => !places.value[thread.id]));
+ const number = (thread) => open.value.length - open.value.indexOf(thread);
+ const current = computed(() => threads.value.find((thread) => thread.id === openId.value) ?? null);
+ const me = computed(() => data.value?.me ?? { guest: false, name: '', canResolve: false });
+ const needsName = computed(() => me.value.guest && !me.value.name);
+ const commenting = computed(() => review.mode === 'comment');
+
+ // ── Where pins go ──
+ let frame = 0;
+ function measure() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+   const next = {};
+   for (const thread of threads.value) {
+    if (!thread.resolvedAt) next[thread.id] = placeOf(thread.anchor);
+   }
+   places.value = next;
+   phone.value = window.innerWidth <= 600;
+  });
+ }
+
+ // ── Placing ──
+ const fromUs = (event) => event.composedPath().includes(props.host);
+ function onMove(event) {
+  if (!commenting.value || composer.value || fromUs(event)) return void (hover.value = null);
+  hover.value = blockBox(event.target);
+ }
+ function swallow(event) {
+  if (!commenting.value || fromUs(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
+ }
+ function onClick(event) {
+  if (!commenting.value || fromUs(event)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (state.value !== 'ready') return;
+  const anchor = anchorAt(event.target, event.clientX, event.clientY);
+  if (!anchor) return;
+  hover.value = null;
+  openId.value = '';
+  composer.value = { anchor, x: event.clientX, y: event.clientY, left: event.clientX + window.scrollX, top: event.clientY + window.scrollY };
+  focusSoon('[data-focus="composer"]');
+ }
+
+ // ── Keys ──
+ function typing(event) {
+  const el = event.composedPath()[0];
+  return el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
+ }
+ function onKey(event) {
+  if (event.key === 'Escape') {
+   if (composer.value) return void (composer.value = null);
+   if (openId.value) return void (openId.value = '');
+   if (side.value) return void (side.value = false);
+   if (review.mode !== 'view') return setReviewMode('view');
+   return;
+  }
+  if (typing(event) || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key.toLowerCase() === WORDS.shortcut.toLowerCase() && state.value === 'ready') {
+   event.preventDefault();
+   setReviewMode(commenting.value ? 'view' : 'comment');
+  }
+ }
+
+ async function focusSoon(selector) {
+  await nextTick();
+  area.value?.querySelector(selector)?.focus();
+ }
+
+ // ── Writing ──
+ const pictureFlag = computed({
+  get: () => picture.value,
+  set: (on) => {
+   picture.value = on;
+   keep('picture', on);
+  },
+ });
+ async function addPictures(list) {
+  for (const file of list) {
+   if (draft.files.length >= 6 || !file.type.startsWith('image/')) continue;
+   try {
+    const { key } = await uploadPicture(file);
+    draft.files.push({ key, url: URL.createObjectURL(file) });
+   } catch (error) {
+    problem.value = error.message || WORDS.sendFailed;
+   }
+  }
+ }
+ function onPaste(event) {
+  const files = [...(event.clipboardData?.files ?? [])];
+  if (files.length) {
+   event.preventDefault();
+   addPictures(files);
+  }
+ }
+ async function send() {
+  if (busy.value || (!draft.text.trim() && !draft.files.length) || (needsName.value && !draft.name.trim())) return;
+  busy.value = true;
+  problem.value = '';
+  try {
+   const files = draft.files.map((file) => file.key);
+   if (picture.value) {
+    const shot = await screenPicture(props.host);
+    if (shot) files.push((await uploadPicture(shot).catch(() => ({ key: '' }))).key);
+   }
+   const { comment } = await sendComment({ path: path.value, anchor: composer.value.anchor, body: draft.text, files: files.filter(Boolean), ...(needsName.value ? { name: draft.name } : {}) });
+   draft.text = '';
+   draft.files = [];
+   composer.value = null;
+   setReviewMode('view');
+   await load();
+   openId.value = comment.id;
+  } catch (error) {
+   problem.value = error.message || WORDS.sendFailed;
+  } finally {
+   busy.value = false;
+  }
+ }
+ async function sendReply() {
+  if (busy.value || !replyText.value.trim() || !current.value) return;
+  busy.value = true;
+  problem.value = '';
+  try {
+   await sendComment({ path: path.value, threadId: current.value.id, body: replyText.value, ...(needsName.value ? { name: draft.name } : {}) });
+   replyText.value = '';
+   await load();
+  } catch (error) {
+   problem.value = error.message || WORDS.sendFailed;
+  } finally {
+   busy.value = false;
+  }
+ }
+ async function run(work) {
+  if (busy.value) return;
+  busy.value = true;
+  problem.value = '';
+  try {
+   await work();
+   await load();
+  } catch (error) {
+   problem.value = error.message || WORDS.sendFailed;
+  } finally {
+   busy.value = false;
+  }
+ }
+ const saveEdit = () => run(async () => {
+  await editComment(editing.value.id, editing.value.text);
+  editing.value = { id: '', text: '' };
+ });
+ const remove = (comment) => run(async () => {
+  await deleteComment(comment.id);
+  if (!comment.threadId) openId.value = '';
+ });
+ const toggleResolved = (thread) => run(() => resolveThread(thread.id, !thread.resolvedAt));
+ const keyToSend = (event, go) => {
+  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+   event.preventDefault();
+   go();
+  }
+ };
+
+ function openThread(thread) {
+  composer.value = null;
+  openId.value = thread.id;
+  replyText.value = '';
+  const at = places.value[thread.id];
+  if (at && !phone.value) window.scrollTo({ top: Math.max(0, at.top - window.innerHeight / 3), behavior: 'smooth' });
+  if (phone.value) side.value = false;
+ }
+ function togglePins() {
+  pins.value = !pins.value;
+  keep('pins', pins.value);
+ }
+
+ // Where a popover goes on a desk: beside its point, kept on screen.
+ function popoverAt(left, top) {
+  const width = 340;
+  const x = Math.min(Math.max(12, left + 18 - window.scrollX), window.innerWidth - width - 12);
+  const y = Math.min(Math.max(12, top - 24 - window.scrollY), window.innerHeight - 380);
+  return { left: `${x}px`, top: `${Math.max(12, y)}px` };
+ }
+ const scrolled = ref(0);
+ const composerStyle = computed(() => (composer.value && !phone.value ? (scrolled.value, popoverAt(composer.value.left, composer.value.top)) : {}));
+ const threadStyle = computed(() => {
+  const at = current.value && places.value[current.value.id];
+  return at && !phone.value ? (scrolled.value, popoverAt(at.left, at.top)) : {};
+ });
+
+ const when = (at) => {
+  const seconds = Math.max(0, (Date.now() - new Date(at).getTime()) / 1000);
+  if (seconds < 60) return WORDS.now;
+  if (seconds < 3600) return WORDS.ago(Math.floor(seconds / 60), 'm');
+  if (seconds < 86400) return WORDS.ago(Math.floor(seconds / 3600), 'h');
+  return WORDS.ago(Math.floor(seconds / 86400), 'd');
+ };
+ const modes = computed(() => [{ key: 'view', label: WORDS.view }, ...(state.value === 'ready' ? [{ key: 'comment', label: WORDS.comment, shortcut: WORDS.shortcut }] : []), ...review.modes]);
+
+ function onScroll() {
+  scrolled.value++;
+  measure();
+ }
+ let watcher;
+ onMounted(() => {
+  load();
+  poll();
+  document.addEventListener('pointermove', onMove, true);
+  document.addEventListener('pointerdown', swallow, true);
+  document.addEventListener('mousedown', swallow, true);
+  document.addEventListener('click', onClick, true);
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', measure);
+  watcher = new ResizeObserver(measure);
+  watcher.observe(document.body);
+ });
+ onBeforeUnmount(() => {
+  clearTimeout(timer);
+  document.removeEventListener('pointermove', onMove, true);
+  document.removeEventListener('pointerdown', swallow, true);
+  document.removeEventListener('mousedown', swallow, true);
+  document.removeEventListener('click', onClick, true);
+  document.removeEventListener('keydown', onKey);
+  window.removeEventListener('scroll', onScroll);
+  window.removeEventListener('resize', measure);
+  watcher?.disconnect();
+ });
+ // Another page of the site: its own threads.
+ if (props.router) {
+  watch(
+   () => props.router.currentRoute.value.path,
+   () => {
+    path.value = currentPath();
+    composer.value = null;
+    openId.value = '';
+    data.value = null;
+    state.value = 'loading';
+    load();
+   },
+  );
+ }
+ watch(commenting, (on) => {
+  document.documentElement.style.cursor = on ? 'crosshair' : '';
+  if (!on) hover.value = null;
+ });
+</script>
+
+<template>
+ <div ref="area" class="rv" :class="{ 'is-phone': phone }">
+  <!-- Pins, in page pixels: they scroll with the page. -->
+  <div v-if="pins && state === 'ready'" class="rv-pins">
+   <button
+    v-for="thread in placed"
+    :key="thread.id"
+    type="button"
+    class="rv-pin"
+    :class="{ 'is-open': openId === thread.id, 'is-guest': thread.guest }"
+    :style="{ left: `${places[thread.id].left}px`, top: `${places[thread.id].top}px` }"
+    :aria-label="`${thread.name}: ${thread.body.slice(0, 80)}`"
+    @click.stop="openThread(thread)"
+   >
+    {{ number(thread) }}
+   </button>
+  </div>
+  <div v-if="hover" class="rv-outline" :style="{ left: `${hover.left}px`, top: `${hover.top}px`, width: `${hover.width}px`, height: `${hover.height}px` }" />
+  <div v-if="composer" class="rv-pin rv-pin--new" :style="{ left: `${composer.left}px`, top: `${composer.top}px` }" aria-hidden="true">+</div>
+
+  <!-- The composer -->
+  <form v-if="composer" class="rv-card" :class="{ 'rv-sheet': phone }" :style="composerStyle" @submit.prevent="send" @paste="onPaste">
+   <p class="rv-card__title">{{ WORDS.write }}</p>
+   <label v-if="needsName" class="rv-field">
+    <span>{{ WORDS.yourName }}</span>
+    <input v-model="draft.name" maxlength="60" autocomplete="name" :data-focus="needsName ? 'composer' : null" />
+    <small>{{ WORDS.nameHint }}</small>
+   </label>
+   <textarea v-model="draft.text" rows="3" maxlength="5000" :aria-label="WORDS.write" :placeholder="WORDS.write" :data-focus="needsName ? null : 'composer'" @keydown="keyToSend($event, send)" />
+   <div v-if="draft.files.length" class="rv-files">
+    <img v-for="file in draft.files" :key="file.key" :src="file.url" alt="" />
+   </div>
+   <label class="rv-check"><input v-model="pictureFlag" type="checkbox" /> {{ WORDS.picture }}</label>
+   <p v-if="problem" class="rv-problem" role="alert">{{ problem }}</p>
+   <div class="rv-actions">
+    <label class="rv-link rv-link--file">{{ WORDS.addPicture }}<input type="file" accept="image/png,image/jpeg,image/webp" multiple @change="addPictures([...$event.target.files])" /></label>
+    <span class="rv-grow" />
+    <button type="button" class="rv-button" @click="composer = null">{{ WORDS.cancel }}</button>
+    <button type="submit" class="rv-button rv-button--go" :disabled="busy || (!draft.text.trim() && !draft.files.length) || (needsName && !draft.name.trim())">{{ busy ? WORDS.sending : WORDS.send }}</button>
+   </div>
+  </form>
+
+  <!-- A thread -->
+  <section v-if="current && !composer" class="rv-card rv-thread" :class="{ 'rv-sheet': phone }" :style="threadStyle" :aria-label="WORDS.comments">
+   <button type="button" class="rv-x" :aria-label="WORDS.close" @click="openId = ''">×</button>
+   <div v-for="comment in [current, ...current.replies]" :key="comment.id" class="rv-comment">
+    <p class="rv-who">
+     <b>{{ comment.name || '—' }}</b>
+     <span v-if="comment.guest" class="rv-tag">{{ WORDS.guest }}</span>
+     <span class="rv-when">{{ when(comment.createdAt) }}<template v-if="comment.editedAt"> · {{ WORDS.edited }}</template></span>
+    </p>
+    <template v-if="editing.id === comment.id">
+     <textarea v-model="editing.text" rows="3" maxlength="5000" :aria-label="WORDS.edit" @keydown="keyToSend($event, saveEdit)" />
+     <div class="rv-actions">
+      <span class="rv-grow" />
+      <button type="button" class="rv-button" @click="editing = { id: '', text: '' }">{{ WORDS.cancel }}</button>
+      <button type="button" class="rv-button rv-button--go" :disabled="busy || !editing.text.trim()" @click="saveEdit">{{ WORDS.save }}</button>
+     </div>
+    </template>
+    <p v-else class="rv-body">{{ comment.body }}</p>
+    <div v-if="comment.files.length" class="rv-files">
+     <a v-for="name in comment.files" :key="name" :href="pictureUrl(name)" target="_blank" rel="noopener"><img :src="pictureUrl(name)" alt="" loading="lazy" /></a>
+    </div>
+    <div v-if="editing.id !== comment.id && (comment.canEdit || comment.canDelete)" class="rv-mine">
+     <button v-if="comment.canEdit" type="button" class="rv-link" @click="editing = { id: comment.id, text: comment.body }">{{ WORDS.edit }}</button>
+     <button v-if="comment.canDelete" type="button" class="rv-link" :disabled="busy" @click="remove(comment)">{{ comment.threadId ? WORDS.delete : WORDS.deleteThread }}</button>
+    </div>
+   </div>
+   <p v-if="current.resolvedAt" class="rv-when">{{ WORDS.resolvedBy(current.resolvedBy) }}</p>
+   <label v-if="needsName" class="rv-field">
+    <span>{{ WORDS.yourName }}</span>
+    <input v-model="draft.name" maxlength="60" autocomplete="name" />
+   </label>
+   <textarea v-model="replyText" rows="2" maxlength="5000" :aria-label="WORDS.reply" :placeholder="WORDS.reply" @keydown="keyToSend($event, sendReply)" />
+   <p v-if="problem" class="rv-problem" role="alert">{{ problem }}</p>
+   <div class="rv-actions">
+    <button v-if="me.canResolve" type="button" class="rv-button" :disabled="busy" @click="toggleResolved(current)">{{ current.resolvedAt ? WORDS.reopen : WORDS.resolve }}</button>
+    <span class="rv-grow" />
+    <button type="button" class="rv-button rv-button--go" :disabled="busy || !replyText.trim() || (needsName && !draft.name.trim())" @click="sendReply">{{ WORDS.sendReply }}</button>
+   </div>
+  </section>
+
+  <!-- The list -->
+  <aside v-if="side" class="rv-side" :class="{ 'rv-sheet': phone }" :aria-label="WORDS.comments">
+   <header class="rv-side__head">
+    <b>{{ WORDS.comments }} · {{ kind === 'staging' ? WORDS.staging : WORDS.dev }}</b>
+    <button type="button" class="rv-x" :aria-label="WORDS.close" @click="side = false">×</button>
+   </header>
+   <div class="rv-tabs" role="tablist">
+    <button type="button" role="tab" :aria-selected="sideTab === 'open'" @click="sideTab = 'open'">{{ WORDS.open }} {{ open.length || '' }}</button>
+    <button type="button" role="tab" :aria-selected="sideTab === 'resolved'" @click="sideTab = 'resolved'">{{ WORDS.resolved }}</button>
+   </div>
+   <p v-if="state === 'none'" class="rv-note">{{ WORDS.noComments }}</p>
+   <template v-else-if="sideTab === 'open'">
+    <p v-if="!open.length" class="rv-note">{{ WORDS.noOpen }}</p>
+    <button v-for="thread in placed" :key="thread.id" type="button" class="rv-row" @click="openThread(thread)">
+     <span class="rv-row__n">{{ number(thread) }}</span>
+     <span class="rv-row__text"><b>{{ thread.name }}</b> {{ thread.body }}</span>
+     <span class="rv-when">{{ when(thread.createdAt) }}<template v-if="thread.replies.length"> · {{ thread.replies.length }} ↩</template></span>
+    </button>
+    <template v-if="moved.length">
+     <p class="rv-side__sub">{{ WORDS.moved }}</p>
+     <p class="rv-note rv-note--tight">{{ WORDS.movedHint }}</p>
+     <button v-for="thread in moved" :key="thread.id" type="button" class="rv-row" @click="openThread(thread)">
+      <span class="rv-row__n is-moved">?</span>
+      <span class="rv-row__text"><b>{{ thread.name }}</b> {{ thread.body }}</span>
+     </button>
+    </template>
+   </template>
+   <template v-else>
+    <p v-if="!resolved.length" class="rv-note">{{ WORDS.noResolved }}</p>
+    <button v-for="thread in resolved" :key="thread.id" type="button" class="rv-row is-resolved" @click="openThread(thread)">
+     <span class="rv-row__n">✓</span>
+     <span class="rv-row__text"><b>{{ thread.name }}</b> {{ thread.body }}</span>
+    </button>
+   </template>
+   <template v-if="data?.pages?.length">
+    <p class="rv-side__sub">{{ WORDS.otherPages }}</p>
+    <a v-for="page in data.pages" :key="page.path" :href="page.path" class="rv-row rv-row--page">
+     <span class="rv-row__text">{{ page.title }}</span>
+     <span class="rv-count">{{ page.open }}</span>
+    </a>
+   </template>
+  </aside>
+
+  <!-- The toolbar -->
+  <div class="rv-bar" role="toolbar" :aria-label="WORDS.modes">
+   <span class="rv-bar__note"><component :is="'slot'" name="note" /></span>
+   <span class="rv-modes">
+    <button v-for="mode in modes" :key="mode.key" type="button" :aria-pressed="review.mode === mode.key" :title="mode.shortcut ? `${mode.label} (${mode.shortcut})` : mode.label" @click="setReviewMode(mode.key)">{{ mode.label }}</button>
+   </span>
+   <template v-if="state === 'ready'">
+    <button type="button" class="rv-bar__count" :aria-pressed="side" :title="WORDS.comments" @click="side = !side">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>{{ open.length }}<span class="rv-sr"> {{ WORDS.comments }}</span>
+    </button>
+    <button type="button" class="rv-bar__icon" :aria-pressed="pins" :title="pins ? WORDS.hidePins : WORDS.pins" :aria-label="pins ? WORDS.hidePins : WORDS.pins" @click="togglePins">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.4 7-12a7 7 0 1 0-14 0c0 4.6 7 12 7 12Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+    </button>
+   </template>
+   <span v-if="review.status" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''">
+    {{ review.status.text }}
+    <button v-if="review.status.action" type="button" class="rv-button rv-button--go" :disabled="review.status.action.disabled" :title="review.status.action.why || ''" @click="review.status.action.run()">{{ review.status.action.label }}</button>
+   </span>
+  </div>
+  <p v-if="commenting && !composer" class="rv-hint" role="status">{{ phone ? WORDS.placePhone : WORDS.place }} · {{ WORDS.placeHint }}</p>
+  <p v-if="state === 'failed'" class="rv-hint" role="status">{{ WORDS.failed }}</p>
+ </div>
+</template>
