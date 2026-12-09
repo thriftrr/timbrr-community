@@ -29,7 +29,9 @@ export default defineEventHandler(async (event) => {
  // A preview link (/__timbrr/preview/<token>, and its reads and comments
  // under /__timbrr/share/) is its own key: the studio checks the token on
  // every read, so someone holding one needs no sign-in here.
- if (OPEN.has(url.pathname) || url.pathname === '/__timbrr/page' || url.pathname === '/__timbrr/stamp' || url.pathname.startsWith('/_nuxt/') || /^\/__timbrr\/(preview|share)\//.test(url.pathname)) return;
+ // Comments (/__timbrr/comments) are checked by the studio on every call too,
+ // so the overlay's polls cost one round trip, not two.
+ if (OPEN.has(url.pathname) || url.pathname === '/__timbrr/page' || url.pathname === '/__timbrr/stamp' || url.pathname === '/__timbrr/comments' || url.pathname.startsWith('/__timbrr/comments/') || url.pathname.startsWith('/_nuxt/') || /^\/__timbrr\/(preview|share)\//.test(url.pathname)) return;
  const allowed = await previewAllowed(event, target.slug, previewToken(event));
  if (allowed === null) {
   throw createError({ statusCode: 502, statusMessage: 'Bad Gateway', message: "Couldn't reach the studio. Try again in a minute." });

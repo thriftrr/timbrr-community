@@ -7,18 +7,25 @@
 // studio's docs/sites.md, "Branding by stage").
 // Someone who came in on a preview link reads when it stops working instead.
 const STYLE = 'position:fixed;left:50%;bottom:14px;z-index:2147483647;translate:-50% 0;padding:6px 12px;border-radius:999px;background:#1f2a24;color:#fff;font:600 12px/1.3 system-ui,sans-serif;pointer-events:none;white-space:nowrap';
-const banner = (words) => `<div style="${STYLE}" id="timbrr-preview" role="status">${words}<span id="timbrr-preview-brand"></span><span id="timbrr-preview-when"></span></div>`;
-const BANNER = banner('Preview, not live');
+// `data-kind` and `data-review` are for the comment overlay (app/review): on
+// a page of the site (not the layer's own /__timbrr pages) it takes this note
+// into its toolbar.
+const banner = (words, kind = '', review = false) => `<div style="${STYLE}" id="timbrr-preview" role="status"${kind ? ` data-kind="${kind}"` : ''}${review ? ' data-review="1"' : ''}>${words}<span id="timbrr-preview-brand"></span><span id="timbrr-preview-when"></span></div>`;
 
-function linkBanner(link) {
+function linkBanner(link, kind, review) {
  const until = new Date(link?.expiresAt);
- if (Number.isNaN(until.getTime())) return BANNER;
+ if (Number.isNaN(until.getTime())) return banner('Preview, not live', kind, review);
  const day = until.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
- return banner(`Preview of a draft · link works until ${day}`);
+ return banner(`Preview of a draft · link works until ${day}`, kind, review);
 }
 
 export default defineNitroPlugin((nitroApp) => {
  nitroApp.hooks.hook('render:html', (html, { event }) => {
-  if (event.context.timbrrPreview) html.bodyAppend.push(event.context.timbrrPreviewLink ? linkBanner(event.context.timbrrPreviewLink) : BANNER);
+  const preview = event.context.timbrrPreview;
+  if (!preview) return;
+  // Comments go on the site's own pages, not on the layer's (/__timbrr/…).
+  const review = !String(event.path ?? '').startsWith('/__timbrr');
+  const kind = preview.kind === 'staging' ? 'staging' : 'dev';
+  html.bodyAppend.push(event.context.timbrrPreviewLink ? linkBanner(event.context.timbrrPreviewLink, kind, review) : banner('Preview, not live', kind, review));
  });
 });
