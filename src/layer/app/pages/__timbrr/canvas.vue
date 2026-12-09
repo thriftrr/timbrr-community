@@ -22,7 +22,7 @@
  // never holds a token, and its links go nowhere. Every message is
  // checked against one origin: the configured studio, or localhost in
  // development.
- import { WYS_TOOLS } from '#timbrr/define';
+ import { labelFor, toolsFor } from '../../utils/canvas-fields.js';
  import { SOCIAL_NETWORKS, footerData, headerData, navItem, navList } from '../../../schema/frames.js';
  import { motionHead } from '../../../schema/motion.js';
 import { createInsights } from '../../utils/insights-canvas.js';
@@ -150,36 +150,7 @@ import { createInsights } from '../../utils/insights-canvas.js';
  // What the note over the locked header or footer says.
  const chromeNote = (name, side) => `${name} comes from ${site.value?.frame[side] ? 'the Library' : 'your pages'}${library.value ? ' · click to open' : ''}`;
 
- // ── Fields: their tools and names, from the block's definition ──
-
- const DEFAULT_TOOLS = ['bold', 'italic'];
-
- // A rich field's tools: the block's `wys` for its path (an item's field
- // as 'items.*.body'), or bold and italic when it doesn't say.
- function toolsFor(def, path) {
-  const wys = def?.wys ?? {};
-  const pattern = String(path).replace(/\.\d+(?=\.|$)/g, '.*');
-  const tools = wys[path] ?? wys[pattern] ?? DEFAULT_TOOLS;
-  return WYS_TOOLS.filter((tool) => tools.includes(tool));
- }
-
- // A field's name for the studio: 'Description', or for a field in a list
- // the row and the field, 'Cards 2 · Title'.
- function labelFor(def, path) {
-  const keys = String(path).split('.');
-  const parts = [];
-  let fields = def?.fields ?? [];
-  for (let i = 0; i < keys.length; i += 1) {
-   const field = fields.find((entry) => entry.key === keys[i]);
-   if (!field) break;
-   if (field.widget === 'items' && /^\d+$/.test(keys[i + 1] ?? '')) {
-    parts.push(`${field.label} ${Number(keys[i + 1]) + 1}`);
-    i += 1;
-   } else parts.push(field.label);
-   fields = field.subfields ?? [];
-  }
-  return parts.join(' · ') || keys.at(-1);
- }
+ // Fields' tools and names: utils/canvas-fields.js.
 
  // ── Typing in place ──
 

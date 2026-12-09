@@ -13,7 +13,7 @@
  import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
  import { anchorAt, blockBox, placeOf } from './anchor.js';
  import { deleteComment, editComment, pictureUrl, readComments, resolveThread, screenPicture, sendComment, uploadPicture } from './api.js';
- import { review, setReviewMode } from './registry.js';
+ import { review, setReviewMode, setReviewPanel } from './registry.js';
  import { WORDS } from './words.js';
 
  const props = defineProps({
@@ -157,6 +157,13 @@
   if (event.key.toLowerCase() === WORDS.shortcut.toLowerCase() && state.value === 'ready') {
    event.preventDefault();
    setReviewMode(commenting.value ? 'view' : 'comment');
+   return;
+  }
+  // A mode registered after (live edit's E): its key turns it on and off.
+  const mode = review.modes.find((each) => each.shortcut && each.shortcut.toLowerCase() === event.key.toLowerCase());
+  if (mode) {
+   event.preventDefault();
+   setReviewMode(review.mode === mode.key ? 'view' : mode.key);
   }
  }
 
@@ -481,11 +488,26 @@
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.4 7-12a7 7 0 1 0-14 0c0 4.6 7 12 7 12Z" /><circle cx="12" cy="10" r="2.5" /></svg>
     </button>
    </template>
-   <span v-if="review.status" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''">
-    {{ review.status.text }}
-    <button v-if="review.status.action" type="button" class="rv-button rv-button--go" :disabled="review.status.action.disabled" :title="review.status.action.why || ''" @click="review.status.action.run()">{{ review.status.action.label }}</button>
+   <span v-if="review.status" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">
+    <span>{{ review.status.text }}</span>
+    <button
+     v-for="action in review.status.actions ?? (review.status.action ? [review.status.action] : [])"
+     :key="action.label"
+     type="button"
+     class="rv-button"
+     :class="action.quiet ? '' : 'rv-button--go'"
+     :disabled="action.disabled"
+     :title="action.why || ''"
+     @click="action.run()"
+    >
+     {{ action.label }}
+    </button>
    </span>
   </div>
+  <!-- A panel another mode opened (registry.js: live edit's fields, Ask someone, Request changes). -->
+  <section v-if="review.panel" class="rv-panel" :class="{ 'is-sheet': phone }">
+   <component :is="review.panel.component" v-bind="review.panel.props" :phone="phone" @close="setReviewPanel(null)" />
+  </section>
   <p v-if="commenting && !composer" class="rv-hint" role="status">{{ phone ? WORDS.placePhone : WORDS.place }} · {{ WORDS.placeHint }}</p>
   <p v-if="state === 'failed'" class="rv-hint" role="status">{{ WORDS.failed }}</p>
  </div>

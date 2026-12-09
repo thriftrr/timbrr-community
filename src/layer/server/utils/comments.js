@@ -20,7 +20,7 @@ const answer = (event, status, message) => {
 
 // A write must come from a page on this same address: the cookie rides along
 // on any request the browser makes here, so another origin mustn't get to use it.
-function sameOrigin(event) {
+export function sameOrigin(event) {
  const origin = getHeader(event, 'origin');
  if (!origin) return getHeader(event, 'sec-fetch-site') === 'same-origin';
  try {

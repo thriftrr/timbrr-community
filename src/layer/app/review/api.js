@@ -48,3 +48,28 @@ export async function screenPicture(host) {
   return null;
  }
 }
+
+// Live edit and the bar's steps (live.js): /__timbrr/live/<…> on this same
+// address (server/utils/live.js), passed on with the visitor's own pass.
+async function live(method, sub, body) {
+ const res = await fetch(`/__timbrr/live/${sub}`, {
+  method,
+  credentials: 'same-origin',
+  headers: body === undefined ? { accept: 'application/json' } : { accept: 'application/json', 'content-type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+ });
+ const data = await res.json().catch(() => ({}));
+ if (!res.ok) {
+  const error = new Error(typeof data?.message === 'string' ? data.message : '');
+  error.status = res.status;
+  throw error;
+ }
+ return data;
+}
+
+export const readGate = (path) => live('GET', `gate?path=${encodeURIComponent(path)}`);
+export const approvePage = (path, version) => live('POST', 'approve', { path, version });
+export const stepPage = (path, version, override = false) => live('POST', 'step', { path, version, override });
+export const readReviewers = () => live('GET', 'reviewers');
+export const askReview = (path, version, reviewers, note) => live('POST', 'review', { path, version, reviewers, note });
+export const askChanges = (path, version, note) => live('POST', 'decision', { path, version, note });

@@ -7,6 +7,8 @@
  // moves between pages) and sets its head tags. An address with nothing
  // published is a 404 (error.vue). A site's own page wins over this one for
  // its address, like the starter's index.vue for /.
+ import { liveEdit } from '../composables/live-edit.js';
+
  definePageMeta({ layout: false });
 
  const { site, page, blocks, style } = await useTimbrrPage();
@@ -15,6 +17,10 @@
 
  // As on the canvas: a site with no name or address to show isn't framed.
  const framed = computed(() => Boolean(site.value.name || site.value.domain));
+ // Edit on a dev or staging address's bar (docs/live-edit.md in the studio):
+ // the same blocks, typed into in place (TbLiveEditHost). Never on a live site:
+ // only the overlay turns it on, and only those addresses load the overlay.
+ const editing = computed(() => liveEdit.on && !locked.value);
 </script>
 
 <template>
@@ -23,7 +29,8 @@
   <TbLanguageBanner v-if="site.languages.length" :languages="site.languages" />
   <TbSiteHeader v-if="framed" :site="site" />
   <main id="main" tabindex="-1" class="tb-page__main">
-   <TbBlocks :blocks="blocks" />
+   <TbLiveEditHost v-if="editing" :blocks="blocks" />
+   <TbBlocks v-else :blocks="blocks" />
    <TbMembersGate v-if="locked" :access="locked" />
   </main>
   <TbSiteFooter v-if="framed" :site="site" />

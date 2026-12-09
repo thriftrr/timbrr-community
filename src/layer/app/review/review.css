@@ -135,3 +135,28 @@
 .rv.is-phone .rv-bar { padding-left: 10px; }
 .rv.is-phone .rv-bar__note { display: none; }
 .rv.is-phone .rv-side { border-radius: 16px 16px 0 0; }
+
+/* Live edit and the bar's steps (live.js): the panel over the page, above the
+   toolbar; on a phone a sheet from the bottom. */
+.rv-panel {
+ position: fixed; right: 16px; bottom: 72px; z-index: 3; display: grid; gap: 10px; width: 320px; max-height: min(70vh, 640px); overflow: auto;
+ padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 32px rgb(0 0 0 / .2); font-size: 13px;
+}
+.rv-panel.is-sheet { right: 0; bottom: 0; left: 0; width: auto; max-height: 60vh; border-radius: 16px 16px 0 0; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+.rv-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-panel__hint { margin: 0; color: var(--muted); }
+.rv-fields, .rv-ask { display: grid; gap: 10px; }
+.rv-field { display: grid; gap: 4px; }
+.rv-field--switch { grid-template-columns: 1fr auto; align-items: center; }
+.rv-field__label { font: 600 11px/1.3 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rv-field input[type='text'], .rv-field input[type='number'], .rv-field textarea, .rv-field select {
+ width: 100%; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--paper); color: var(--ink); font: inherit;
+}
+.rv-picture { display: grid; gap: 6px; }
+.rv-picture__box { position: relative; display: block; overflow: hidden; border-radius: 8px; cursor: crosshair; }
+.rv-picture__box img { display: block; width: 100%; height: auto; }
+.rv-picture__dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: var(--pine); box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
+.rv-check { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.rv-problem { margin: 0; color: #a23a2a; }
+.rv-bar__status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rv-bar__status.is-warn > span { color: #a23a2a; }
