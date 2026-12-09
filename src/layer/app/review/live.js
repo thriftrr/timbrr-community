@@ -111,6 +111,8 @@ export function setupLive({ router, currentPath }) {
   }
   const version = step.step === 'production' && !gate.viewer.working ? (gate.page.stagingVersion ?? gate.page.version) : gate.page.version;
   const label = step.step === 'staging' ? WORDS.promoteTo(WORDS.staging) : WORDS.makeLive;
+  // Their role must allow the step itself: write to go up to staging, publish to go live.
+  const mayStep = step.step === 'staging' ? gate.viewer.canEdit : gate.viewer.canPublish;
   const go = (override = false) => run(() => stepPage(state.path, version, override));
   const actions = [];
   const words = [base, state.note].filter(Boolean);
@@ -120,13 +122,13 @@ export function setupLive({ router, currentPath }) {
    words.push(gate.page.status === 'in_review' ? WORDS.asked('') : WORDS.needs(short));
    actions.push({ label: WORDS.approve, run: () => run(() => approvePage(state.path, version)) });
    if (gate.page.status === 'in_review') actions.push({ label: WORDS.requestChanges, quiet: true, run: () => setReviewPanel({ component: LiveChanges, props: { path: state.path, version, done: refresh, send: askChanges } }) });
-  } else if (step.canPromote) {
+  } else if (step.canPromote && mayStep) {
    if (short === 0 && step.needed) words.push(WORDS.approvedBy(step.have, step.needed));
    actions.push({ label, run: () => go(false) });
   } else if (short > 0) {
    words.push(WORDS.needs(short));
    if (gate.viewer.canRequest) actions.push({ label: WORDS.askSomeone, quiet: true, run: () => setReviewPanel({ component: LiveAsk, props: { path: state.path, version: gate.page.version, done: refresh } }) });
-   actions.push({ label, disabled: true, why: step.reason || WORDS.needs(short), run: () => {} });
+   if (mayStep) actions.push({ label, disabled: true, why: step.reason || WORDS.needs(short), run: () => {} });
    if (step.canOverride) {
     actions.push({
      label: WORDS.override,
