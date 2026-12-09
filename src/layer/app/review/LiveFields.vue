@@ -7,6 +7,7 @@
  // locked: it changes there.
  import { computed } from 'vue';
  import { definitions } from '#timbrr/blocks';
+ import { blockData } from '#timbrr/manifest';
  import { editLiveField, liveBlock, liveEdit } from '../composables/live-edit.js';
  import { valueAt } from '../utils/timbrr.js';
  import { WORDS } from './words.js';
@@ -21,19 +22,30 @@
  const locked = computed(() => Boolean(id.value && String(id.value).includes('.')));
  const block = computed(() => (id.value && !locked.value ? liveBlock(id.value) : null));
  const def = computed(() => (block.value ? byType.get(block.value.type) : null));
+ // What the block draws with: its data with its defaults filled in, so a
+ // choice never left blank shows the one the page uses.
+ const data = computed(() => (def.value ? blockData(def.value, block.value?.data) : (block.value?.data ?? {})));
 
  // A field's `when` ({ key: value } or { key: [values] }) against the block's data.
  const applies = (field) =>
   !field.when ||
   Object.entries(field.when).every(([key, want]) => {
-   const have = valueAt(block.value?.data, key);
+   const have = valueAt(data.value, key);
    return Array.isArray(want) ? want.includes(have) : have === want;
   });
  const fields = computed(() => (def.value?.fields ?? []).filter((field) => applies(field) && !field.hidden));
- const plain = computed(() => fields.value.filter((field) => PLAIN.has(field.widget)));
- const elsewhere = computed(() => fields.value.filter((field) => !PLAIN.has(field.widget)));
+ // A picture with nothing in it is chosen in the builder; words already on
+ // the page are typed there, so the panel holds the ones still empty.
+ const shown = (field) => {
+  if (!PLAIN.has(field.widget)) return false;
+  if (field.widget === 'image') return Boolean(value(field)?.src);
+  if (field.inline) return !value(field);
+  return true;
+ };
+ const plain = computed(() => fields.value.filter(shown));
+ const elsewhere = computed(() => fields.value.filter((field) => !PLAIN.has(field.widget) || (field.widget === 'image' && !value(field)?.src)));
 
- const value = (field) => valueAt(block.value?.data, field.key);
+ const value = (field) => valueAt(data.value, field.key);
  const set = (field, next) => editLiveField(id.value, field.key, next);
  const options = (field) => (Array.isArray(field.options) ? field.options : []).map((option) => (typeof option === 'object' ? option : { label: String(option), value: option }));
  const max = (field) => field.max ?? field.maxLength ?? (field.widget === 'textarea' ? 2000 : 300);

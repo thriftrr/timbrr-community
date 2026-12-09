@@ -160,3 +160,8 @@
 .rv-problem { margin: 0; color: #a23a2a; }
 .rv-bar__status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rv-bar__status.is-warn > span { color: #a23a2a; }
+
+/* A phone's bar: the save and the step on a second row, so nothing is cut off. */
+.rv.is-phone .rv-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 18px; padding: 5px 8px; }
+.rv.is-phone .rv-bar__status { flex-basis: 100%; justify-content: center; white-space: normal; }
+.rv.is-phone .rv-panel.is-sheet { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }

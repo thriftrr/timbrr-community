@@ -20,11 +20,14 @@ const answer = (event, status, message) => {
 
 // A write must come from a page on this same address: the cookie rides along
 // on any request the browser makes here, so another origin mustn't get to use it.
+// The hostname decides, not the port: these addresses are only ever served on
+// the standard ports, and a local `wrangler dev --host` names the host without
+// the port the browser used.
 export function sameOrigin(event) {
  const origin = getHeader(event, 'origin');
  if (!origin) return getHeader(event, 'sec-fetch-site') === 'same-origin';
  try {
-  return new URL(origin).host === getRequestURL(event).host;
+  return new URL(origin).hostname === getRequestURL(event).hostname;
  } catch {
   return false;
  }
