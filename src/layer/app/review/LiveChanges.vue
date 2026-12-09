@@ -42,7 +42,7 @@
   busy.value = true;
   problem.value = '';
   try {
-   await props.send(props.path, props.version ?? undefined, text.slice(0, 2000));
+   await props.send(props.path, props.version ?? undefined, text.slice(0, 1000));
    await props.done?.();
    emit('close');
   } catch (error) {
@@ -61,7 +61,7 @@
   </header>
   <label class="rv-field">
    <span class="rv-field__label">{{ WORDS.changesNote }}</span>
-   <textarea v-model="note" rows="3" maxlength="2000" />
+   <textarea v-model="note" rows="3" maxlength="1000" />
   </label>
   <template v-if="threads.length">
    <span class="rv-field__label">{{ WORDS.changesThreads }}</span>

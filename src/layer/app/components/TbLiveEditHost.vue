@@ -1,6 +1,6 @@
 <script setup>
  // The page's blocks while Edit is on, on a dev or staging address (the
- // studio's docs/live-edit.md, TIM-81). It plays the part the builder plays
+ // studio's docs/preview-edit.md, TIM-81). It plays the part the builder plays
  // for its canvas: it provides the canvas context (composables/canvas.js), so
  // every block draws its frame and tab and its text is typed into in place,
  // and it owns the page: a change lands in the copy drawn here

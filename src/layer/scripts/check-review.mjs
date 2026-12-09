@@ -42,7 +42,7 @@ ok(!/timbrr/i.test(words), 'no product name in its words');
 const overlay = ['app/review/Review.vue', 'app/review/review.css', 'app/review/anchor.js', 'app/review/api.js', 'app/review/live.js', 'app/review/LiveFields.vue', 'app/review/LiveAsk.vue', 'app/review/LiveChanges.vue'];
 for (const file of overlay) ok(!/timbrr(?!-preview|-review)/i.test(read(file).replace(/\/__timbrr\/(comments|live)/g, '').replace(/'#timbrr\/blocks'|'..\/utils\/timbrr\.js'/g, '')), `${file} names no product`);
 
-// Live edit (TIM-81, the studio's docs/live-edit.md): its own short list of
+// Live edit (TIM-81, the studio's docs/preview-edit.md): its own short list of
 // paths, each with its methods; nothing else goes on to the studio.
 for (const route of LIVE_ROUTES) ok(liveRoute(route.path) === route, route.path);
 for (const sub of ['', '../admin', 'edits/x', 'gate?x', 'comments', 'pages', 'live', 'EDITS']) equal(liveRoute(sub), undefined, sub || '(none)');

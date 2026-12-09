@@ -2,7 +2,7 @@ import { reactive, toRaw } from 'vue';
 import { findBlockDeep } from '../utils/split.js';
 import { valueAt } from '../utils/timbrr.js';
 
-// Live edit on a dev or staging address (the studio's docs/live-edit.md,
+// Live edit on a dev or staging address (the studio's docs/preview-edit.md,
 // TIM-81): Edit on the preview bar, then type on the page itself. The page's
 // own blocks become editable in place, exactly as on the builder's canvas
 // (TbText, TbRich, the block tabs), with this page as their host instead of

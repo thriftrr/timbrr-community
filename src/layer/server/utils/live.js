@@ -4,7 +4,7 @@ import { sameOrigin } from './comments.js';
 import { liveRoute } from './live-routes.js';
 
 // Live edit and the preview bar's steps on a dev or staging address (the
-// studio's docs/live-edit.md, TIM-81): passed on to the studio with the
+// studio's docs/preview-edit.md, TIM-81): passed on to the studio with the
 // visitor's own pass from the HttpOnly cookie, which page code never sees.
 // The studio decides everything (the person, their role, the address, the
 // version, the site's rules); this only refuses what's plainly wrong before

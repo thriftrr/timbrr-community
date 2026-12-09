@@ -17,7 +17,7 @@
 
  // As on the canvas: a site with no name or address to show isn't framed.
  const framed = computed(() => Boolean(site.value.name || site.value.domain));
- // Edit on a dev or staging address's bar (docs/live-edit.md in the studio):
+ // Edit on a dev or staging address's bar (docs/preview-edit.md in the studio):
  // the same blocks, typed into in place (TbLiveEditHost). Never on a live site:
  // only the overlay turns it on, and only those addresses load the overlay.
  const editing = computed(() => liveEdit.on && !locked.value);

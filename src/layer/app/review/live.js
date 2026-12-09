@@ -8,7 +8,7 @@ import LiveChanges from './LiveChanges.vue';
 import { WORDS } from './words.js';
 
 // Live edit and the bar's steps on a dev or staging address (the studio's
-// docs/live-edit.md, TIM-81; Doop nWOT-3JxVy, "Live edit" and "Environments
+// docs/preview-edit.md, TIM-81; Doop nWOT-3JxVy, "Live edit" and "Environments
 // & rules"). The studio's gate for this page (GET /__timbrr/live/gate) says
 // who is looking and what they may do:
 //
