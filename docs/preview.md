@@ -70,3 +70,33 @@ pages are behind the gate too. What's in `public/` and the built files aren't:
 they're code, not content, so don't put anything private there.
 
 `NUXT_TIMBRR_PREVIEW_DOMAIN` changes the domain, `localhost` in development.
+
+## Editing on the page (Edit)
+
+The studio's `docs/preview-edit.md` (TIM-81). On the address where a site's
+working copy is changed, someone signed in who can change pages picks **Edit**
+on the bar (or presses E), and the page's own blocks become editable in place:
+
+- **`app/components/TbLiveEditHost.vue`** draws the page's blocks while Edit is
+  on (`pages/[...slug].vue` swaps it in for `TbBlocks`). It provides the same
+  canvas context the builder's canvas does (`composables/canvas.js`; field
+  names and tools from `utils/canvas-fields.js`, shared with
+  `pages/__timbrr/canvas.vue`), so `TbText` and `TbRich` are typed into and
+  each block draws its frame and tab. Nothing is dragged or dropped; a block
+  from the Library stays locked and its tab opens the builder at it. Links and
+  buttons do nothing while editing; a click picks the block.
+- **`app/composables/live-edit.js`** holds the copy drawn there and the edits
+  waiting to go, and sends them 0.8 seconds after the last one to
+  `POST /__timbrr/live/edits`, with the page's version. A 409 stops saving
+  until a reload. ⌘Z / ⇧⌘Z undo and redo outside a field.
+- **`app/review/live.js`** (the overlay) reads the studio's gate for the page
+  (`/__timbrr/live/gate`), registers Edit only when the studio says this person
+  can edit here ("Edit on Dev ↗" one address up), opens the block panel
+  (`LiveFields.vue`), and fills the bar's right end: the save, then the next
+  step under the site's rules, Ask someone (`LiveAsk.vue`), Approve, Request
+  changes (`LiveChanges.vue`) and Override. The overlay gained
+  `setReviewPanel` and `actions` on `setReviewStatus` (`registry.js`).
+- **`server/utils/live.js`** passes `/__timbrr/live/<name>` on to the studio's
+  `/api/preview/sites/<slug>/<name>` with the visitor's token, only for the
+  names in `server/utils/live-routes.js`, only on these addresses (a 404
+  anywhere else), and writes only from a page on the same address.
