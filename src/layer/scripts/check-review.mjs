@@ -78,4 +78,16 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(!/Workshop|(dev|staging): *'Preview'/.test(read('app/review/words.js') + read('app/review/names.js') + read('app/review/live.js')), "the studio's own names aren't written into the overlay");
 }
 
-console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio');
+// On a phone nothing of a sheet is under the toolbar: it steps aside for a
+// comment sheet, and a mode's panel sits above it, over the pins.
+{
+ const css = read('app/review/review.css');
+ const vue = read('app/review/Review.vue');
+ ok(/\.rv\.is-phone\.has-sheet \.rv-bar[^{]*\{\s*display: none;/.test(css), 'the toolbar steps aside for a comment sheet on a phone');
+ ok(/'has-sheet': sheetUp/.test(vue) && /sheetUp = computed\(\(\) => phone\.value && Boolean\(composer\.value \|\| current\.value \|\| side\.value\)\)/.test(vue), 'every comment sheet counts: composer, thread, list');
+ ok(/\.rv\.is-phone \.rv-panel\.is-sheet \{[^}]*bottom: var\(--rv-bar-space/.test(css) && /'--rv-bar-space'/.test(vue), "a panel sits above the toolbar's measured height");
+ const z = (sel) => Number(new RegExp(`\\${sel} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
+ ok(z('.rv-panel') > z('.rv-pins'), 'a panel is drawn over the pins');
+}
+
+console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets clear of the toolbar');
