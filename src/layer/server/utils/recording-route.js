@@ -5,14 +5,16 @@ import { PREVIEW_COOKIE, studioApi } from './preview.js';
 import { relayRecording } from './recordings.js';
 import { visitorAddress } from './visitor.js';
 
-// Both /__timbrr/rec routes: what h3 reads off the request, handed to
+// The /__timbrr/rec routes: what h3 reads off the request, handed to
 // relayRecording (server/utils/recordings.js), which decides. `id` is '' for
-// a start. Never sets a cookie.
-export async function recordingRoute(event, id) {
+// a start; `forget` is true for /__timbrr/rec/<id>/forget. Never sets a
+// cookie.
+export async function recordingRoute(event, id, { forget = false } = {}) {
  setResponseHeaders(event, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
  const config = useRuntimeConfig(event);
  const { status, body } = await relayRecording({
   id,
+  forget,
   api: studioApi(event),
   site: String(config.public.site ?? '').trim(),
   relay: String(config.timbrr?.relaySecret ?? ''),
