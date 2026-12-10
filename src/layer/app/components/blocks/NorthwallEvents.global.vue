@@ -303,7 +303,7 @@
    <template v-if="!failed">
     <details v-if="subscribe" ref="menu" class="nw-ev__add">
      <summary class="tb-button tb-button--solid">
-      <span class="tb-button__label">{{ data.subscribe_label || 'Add to my calendar' }}</span>
+      <span class="tb-spread" :data-spread="data.subscribe_label || 'Add to my calendar'"><span class="tb-button__label">{{ data.subscribe_label || 'Add to my calendar' }}</span></span>
       <svg class="nw-ev__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
      </summary>
      <ul class="nw-ev__addmenu" role="list">
@@ -366,7 +366,7 @@
      </div>
     </dl>
     <button v-if="open.url" type="button" class="tb-button tb-button--solid nw-ev__book nw-ev__bookbtn" :disabled="!!canvas" @click="book">
-     <span class="tb-button__label">{{ data.book_label || 'Book now' }}</span>
+     <span class="tb-spread" :data-spread="data.book_label || 'Book now'"><span class="tb-button__label">{{ data.book_label || 'Book now' }}</span></span>
     </button>
    </div>
   </dialog>

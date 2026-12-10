@@ -144,9 +144,9 @@
        </ul>
        <p v-if="hasLink(tile)" class="nw-x__more">
         <component :is="link(tile.href).is" v-bind="link(tile.href, tile.newTab).bind" class="nw-x__link">
-         <span class="nw-x__label">
-          <TbText v-if="tile.at" :data="data" :field="at(tile, 'link_label')" />
-          <template v-else>{{ tile.link_label }}</template>
+         <span class="tb-spread" :data-spread="tile.link_label">
+          <TbText v-if="tile.at" :data="data" :field="at(tile, 'link_label')" class="nw-x__label" />
+          <span v-else class="nw-x__label">{{ tile.link_label }}</span>
          </span>
          <span class="nw-x__arrow" aria-hidden="true">→</span>
         </component>
