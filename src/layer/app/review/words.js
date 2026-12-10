@@ -41,6 +41,7 @@ export const WORDS = {
  close: 'Close',
  sending: 'Sending…',
  shortcut: 'C',
+ // Fallback names for each address, until the studio's gate says its own (names.js).
  dev: 'Dev',
  staging: 'Staging',
  ago: (n, unit) => `${n}${unit} ago`,
@@ -57,7 +58,7 @@ export const WORDS = {
  conflict: 'Someone else changed this page. Reload to see it.',
  reload: 'Reload',
  undo: 'Undo',
- promoteTo: (env) => `Promote to ${env}`,
+ sendTo: (env) => `Send to ${env}`,
  makeLive: 'Make it live',
  live: 'Live',
  needs: (n) => `Needs ${n} approval${n === 1 ? '' : 's'}`,

@@ -40,7 +40,7 @@ ok(/timbrr:comments[\s\S]{0,80}if \(!preview\) commentBadges\.apply/.test(read('
 const words = JSON.stringify(Object.values(WORDS).map((word) => (typeof word === 'function' ? word('x', 'm') : word)));
 ok(!/timbrr/i.test(words), 'no product name in its words');
 const overlay = ['app/review/Review.vue', 'app/review/review.css', 'app/review/anchor.js', 'app/review/api.js', 'app/review/live.js', 'app/review/LiveFields.vue', 'app/review/LiveAsk.vue', 'app/review/LiveChanges.vue'];
-for (const file of overlay) ok(!/timbrr(?!-preview|-review)/i.test(read(file).replace(/\/__timbrr\/(comments|live)/g, '').replace(/'#timbrr\/blocks'|'..\/utils\/timbrr\.js'/g, '')), `${file} names no product`);
+for (const file of overlay) ok(!/timbrr(?!-preview|-review)/i.test(read(file).replace(/\/__timbrr\/(comments|live)/g, '').replace(/'#timbrr\/(blocks|manifest)'|'..\/utils\/timbrr\.js'/g, '')), `${file} names no product`);
 
 // Live edit (TIM-81, the studio's docs/preview-edit.md): its own short list of
 // paths, each with its methods; nothing else goes on to the studio.
@@ -59,4 +59,23 @@ ok(/on: false,/.test(read('app/composables/live-edit.js')), 'Edit starts off');
 ok(!/liveEdit\.on = true/.test(read('app/plugins/review.client.js')) && /liveEdit\.on = true/.test(read('app/review/live.js')), 'only the overlay turns Edit on');
 ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit only for someone the studio says can edit');
 
-console.log('✔ check-review: routes, preview-only, live edit, no product name');
+// What each address is called comes from the studio's gate (TIM-85), with
+// plain fallbacks for an older studio, and nothing else names them.
+{
+ const { envNames, envName, setEnvNames } = await import('../app/review/names.js');
+ equal(envName('dev'), WORDS.dev, 'before the gate: the fallback dev name');
+ equal(envName('staging'), WORDS.staging, 'before the gate: the fallback staging name');
+ setEnvNames(undefined);
+ setEnvNames({ dev: 42, staging: '', production: 'x'.repeat(41) });
+ equal(envName('dev'), WORDS.dev, 'an old studio or a bad answer keeps the fallbacks');
+ equal(envNames.production, WORDS.live, 'a name that is too long is not taken');
+ setEnvNames({ dev: 'Workshop', staging: ' Preview ', production: 'Live' });
+ equal(envName('dev'), 'Workshop', "the gate's dev name");
+ equal(envName('staging'), 'Preview', "the gate's staging name, trimmed");
+ equal(WORDS.sendTo(envName('staging')), 'Send to Preview', 'the step reads as the studio says it');
+ ok(/setEnvNames\(state\.gate\?\.names\);\s*if \(viewer && !registered\) register\(viewer\);/.test(read('app/review/live.js')), 'the gate names the addresses before Edit is registered');
+ for (const file of ['app/review/live.js', 'app/review/Review.vue']) ok(!/WORDS\.(dev|staging)\b/.test(read(file)), `${file} takes the address names from names.js`);
+ ok(!/Workshop|(dev|staging): *'Preview'/.test(read('app/review/words.js') + read('app/review/names.js') + read('app/review/live.js')), "the studio's own names aren't written into the overlay");
+}
+
+console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio');
