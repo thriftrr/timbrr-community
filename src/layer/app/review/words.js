@@ -87,6 +87,7 @@ export const WORDS = {
  replaceInBuilder: 'Replace in builder ↗',
  changeInBuilder: 'Change in builder ↗',
  aFile: 'A file',
+ pictureMissing: "This picture can't be shown here. Replace it in the builder.",
  styleGroup: 'Style',
  details: 'Details',
  tapToEdit: 'Tap something on the page to change it',

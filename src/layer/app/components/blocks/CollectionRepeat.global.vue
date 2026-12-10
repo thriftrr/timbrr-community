@@ -13,7 +13,7 @@
  const listed = computed(() => sent.value?.lists?.[`${scope?.id}:source`] ?? null);
  const what = computed(() => {
   const collection = listed.value?.collection;
-  if (!props.data.source?.collection) return 'Pick a collection for this repeat in the panel on the right.';
+  if (!props.data.source?.collection) return `Pick a collection for this repeat ${settingsPlace(canvas)}.`;
   if (!collection) return `Repeats for each entry of ${props.data.source.collection}.`;
   const shown = Math.min(listed.value.total, 20, props.data.source.limit ?? 12);
   return `Repeats for each ${collection.singular.toLowerCase()}: ${shown} on the site now.`;

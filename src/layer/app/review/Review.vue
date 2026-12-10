@@ -710,8 +710,10 @@
      </button>
     </template>
     <button v-if="phone" type="button" class="rv-bar__icon rv-bar__more" :aria-label="WORDS.more" :title="review.status?.text || WORDS.more" :aria-expanded="moreOpen" @click="moreOpen = true">
-     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
-     <i v-if="review.status" class="rv-bar__badge" :class="[review.status.tone ? `is-${review.status.tone}` : '', { 'is-step': statusActions.some((action) => !action.quiet && !action.disabled) }]" />
+     <span class="rv-bar__moreicon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+      <i v-if="review.status" class="rv-bar__badge" :class="[review.status.tone ? `is-${review.status.tone}` : '', { 'is-step': statusActions.some((action) => !action.quiet && !action.disabled) }]" />
+     </span>
     </button>
     <button v-if="!docked" type="button" class="rv-bar__icon rv-bar__fold" :aria-label="WORDS.hideTools" :title="`${WORDS.hideTools} (Esc)`" aria-expanded="true" @click="fold">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>

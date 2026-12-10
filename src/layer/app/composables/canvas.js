@@ -33,6 +33,13 @@ export function useCanvas() {
  return inject(CANVAS_KEY, null);
 }
 
+// Where a block's other settings are: the studio's panel on the right in the
+// builder; on the page itself (live edit, TbLiveEditHost: `onPage`) there's
+// no such panel, so the hint names the builder.
+export function settingsPlace(canvas) {
+ return canvas?.onPage ? 'in the builder' : 'in the panel on the right';
+}
+
 // Where a block sits (docs/sub-blocks.md): 'page', or 'column' / 'column-wide'
 // inside a Split. A Split's column provides it; useBlockPlace reads it.
 export const PLACE_KEY = Symbol('timbrr-place');

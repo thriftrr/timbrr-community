@@ -304,7 +304,7 @@
 
    <p v-if="data.count && counted && !standIn && !controls" class="tb-collection-list__count" aria-live="polite">{{ counted }}</p>
 
-   <p v-if="canvas && !source.collection" class="tb-collection-list__empty">Pick a collection for this list in the panel on the right.</p>
+   <p v-if="canvas && !source.collection" class="tb-collection-list__empty">Pick a collection for this list {{ settingsPlace(canvas) }}.</p>
    <div v-else-if="!entries.length && rows && narrowed" class="tb-collection-list__loosen">
     <h3 class="tb-collection-list__loosen-title">{{ askedLine }}</h3>
     <p v-if="loose?.instead" class="tb-collection-list__loosen-words">{{ loose.instead }}</p>
