@@ -1,7 +1,7 @@
 <script setup>
  // The site's front door. With a site set up here (NUXT_PUBLIC_SITE, or the
  // address on a dev or staging host) it's the published home page, drawn by
- // the same TbPublishedPage that pages/[...slug].vue draws every other
+ // the same TbPageView that pages/[...slug].vue draws every other
  // address with: a site's own index.vue wins over the catch-all for /, so
  // without this the home page published in the studio would never show.
  // Drawing its own copy here is how the home page lost Edit on the preview,
@@ -31,7 +31,7 @@
 </script>
 
 <template>
- <TbPublishedPage v-if="published" :site="site" :page="page" :blocks="blocks" :page-style="style" />
+ <TbPageView v-if="published" :site="site" :page="page" :blocks="blocks" :page-style="style" />
  <main v-else id="main">
   <TbBlocks :blocks="shelf" />
  </main>

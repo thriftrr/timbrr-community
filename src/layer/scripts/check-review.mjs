@@ -53,9 +53,9 @@ ok(/const route = preview && liveRoute\(sub\);\s*if \(!route\) return answer\(ev
 ok(/method !== 'GET' && !sameOrigin\(event\)/.test(live), 'live edit: writes must come from the address itself');
 ok(/authorization: `Bearer \$\{token\}`/.test(live) && !/set-cookie/i.test(live), 'live edit: the token goes on from the cookie, never back');
 // The page's blocks are only editable while the overlay says Edit, and only the overlay (a preview's own chunk) can.
-const page = read('app/components/TbPublishedPage.vue');
+const page = read('app/components/TbPageView.vue');
 ok(/const editing = computed\(\(\) => liveEdit\.on/.test(page) && /<TbLiveEditHost v-if="editing"/.test(page), 'the page edits only in Edit mode');
-// Every page that draws a published page does it through TbPublishedPage,
+// Every page that draws a published page does it through TbPageView,
 // so none can lose Edit: the starter's own index.vue wins for / and drew
 // its own copy without it, so the home page never became editable (TIM-89).
 {
@@ -65,11 +65,11 @@ ok(/const editing = computed\(\(\) => liveEdit\.on/.test(page) && /<TbLiveEditHo
  // who never edit, and it draws its own frame on purpose.
  const SHARE = 'app/pages/__timbrr/preview/[token].vue';
  const drawsPage = (source) => /useTimbrrPage\(/.test(source) && /const \{[^}]*\bblocks\b[^}]*\} = await useTimbrrPage|published\?\.blocks/.test(source);
- const pageFiles = [...vueFiles('app/pages'), ...vueFiles('../starter/app/pages')].filter((file) => file !== SHARE && drawsPage(read(file)));
- for (const must of ['app/pages/[...slug].vue', '../starter/app/pages/index.vue']) ok(pageFiles.includes(must), `${must} draws a published page`);
+ const pageFiles = [...vueFiles('app/pages'), ...vueFiles('../starter/app/pages'), 'app/components/TbPublishedPage.vue'].filter((file) => file !== SHARE && drawsPage(read(file)));
+ for (const must of ['app/pages/[...slug].vue', '../starter/app/pages/index.vue', 'app/components/TbPublishedPage.vue']) ok(pageFiles.includes(must), `${must} draws a published page`);
  for (const file of pageFiles) {
   const source = read(file);
-  ok(/<TbPublishedPage\b/.test(source) && !/<TbLiveEditHost|<TbSiteHeader|class="tb-page"/.test(source), `${file} draws it through TbPublishedPage, not a copy of its own (the home page too)`);
+  ok(/<TbPageView\b/.test(source) && !/<TbLiveEditHost|<TbSiteHeader|class="tb-page"/.test(source), `${file} draws it through TbPageView, not a copy of its own (the home page too)`);
  }
 }
 ok(/on: false,/.test(read('app/composables/live-edit.js')), 'Edit starts off');
