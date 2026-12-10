@@ -9,11 +9,16 @@
  // composer is like the studio's Flag panel: ⌘Enter sends, Esc puts it away
  // and keeps the draft, a picture of the screen goes along unless unticked.
  // A guest (the preview password or a link) gives a name once. Everything is
- // plain text, drawn as text. On a phone the composer, thread and list are
- // sheets from the bottom, and the toolbar steps aside while one is up (it
- // would cover the sheet's last rows: Reply, Send). A panel another mode
- // opened (live edit's fields) keeps the toolbar, since it holds the save
- // and the next step, and sits above it instead.
+ // plain text, drawn as text. On a phone (TIM-91) the toolbar is one short
+ // row (the modes, the open count, More, fold) and everything else is a sheet
+ // from the bottom with a handle: the composer, a thread, the list, More (the
+ // save, the page's next step, pins) and a panel another mode opened. A
+ // panel can open as a peek (live edit's fields: the block's name, Details,
+ // Done) so the page stays free to type on; it carries the save and next step
+ // in its foot. The toolbar steps aside while a sheet is up. Everything sits
+ // in the part of the window that shows (visualViewport), so Safari's own
+ // bars and the keyboard never cover it, and the page under an open sheet
+ // doesn't scroll.
  import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
  import { anchorAt, blockBox, placeOf } from './anchor.js';
  import { deleteComment, editComment, pictureUrl, readComments, resolveThread, screenPicture, sendComment, uploadPicture } from './api.js';
@@ -67,7 +72,21 @@
  // How much of the bottom the toolbar takes: its height, where it sits and a gap.
  const barSpace = ref(0);
  const barSize = reactive({ width: 0, height: 0 });
- const viewport = reactive({ width: window.innerWidth, height: window.innerHeight });
+ // The part of the window that shows. On a phone the browser's bars and the
+ // keyboard take some of it (visualViewport): the bar and the sheets are
+ // placed in what's left. `below` is what's hidden under the bottom of it.
+ const viewport = reactive({ width: window.innerWidth, height: window.innerHeight, top: 0, left: 0, below: 0 });
+ const safe = ref(null); // a probe the height of the bottom safe area
+ const safeBottom = ref(0);
+ function readViewport() {
+  const vv = window.visualViewport;
+  viewport.width = Math.round(vv?.width ?? window.innerWidth);
+  viewport.height = Math.round(vv?.height ?? window.innerHeight);
+  viewport.top = Math.round(vv?.offsetTop ?? 0);
+  viewport.left = Math.round(vv?.offsetLeft ?? 0);
+  viewport.below = Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.top));
+  safeBottom.value = Math.round(safe.value?.getBoundingClientRect().height ?? 0);
+ }
  function measureBar() {
   const box = bar.value?.getBoundingClientRect();
   barSize.width = box ? Math.ceil(box.width) : 0;
@@ -88,8 +107,8 @@
  const drag = reactive({ on: false, x: 0, y: 0, edge: '', moved: false });
  const barStyle = computed(() => {
   if (drag.on) return { left: `${drag.x}px`, top: `${drag.y}px` };
-  const corner = cornerFor(shownPlace.value, barSize.width, barSize.height, viewport.width, viewport.height);
-  return { left: `${corner.left}px`, top: `${corner.top}px` };
+  const corner = cornerFor(shownPlace.value, barSize.width, barSize.height, viewport.width, viewport.height - safeBottom.value);
+  return { left: `${corner.left + viewport.left}px`, top: `${corner.top + viewport.top}px` };
  });
  const unfold = () => barPlace.set({ collapsed: false });
  function fold() {
@@ -152,8 +171,7 @@
  }
  const edgeGuides = EDGES;
  function onWindowResize() {
-  viewport.width = window.innerWidth;
-  viewport.height = window.innerHeight;
+  readViewport();
  }
 
  function currentPath() {
@@ -197,7 +215,60 @@
  const number = (thread) => open.value.length - open.value.indexOf(thread);
  const current = computed(() => threads.value.find((thread) => thread.id === openId.value) ?? null);
  // A comment sheet is up on a phone: the composer, a thread or the list.
- const sheetUp = computed(() => phone.value && Boolean(composer.value || current.value || side.value));
+ const moreOpen = ref(false); // a phone's More sheet
+ const sheetUp = computed(() => phone.value && Boolean(composer.value || current.value || side.value || moreOpen.value || review.panel));
+
+ // ── A phone's sheets ──
+ // A panel that asked to peek opens as its head only; Details (or a drag up)
+ // opens the rest, a drag down closes it a step at a time.
+ const panelPeek = ref(false);
+ watch(
+  () => review.panel,
+  (panel, before) => {
+   if (panel?.component !== before?.component) panelPeek.value = Boolean(panel?.peek);
+  },
+ );
+ function closePanelSheet() {
+  if (review.panel?.peek && !panelPeek.value) return void (panelPeek.value = true);
+  setReviewPanel(null);
+ }
+ // The page under an open sheet doesn't scroll (a peek leaves it free).
+ const lockScroll = computed(() => phone.value && (Boolean(composer.value || current.value || side.value || moreOpen.value) || Boolean(review.panel && !panelPeek.value)));
+ function setScrollLock(on) {
+  for (const el of [document.documentElement, document.body]) el.style.overflow = on ? 'hidden' : '';
+ }
+ watch(lockScroll, setScrollLock);
+ // A drag on a sheet's handle: down far enough closes it (or folds a panel
+ // back to its peek), up opens a peek. The sheet follows the finger meanwhile.
+ let sheetDrag = null;
+ function onSheetDown(event, close, expand) {
+  const sheet = event.currentTarget.closest('[data-sheet]');
+  if (!sheet) return;
+  sheetDrag = { y: event.clientY, dy: 0, sheet, close, expand };
+  event.currentTarget.setPointerCapture?.(event.pointerId);
+  window.addEventListener('pointermove', onSheetMove);
+  window.addEventListener('pointerup', onSheetUp, { once: true });
+  window.addEventListener('pointercancel', onSheetUp, { once: true });
+ }
+ function onSheetMove(event) {
+  if (!sheetDrag) return;
+  sheetDrag.dy = event.clientY - sheetDrag.y;
+  sheetDrag.sheet.style.transform = `translateY(${Math.max(0, sheetDrag.dy)}px)`;
+ }
+ function onSheetUp() {
+  window.removeEventListener('pointermove', onSheetMove);
+  if (!sheetDrag) return;
+  const { dy, sheet, close, expand } = sheetDrag;
+  sheet.style.transform = '';
+  sheetDrag = null;
+  if (dy > 70) close?.();
+  else if (dy < -30) expand?.();
+  else if (Math.abs(dy) < 6) (expand ?? close)?.(); // a tap: a peek opens, anything else closes
+ }
+ // The status's steps, for a phone's More sheet and a panel's foot.
+ const statusActions = computed(() => review.status?.actions ?? (review.status?.action ? [review.status.action] : []));
+ // A mode's name on a phone's short bar: "Edit on Workshop ↗" is "Edit ↗".
+ const shortLabel = (label) => (phone.value && label.length > 9 && label.endsWith('↗') ? `${label.split(' ')[0]} ↗` : label);
  const me = computed(() => data.value?.me ?? { guest: false, name: '', canResolve: false });
  const needsName = computed(() => me.value.guest && !me.value.name);
  const commenting = computed(() => review.mode === 'comment');
@@ -247,6 +318,7 @@
  }
  function onKey(event) {
   if (event.key === 'Escape') {
+   if (moreOpen.value) return void (moreOpen.value = false);
    if (composer.value) return void (composer.value = null);
    if (openId.value) return void (openId.value = '');
    if (side.value) return void (side.value = false);
@@ -418,6 +490,9 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', measure);
   window.addEventListener('resize', onWindowResize);
+  window.visualViewport?.addEventListener('resize', onWindowResize);
+  window.visualViewport?.addEventListener('scroll', onWindowResize);
+  readViewport();
   barPlace.load();
   watcher = new ResizeObserver(measure);
   watcher.observe(document.body);
@@ -436,7 +511,11 @@
   window.removeEventListener('scroll', onScroll);
   window.removeEventListener('resize', measure);
   window.removeEventListener('resize', onWindowResize);
+  window.visualViewport?.removeEventListener('resize', onWindowResize);
+  window.visualViewport?.removeEventListener('scroll', onWindowResize);
   window.removeEventListener('pointermove', onBarMove);
+  window.removeEventListener('pointermove', onSheetMove);
+  setScrollLock(false);
   barPlace.flush();
   watcher?.disconnect();
  });
@@ -461,7 +540,13 @@
 </script>
 
 <template>
- <div ref="area" class="rv" :class="{ 'is-phone': phone, 'has-sheet': sheetUp }" :style="barSpace ? { '--rv-bar-space': `${barSpace}px` } : null">
+ <div
+  ref="area"
+  class="rv"
+  :class="{ 'is-phone': phone, 'has-sheet': sheetUp }"
+  :style="{ '--rv-bar-space': barSpace ? `${barSpace}px` : null, '--rv-below': `${viewport.below}px`, '--rv-vh': `${viewport.height}px` }"
+ >
+  <i ref="safe" class="rv-safe" aria-hidden="true" />
   <!-- Pins, in page pixels: they scroll with the page. -->
   <div v-if="pins && state === 'ready'" class="rv-pins">
    <button
@@ -481,7 +566,8 @@
   <div v-if="composer" class="rv-pin rv-pin--new" :style="{ left: `${composer.left}px`, top: `${composer.top}px` }" aria-hidden="true">+</div>
 
   <!-- The composer -->
-  <form v-if="composer" class="rv-card" :class="{ 'rv-sheet': phone }" :style="composerStyle" @submit.prevent="send" @paste="onPaste">
+  <form v-if="composer" class="rv-card" :class="{ 'rv-sheet': phone }" :style="composerStyle" data-sheet @submit.prevent="send" @paste="onPaste">
+   <button v-if="phone" type="button" class="rv-handle" :aria-label="WORDS.cancel" @pointerdown="onSheetDown($event, () => (composer = null))"><i /></button>
    <p class="rv-card__title">{{ WORDS.write }}</p>
    <label v-if="needsName" class="rv-field">
     <span>{{ WORDS.yourName }}</span>
@@ -503,7 +589,8 @@
   </form>
 
   <!-- A thread -->
-  <section v-if="current && !composer" class="rv-card rv-thread" :class="{ 'rv-sheet': phone }" :style="threadStyle" :aria-label="WORDS.comments">
+  <section v-if="current && !composer" class="rv-card rv-thread" :class="{ 'rv-sheet': phone }" :style="threadStyle" :aria-label="WORDS.comments" data-sheet>
+   <button v-if="phone" type="button" class="rv-handle" :aria-label="WORDS.dragToClose" @pointerdown="onSheetDown($event, () => (openId = ''))"><i /></button>
    <button type="button" class="rv-x" :aria-label="WORDS.close" @click="openId = ''">×</button>
    <div v-for="comment in [current, ...current.replies]" :key="comment.id" class="rv-comment">
     <p class="rv-who">
@@ -543,7 +630,8 @@
   </section>
 
   <!-- The list -->
-  <aside v-if="side" class="rv-side" :class="{ 'rv-sheet': phone }" :aria-label="WORDS.comments">
+  <aside v-if="side" class="rv-side" :class="{ 'rv-sheet': phone }" :aria-label="WORDS.comments" data-sheet>
+   <button v-if="phone" type="button" class="rv-handle" :aria-label="WORDS.dragToClose" @pointerdown="onSheetDown($event, () => (side = false))"><i /></button>
    <header class="rv-side__head">
     <b>{{ WORDS.comments }} · {{ envName(kind) }}</b>
     <button type="button" class="rv-x" :aria-label="WORDS.close" @click="side = false">×</button>
@@ -611,20 +699,24 @@
    </button>
    <template v-else>
     <span class="rv-modes">
-     <button v-for="mode in modes" :key="mode.key" type="button" :aria-pressed="review.mode === mode.key" :title="mode.shortcut ? `${mode.label} (${mode.shortcut})` : mode.label" @click="setReviewMode(mode.key)">{{ mode.label }}</button>
+     <button v-for="mode in modes" :key="mode.key" type="button" :aria-pressed="review.mode === mode.key" :title="mode.shortcut ? `${mode.label} (${mode.shortcut})` : mode.label" @click="setReviewMode(mode.key)">{{ shortLabel(mode.label) }}</button>
     </span>
     <template v-if="state === 'ready'">
      <button type="button" class="rv-bar__count" :aria-pressed="side" :title="WORDS.comments" @click="side = !side">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>{{ open.length }}<span class="rv-sr"> {{ WORDS.comments }}</span>
      </button>
-     <button type="button" class="rv-bar__icon" :aria-pressed="pins" :title="pins ? WORDS.hidePins : WORDS.pins" :aria-label="pins ? WORDS.hidePins : WORDS.pins" @click="togglePins">
+     <button v-if="!phone" type="button" class="rv-bar__icon" :aria-pressed="pins" :title="pins ? WORDS.hidePins : WORDS.pins" :aria-label="pins ? WORDS.hidePins : WORDS.pins" @click="togglePins">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.4 7-12a7 7 0 1 0-14 0c0 4.6 7 12 7 12Z" /><circle cx="12" cy="10" r="2.5" /></svg>
      </button>
     </template>
+    <button v-if="phone" type="button" class="rv-bar__icon rv-bar__more" :aria-label="WORDS.more" :title="review.status?.text || WORDS.more" :aria-expanded="moreOpen" @click="moreOpen = true">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+     <i v-if="review.status" class="rv-bar__badge" :class="[review.status.tone ? `is-${review.status.tone}` : '', { 'is-step': statusActions.some((action) => !action.quiet && !action.disabled) }]" />
+    </button>
     <button v-if="!docked" type="button" class="rv-bar__icon rv-bar__fold" :aria-label="WORDS.hideTools" :title="`${WORDS.hideTools} (Esc)`" aria-expanded="true" @click="fold">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    <span v-if="review.status" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">
+    <span v-if="review.status && !phone" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">
      <span>{{ review.status.text }}</span>
      <button
       v-for="action in review.status.actions ?? (review.status.action ? [review.status.action] : [])"
@@ -642,8 +734,30 @@
    </template>
   </div>
   <!-- A panel another mode opened (registry.js: live edit's fields, Ask someone, Request changes). -->
-  <section v-if="review.panel" class="rv-panel" :class="{ 'is-sheet': phone }">
-   <component :is="review.panel.component" v-bind="review.panel.props" :phone="phone" @close="setReviewPanel(null)" />
+  <section v-if="review.panel" class="rv-panel" :class="{ 'is-sheet': phone, 'is-peek': phone && panelPeek }" data-sheet>
+   <button v-if="phone" type="button" class="rv-handle" :aria-label="panelPeek ? WORDS.details : WORDS.dragToClose" @pointerdown="onSheetDown($event, closePanelSheet, panelPeek ? () => (panelPeek = false) : null)"><i /></button>
+   <div class="rv-panel__body">
+    <component :is="review.panel.component" v-bind="review.panel.props" :phone="phone" :peek="phone && panelPeek" @close="setReviewPanel(null)" @expand="panelPeek = false" />
+   </div>
+   <footer v-if="phone && review.panel.peek && review.status" class="rv-panel__foot" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">
+    <span class="rv-grow">{{ review.status.text }}</span>
+    <button v-for="action in statusActions" :key="action.label" type="button" class="rv-button" :class="action.quiet ? '' : 'rv-button--go'" :disabled="action.disabled" :title="action.why || ''" @click="action.run()">{{ action.label }}</button>
+   </footer>
+  </section>
+  <!-- A phone's More: the save, the page's next step, pins. -->
+  <section v-if="phone && moreOpen" class="rv-card rv-sheet rv-more" :aria-label="WORDS.pageSteps" data-sheet>
+   <button type="button" class="rv-handle" :aria-label="WORDS.dragToClose" @pointerdown="onSheetDown($event, () => (moreOpen = false))"><i /></button>
+   <header class="rv-panel__head">
+    <strong class="rv-panel__title">{{ WORDS.pageSteps }}</strong>
+    <button type="button" class="rv-button" @click="moreOpen = false">{{ WORDS.done }}</button>
+   </header>
+   <p v-if="review.status?.text" class="rv-more__status" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">{{ review.status.text }}</p>
+   <p v-else-if="!statusActions.length" class="rv-panel__hint">{{ WORDS.nothingToDo }}</p>
+   <div v-if="statusActions.length" class="rv-more__actions">
+    <button v-for="action in statusActions" :key="action.label" type="button" class="rv-button" :class="action.quiet ? '' : 'rv-button--go'" :disabled="action.disabled" @click="action.run()">{{ action.label }}</button>
+    <small v-for="action in statusActions.filter((each) => each.disabled && each.why)" :key="`why-${action.label}`" class="rv-field__help">{{ action.why }}</small>
+   </div>
+   <label v-if="state === 'ready'" class="rv-more__row"><span>{{ WORDS.pins }}</span><input type="checkbox" role="switch" :checked="pins" @change="togglePins" /></label>
   </section>
   <p v-if="commenting && !composer" class="rv-hint" role="status">{{ phone ? WORDS.placePhone : WORDS.place }} · {{ WORDS.placeHint }}</p>
   <p v-if="state === 'failed'" class="rv-hint" role="status">{{ WORDS.failed }}</p>

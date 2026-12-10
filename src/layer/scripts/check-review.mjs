@@ -95,14 +95,32 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(!/Workshop|(dev|staging): *'Preview'/.test(read('app/review/words.js') + read('app/review/names.js') + read('app/review/live.js')), "the studio's own names aren't written into the overlay");
 }
 
-// On a phone nothing of a sheet is under the toolbar: it steps aside for a
-// comment sheet, and a mode's panel sits above it, over the pins.
+// A phone (TIM-91): the toolbar is one short row and everything else is a
+// sheet from the bottom of the part of the window that shows, with a handle,
+// at most three quarters tall, scrolling inside; the toolbar steps aside
+// while one is up, and the page under an open sheet holds still. Live edit's
+// panel opens as a peek so the page stays free to type on, and carries the
+// save and next step in its foot.
 {
  const css = read('app/review/review.css');
  const vue = read('app/review/Review.vue');
- ok(/\.rv\.is-phone\.has-sheet \.rv-bar[^{]*\{\s*display: none;/.test(css), 'the toolbar steps aside for a comment sheet on a phone');
- ok(/'has-sheet': sheetUp/.test(vue) && /sheetUp = computed\(\(\) => phone\.value && Boolean\(composer\.value \|\| current\.value \|\| side\.value\)\)/.test(vue), 'every comment sheet counts: composer, thread, list');
- ok(/\.rv\.is-phone \.rv-panel\.is-sheet \{[^}]*bottom: var\(--rv-bar-space/.test(css) && /'--rv-bar-space'/.test(vue), "a panel sits above the toolbar's measured height");
+ const fields = read('app/review/LiveFields.vue');
+ ok(/\.rv\.is-phone\.has-sheet \.rv-bar[^{]*\{\s*display: none;/.test(css), 'the toolbar steps aside for a sheet on a phone');
+ ok(/sheetUp = computed\(\(\) => phone\.value && Boolean\(composer\.value \|\| current\.value \|\| side\.value \|\| moreOpen\.value \|\| review\.panel\)\)/.test(vue), 'every sheet counts: composer, thread, list, More, a panel');
+ ok(/\.rv\.is-phone \.rv-sheet, \.rv\.is-phone \.rv-panel\.is-sheet \{[^}]*bottom: var\(--rv-below, 0px\) !important;[^}]*max-height: calc\(var\(--rv-vh, 100vh\) \* \.75\)/.test(css), 'sheets sit on what the keyboard and the browser leave, at most three quarters of it');
+ ok(/visualViewport\?\.addEventListener\('resize', onWindowResize\)/.test(vue) && /viewport\.below = /.test(vue), 'the visible part of the window is followed (visualViewport)');
+ ok(/corner\.top \+ viewport\.top/.test(vue) && /viewport\.height - safeBottom\.value/.test(vue), "the bar sits in the visible part, above the home bar's safe area");
+ ok(/\.rv\.is-phone \.rv-bar \{[^}]*flex-wrap: nowrap/.test(css) && !/\.rv\.is-phone \.rv-bar \{[^}]*flex-wrap: wrap/.test(css), "a phone's bar is one row");
+ ok(/\.rv\.is-phone \.rv-bar__note, \.rv\.is-phone \.rv-bar__status \{ display: none; \}/.test(css) && /v-if="review\.status && !phone"/.test(vue), "a phone's bar holds no status or steps: More does");
+ ok(/class="rv-bar__icon rv-bar__more"/.test(vue) && /v-if="phone && moreOpen"/.test(vue), 'More opens a sheet with the save, the next step and pins');
+ ok(/data-sheet/.test(vue) && (vue.match(/class="rv-handle"/g) ?? []).length >= 5, 'every phone sheet has a handle');
+ ok(/class="rv-panel__foot"/.test(vue) && /\.rv-panel\.is-sheet \.rv-panel__body \{[^}]*overflow-y: auto/.test(css) && /\.rv-panel\.is-sheet \.rv-panel__head \{[^}]*position: sticky/.test(css), 'the panel sheet: a head that stays, a body that scrolls, a foot with the steps');
+ ok(/setReviewPanel\(\{ component: LiveFields, peek: true \}\)/.test(read('app/review/live.js')) && /peek: Boolean\(panel\.peek\)/.test(read('app/review/registry.js')), "live edit's panel peeks on a phone");
+ ok(/lockScroll = computed/.test(vue) && /setScrollLock\(false\)/.test(vue), 'the page under an open sheet holds still, and is let go after');
+ ok(/\.rv\.is-phone :where\(input\[type='text'\], input\[type='number'\], textarea, select\) \{[^}]*font-size: 16px/.test(css), "phone fields are 16px, so Safari doesn't zoom in");
+ ok(!/\.rv-field__label \{[^}]*text-transform: uppercase/.test(css) && /\.rv-field__label \{[^}]*text-transform: none/.test(css), "field labels are the field's words, not a mono caption");
+ ok(/const isFile = \(field\) => field\.widget === 'text' && Boolean\(field\.media\)/.test(fields) && /fileName\(value\(field\)\)/.test(fields), 'a file is named by its file, never its address');
+ ok(/STYLE_WIDGETS = new Set\(\['buttons', 'select', 'switch', 'checks', 'color', 'range'\]\)/.test(fields) && /WORDS\.styleGroup/.test(fields), "style choices fold under Style, as the builder's tab");
  const z = (sel) => Number(new RegExp(`\\${sel} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
  ok(z('.rv-panel') > z('.rv-pins'), 'a panel is drawn over the pins');
 }
@@ -133,4 +151,4 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(/if \(!barPlace\.place\.value\.collapsed && !docked\.value\) fold\(\);/.test(vue), 'Esc folds it');
 }
 
-console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets clear of the toolbar, the bar folds and moves');
+console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets and a one-row bar, the bar folds and moves');

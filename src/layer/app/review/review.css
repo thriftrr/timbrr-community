@@ -117,7 +117,7 @@
 .rv-actions { display: flex; align-items: center; gap: 8px; }
 .rv-grow { flex: 1; }
 .rv-button {
- height: 32px; border: 1px solid #c9ccc0; border-radius: 8px; padding: 0 12px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+ display: inline-flex; align-items: center; justify-content: center; height: 32px; border: 1px solid #c9ccc0; border-radius: 8px; padding: 0 12px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .rv-button--go { border-color: var(--pine); background: var(--pine); color: var(--pine-fg); }
 .rv-button:disabled { opacity: .5; cursor: default; }
@@ -164,54 +164,122 @@
 .rv-row--page { grid-template-columns: 1fr auto; }
 .rv-count { border-radius: 999px; padding: 0 7px; background: var(--gold); color: var(--gold-fg); font-size: 11px; font-weight: 700; line-height: 20px; }
 
-/* A phone: sheets from the bottom. The toolbar steps aside while one is up
-   (Review.vue, has-sheet), so nothing of the sheet is under it. */
-.rv-sheet {
- top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto !important; max-height: 72vh;
- border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom));
-}
-.rv.is-phone.has-sheet .rv-bar, .rv.is-phone.has-sheet .rv-hint { display: none; }
-.rv.is-phone .rv-bar { padding-left: 10px; }
-.rv.is-phone .rv-bar__note { display: none; }
-.rv.is-phone .rv-side { border-radius: 16px 16px 0 0; }
-
 /* Live edit and the bar's steps (live.js): the panel over the page, above the
-   toolbar; on a phone a sheet from the bottom. */
+   toolbar on a desk. */
 .rv-panel {
  position: fixed; right: 16px; bottom: 72px; z-index: 2147483645; display: grid; gap: 10px; width: 320px; max-height: min(70vh, 640px); overflow: auto;
  padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 32px rgb(0 0 0 / .2); font-size: 13px;
 }
-.rv-panel.is-sheet { right: 0; bottom: 0; left: 0; width: auto; max-height: 60vh; border-radius: 16px 16px 0 0; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
-.rv-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-panel__head { display: flex; align-items: center; gap: 8px; }
+.rv-panel__title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 15px; line-height: 1.3; }
 .rv-panel__hint { margin: 0; color: var(--muted); }
-.rv-fields, .rv-ask { display: grid; gap: 10px; }
-.rv-field { display: grid; gap: 4px; }
+.rv-panel__builder { justify-self: start; font-size: 13px; }
+.rv-fields, .rv-ask, .rv-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+/* Fields, as the studio's: the label above in the field's own words (never
+   a mono caption: the mono means a label rule is for keys and groups). */
+.rv-field { display: grid; gap: 6px; }
+.rv-field__label { font: 600 12px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0; text-transform: none; color: var(--pine); }
+.rv-field__help { color: var(--muted); font-size: 12px; font-weight: 400; }
 .rv-field--switch { grid-template-columns: 1fr auto; align-items: center; }
-.rv-field__label { font: 600 11px/1.3 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rv-field--switch input { width: 20px; height: 20px; accent-color: var(--pine); }
 .rv-field input[type='text'], .rv-field input[type='number'], .rv-field textarea, .rv-field select {
- width: 100%; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--paper); color: var(--ink); font: inherit;
+ width: 100%; min-height: 34px; border: 1px solid #c9ccc0; border-radius: 8px; padding: 6px 10px; background: #fff; color: var(--ink); font: inherit;
 }
+.rv-field input[type='range'] { width: 100%; accent-color: var(--pine); }
+/* A choice: its options side by side, the one in use soft pine. */
+.rv-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-choices button {
+ min-height: 32px; border: 1px solid #c9ccc0; border-radius: 8px; padding: 0 12px; background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.rv-choices button[aria-pressed='true'] { border-color: var(--pine); background: #e3ece4; color: var(--pine); }
+/* A file named by its file, never its address. */
+.rv-file {
+ display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff;
+}
+.rv-file svg { width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linejoin: round; }
+.rv-file__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rv-file .rv-link { grid-column: 2; justify-self: start; }
+/* Style, folded like the builder's own tab. */
+.rv-group { border-top: 1px solid var(--line); }
+.rv-group__head {
+ display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; width: 100%; min-height: 44px; border: 0; padding: 0; background: none;
+ text-align: left; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer;
+}
+.rv-group__head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 400; color: var(--muted); }
+.rv-group__head svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .15s ease; }
+.rv-group.is-open .rv-group__head svg { rotate: 180deg; }
+.rv-group__body { display: grid; gap: 14px; padding: 2px 0 6px; }
 .rv-picture { display: grid; gap: 6px; }
-.rv-picture__box { position: relative; display: block; overflow: hidden; border-radius: 8px; cursor: crosshair; }
-.rv-picture__box img { display: block; width: 100%; height: auto; }
+.rv-picture__box { position: relative; display: block; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 8px; cursor: crosshair; }
+.rv-picture__box img { display: block; max-width: 100%; height: auto; max-height: 200px; }
 .rv-picture__dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: var(--pine); box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
 .rv-check { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
 .rv-problem { margin: 0; color: #a23a2a; }
 .rv-bar__status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rv-bar__status.is-warn > span { color: #a23a2a; }
-
-/* A phone's bar: the save and the step on a second row, so nothing is cut off. */
-.rv.is-phone .rv-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 18px; padding: 5px 8px; }
-.rv.is-phone .rv-bar__status { flex-basis: 100%; justify-content: center; white-space: normal; }
-/* A panel keeps the toolbar (its save and next step), so on a phone it sits
-   just above it: --rv-bar-space is the toolbar's measured height and gap. */
-.rv.is-phone .rv-panel.is-sheet {
- bottom: var(--rv-bar-space, 128px); max-height: calc(100vh - var(--rv-bar-space, 128px) - 12px);
- border-radius: 16px; margin: 0 8px; padding-bottom: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / .25);
-}
-/* A phone's folded pill stays one small row. */
-.rv.is-phone .rv-bar.is-folded { flex-wrap: nowrap; border-radius: 999px; padding: 3px; }
-/* The fold sits at the far end on a desk; on a phone, at the end of the first row. */
 .rv-bar__fold { order: 1; }
-.rv.is-phone .rv-bar__fold { order: 0; }
-.rv.is-phone .rv-bar__status { border-left: 0; padding-left: 0; }
+.rv-safe { position: fixed; bottom: 0; left: 0; width: 0; height: env(safe-area-inset-bottom, 0px); visibility: hidden; pointer-events: none; }
+
+/* ── A phone (TIM-91) ──
+   The bar is one short row: the modes, the open count, More and fold. The
+   rest are sheets from the bottom of the part of the window that shows
+   (--rv-below is what the keyboard or the browser's bar hides), a handle on
+   top, at most three quarters of it tall, scrolling inside. The bar steps
+   aside while one is up (Review.vue, has-sheet). */
+.rv.is-phone .rv-bar { flex-wrap: nowrap; gap: 4px; border-radius: 999px; padding: 4px; }
+.rv.is-phone .rv-bar__note, .rv.is-phone .rv-bar__status { display: none; }
+.rv.is-phone .rv-modes button, .rv.is-phone .rv-bar__count, .rv.is-phone .rv-bar__icon { height: 36px; font-size: 13px; }
+.rv.is-phone .rv-modes button { padding: 0 11px; }
+.rv.is-phone .rv-bar__count { padding: 0 10px; }
+.rv.is-phone .rv-bar__icon { width: 36px; }
+.rv.is-phone .rv-bar.is-folded { padding: 3px; }
+.rv.is-phone .rv-bar__pill { height: 36px; padding: 0 10px 0 12px; }
+.rv.is-phone.has-sheet .rv-bar, .rv.is-phone.has-sheet .rv-hint { display: none; }
+.rv-bar__more { position: relative; }
+.rv-bar__more svg { fill: currentColor; stroke: none; }
+.rv-bar__badge { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border: 2px solid #1f2a24; border-radius: 50%; background: #9fd0b0; box-sizing: content-box; }
+.rv-bar__badge.is-warn { background: #f0d58c; }
+.rv-bar__badge.is-step { background: #7fd39b; }
+.rv.is-phone .rv-hint { bottom: calc(var(--rv-below, 0px) + 64px + env(safe-area-inset-bottom)); }
+
+.rv.is-phone .rv-sheet, .rv.is-phone .rv-panel.is-sheet {
+ position: fixed; top: auto !important; right: 0 !important; bottom: var(--rv-below, 0px) !important; left: 0 !important; width: auto !important; margin: 0;
+ max-height: calc(var(--rv-vh, 100vh) * .75); border-width: 1px 0 0; border-radius: 16px 16px 0 0;
+ box-shadow: 0 -8px 32px rgb(0 0 0 / .22); overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+ .rv.is-phone [data-sheet] { animation: rv-up .2s ease-out; }
+}
+@keyframes rv-up { from { transform: translateY(24px); opacity: .4; } }
+/* Comment sheets: their own padding, the handle on top, the last row clear of the home bar. */
+.rv.is-phone .rv-card.rv-sheet { padding: 0 16px calc(16px + env(safe-area-inset-bottom)); }
+.rv.is-phone .rv-side.rv-sheet { padding-bottom: env(safe-area-inset-bottom); }
+.rv.is-phone .rv-sheet .rv-x { top: 22px; }
+.rv-handle {
+ display: grid; place-items: center; width: 100%; height: 24px; flex: none; border: 0; padding: 0; background: none; cursor: grab; touch-action: none;
+}
+.rv-handle i { display: block; width: 40px; height: 5px; border-radius: 3px; background: #c9ccc0; }
+/* The panel sheet: handle, a head that stays, a body that scrolls, the save
+   and next step in its foot. A peek is its head and foot only. */
+.rv-panel.is-sheet { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding: 0; }
+.rv-panel.is-sheet .rv-panel__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+.rv-panel.is-sheet .rv-panel__head { position: sticky; top: 0; z-index: 1; padding: 2px 0 10px; background: var(--paper); }
+.rv-panel.is-peek .rv-panel__body { overflow: hidden; padding-bottom: 6px; }
+.rv-panel__foot {
+ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+ border-top: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: 13px; font-weight: 600;
+}
+.rv-panel__foot.is-warn { color: #a23a2a; }
+.rv.is-phone .rv-button { min-height: 40px; padding: 0 14px; font-size: 14px; }
+/* Phone fields: a finger's size, and 16px type so Safari doesn't zoom in on focus. */
+.rv.is-phone :where(input[type='text'], input[type='number'], textarea, select) { min-height: 44px; font-size: 16px; }
+.rv.is-phone .rv-choices button { min-height: 40px; font-size: 14px; }
+.rv.is-phone .rv-picture__box img { max-height: 180px; }
+/* More */
+.rv-more { display: grid; gap: 12px; }
+.rv-more__status { margin: 0; font-weight: 600; }
+.rv-more__status.is-warn { color: #a23a2a; }
+.rv-more__actions { display: grid; gap: 8px; }
+.rv-more__row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.rv-more__row input { width: 22px; height: 22px; accent-color: var(--pine); }

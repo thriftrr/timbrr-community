@@ -53,7 +53,7 @@ export function setupLive({ router, currentPath }) {
      liveEdit.version = state.gate?.page.version ?? null;
      liveEdit.builder = viewer.builder ?? '';
      liveEdit.on = true;
-     setReviewPanel({ component: LiveFields });
+     setReviewPanel({ component: LiveFields, peek: true });
     },
     leave: () => {
      flushLiveEdits();
@@ -153,7 +153,15 @@ export function setupLive({ router, currentPath }) {
  watch(
   () => liveEdit.selected,
   (id) => {
-   if (id && liveEdit.on && !review.panel) setReviewPanel({ component: LiveFields });
+   if (id && liveEdit.on && !review.panel) setReviewPanel({ component: LiveFields, peek: true });
+  },
+ );
+ // The panel closed (Done, or dragged away on a phone): the block is let go,
+ // so tapping it again opens it again.
+ watch(
+  () => review.panel,
+  (panel) => {
+   if (!panel && liveEdit.on) liveEdit.selected = null;
   },
  );
  watch(
