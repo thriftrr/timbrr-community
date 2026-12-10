@@ -18,6 +18,7 @@
 // followed, and the whole answer comes back too, as `data`. `quiet` sets
 // no head tags of the page's and loads no analytics (see below).
 import { motionHead, pageMotion } from '../../schema/motion.js';
+import { recordingSettings } from '../utils/recordings.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 // A BCP 47 tag, as the studio's Settings stores it (sites.seo.language): <html lang>, WCAG 3.1.1.
@@ -225,13 +226,24 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
   return !preview.value && picks?.on === true && events.length && typeof page.value.path === 'string' ? { events: events.join(','), where: `${page.value.path} ${typeof page.value.id === 'string' ? page.value.id : ''}`.trim() } : null;
  });
 
+ // Session recordings (docs/recordings.md). The studio says on the page
+ // whether the owner records visits, whether the page's words are masked too
+ // and which pages are never recorded; it goes to the browser as JSON in
+ // data-tb-r, which plugins/recordings.client.js reads. Never on a dev or
+ // staging address or a preview link (`source`), and not on a `quiet` page
+ // (it sets no head at all). Anything malformed is off.
+ const recordings = computed(() => {
+  const settings = preview.value || source ? null : recordingSettings(fetched.data.value?.recordings);
+  return settings ? JSON.stringify(settings) : undefined;
+ });
+
  // `quiet`: the site and its look only, for a page that sets its own head
  // and counts nothing (error.vue reads the home page for its header, menu
  // and footer): no title, share tags, canonical address or analytics.
  if (quiet) useHead({ htmlAttrs: { lang: () => site.value.language } });
  else {
   useHead({
-   htmlAttrs: { lang: () => site.value.language, 'data-tb-a': () => analytics.value?.events, 'data-tb-p': () => analytics.value?.where },
+   htmlAttrs: { lang: () => site.value.language, 'data-tb-a': () => analytics.value?.events, 'data-tb-p': () => analytics.value?.where, 'data-tb-r': () => recordings.value },
    // Each language version of the page (hreflang), and x-default the main one.
    link: () => [...(head.value.canonical ? [{ rel: 'canonical', href: head.value.canonical }] : []), ...alternateLinks(page.value.alternates, origin.value)],
    script: () => (analytics.value ? [{ key: 'timbrr-analytics', src: '/__timbrr/a.js', defer: true }] : []),

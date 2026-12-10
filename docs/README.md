@@ -350,6 +350,9 @@ site's own Worker, so publishing is live within a minute with no rebuild:
   for a minute. The browser never talks to the studio. While an A/B test
   runs on the page, each visitor gets only their version of the tested
   block, privately (docs/analytics.md, "A/B tests").
+- `POST /__timbrr/rec` and `POST /__timbrr/rec/<id>`: session recordings
+  of visitors, when the owner turned them on, relayed to the studio
+  (docs/recordings.md).
 - `/f/<slug>` and `GET /__timbrr/share?slug=…`: a form's share page (the
   studio's docs/forms.md, "Share link"). The page shows the site's logo or
   name, the live form (`TbForm`, so it sends, checks and thanks as the Form
