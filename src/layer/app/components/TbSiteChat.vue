@@ -5,7 +5,8 @@
  // the team to reply", which sends the chat to the site's contact form. The
  // chat's id lives in this tab's sessionStorage (no cookie); messages are
  // drawn as text. Loaded lazily, only on a site with chat on, drawn only in
- // the browser.
+ // the browser. data-tb-private keeps the chat out of session recordings
+ // (docs/recordings.md).
  const props = defineProps({ name: { type: String, required: true } });
  const KEY = 'tb-chat';
  const MAX = 200;
@@ -91,7 +92,7 @@
 </script>
 
 <template>
- <div v-if="mounted && !state.closed" class="tb-chat">
+ <div v-if="mounted && !state.closed" class="tb-chat" data-tb-private>
   <button type="button" class="tb-chat__open" aria-haspopup="dialog" @click="open">{{ props.name }}</button>
   <dialog ref="dialog" class="tb-chat__dialog" :aria-label="props.name" @click="clicked" @close="closed">
    <header class="tb-chat__head">

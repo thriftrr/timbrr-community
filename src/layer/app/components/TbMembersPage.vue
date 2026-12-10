@@ -1,6 +1,8 @@
 <script setup>
  // The frame of the members pages (/members, /join, /account; the studio's
  // docs/members.md): the site's own header and footer around one narrow column.
+ // The column is data-tb-private: a session recording (docs/recordings.md)
+ // shows it as a blank box, never an email, code or plan.
  defineProps({ site: { type: Object, required: true }, pageStyle: { type: Object, default: () => ({}) } });
 </script>
 
@@ -8,7 +10,7 @@
  <div class="tb-page tb-members" :style="pageStyle">
   <a href="#main" class="tb-skip">Skip to main content</a>
   <TbSiteHeader v-if="site.name || site.domain" :site="site" />
-  <main id="main" tabindex="-1" class="tb-page__main tb-members__main">
+  <main id="main" tabindex="-1" class="tb-page__main tb-members__main" data-tb-private>
    <div class="tb-wrap tb-members__inner"><slot /></div>
   </main>
   <TbSiteFooter v-if="site.name || site.domain" :site="site" />
