@@ -1,7 +1,8 @@
 <script setup>
  // North Wall's calendar from Rock Gym Pro (blocks/northwall_events.js), as a
- // list or a month (a List | Month switch, kept in the address as ?view=month
- // and ?month=2027-01). List: the days the gym is shut in a strip, then one
+ // month or a list (a List | Month switch: Month first, unless the visitor
+ // last picked List, which a cookie remembers; kept in the address as
+ // ?view=list and ?month=2027-01). List: the days the gym is shut in a strip, then one
  // row per class under the month its next session falls in. Month: a calendar
  // with every session named in its day, or on a narrow column a small calendar
  // whose picked day is listed under it. A row or a session opens a sheet (a
@@ -50,9 +51,13 @@
 
  // ── List or month, and which month: read from the address, so the server
  // draws the one asked for; changed in place (replaceState), so the page
- // neither reloads nor jumps. ──
+ // neither reloads nor jumps. Month unless the address says otherwise or the
+ // visitor last picked List; that pick is a cookie (not localStorage) so the
+ // server draws it too and nothing swaps on load. ──
  const route = useRoute();
- const view = ref(route.query.view === 'month' ? 'month' : 'list');
+ const kept = useCookie('nw-ev-view', { maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', path: '/' });
+ const pickView = (v) => (v === 'list' || v === 'month' ? v : '');
+ const view = ref(pickView(route.query.view) || (canvas ? '' : pickView(kept.value)) || 'month');
  const asked = ref(String(route.query.month ?? ''));
  const range = computed(() => nwMonthRange(folded.value));
  const month = computed(() => nwPickMonth(asked.value, range.value));
@@ -61,7 +66,7 @@
  function remember() {
   if (canvas || typeof window === 'undefined') return;
   const url = new URL(window.location.href);
-  if (view.value === 'month') url.searchParams.set('view', 'month');
+  if (view.value === 'list') url.searchParams.set('view', 'list');
   else url.searchParams.delete('view');
   if (view.value === 'month' && month.value !== range.value.opens) url.searchParams.set('month', month.value);
   else url.searchParams.delete('month');
@@ -69,6 +74,7 @@
  }
  function setView(v) {
   view.value = v;
+  if (!canvas) kept.value = v;
   remember();
  }
  function goMonth(key) {
@@ -375,7 +381,6 @@
 
 <style>
  .nw-ev__wrap {
-  max-width: min(var(--site-max, 1400px), 1120px);
   container-type: inline-size;
  }
 
