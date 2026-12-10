@@ -4,7 +4,7 @@
 // The overlay and its routes only ever answer on a dev or staging address,
 // it calls only its own paths, and it names no product.
 import { equal, ok } from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { commentRoute } from '../server/utils/comment-routes.js';
 import { LIVE_ROUTES, liveRoute } from '../server/utils/live-routes.js';
@@ -53,8 +53,25 @@ ok(/const route = preview && liveRoute\(sub\);\s*if \(!route\) return answer\(ev
 ok(/method !== 'GET' && !sameOrigin\(event\)/.test(live), 'live edit: writes must come from the address itself');
 ok(/authorization: `Bearer \$\{token\}`/.test(live) && !/set-cookie/i.test(live), 'live edit: the token goes on from the cookie, never back');
 // The page's blocks are only editable while the overlay says Edit, and only the overlay (a preview's own chunk) can.
-const page = read('app/pages/[...slug].vue');
+const page = read('app/components/TbPublishedPage.vue');
 ok(/const editing = computed\(\(\) => liveEdit\.on/.test(page) && /<TbLiveEditHost v-if="editing"/.test(page), 'the page edits only in Edit mode');
+// Every page that draws a published page does it through TbPublishedPage,
+// so none can lose Edit: the starter's own index.vue wins for / and drew
+// its own copy without it, so the home page never became editable (TIM-89).
+{
+ const vueFiles = (dir) => readdirSync(join(root, dir), { recursive: true }).filter((name) => String(name).endsWith('.vue')).map((name) => join(dir, String(name)));
+ // A page draws a published page when it draws the blocks useTimbrrPage
+ // gave it. The share link's page is the one exception: it's for guests,
+ // who never edit, and it draws its own frame on purpose.
+ const SHARE = 'app/pages/__timbrr/preview/[token].vue';
+ const drawsPage = (source) => /useTimbrrPage\(/.test(source) && /const \{[^}]*\bblocks\b[^}]*\} = await useTimbrrPage|published\?\.blocks/.test(source);
+ const pageFiles = [...vueFiles('app/pages'), ...vueFiles('../starter/app/pages')].filter((file) => file !== SHARE && drawsPage(read(file)));
+ for (const must of ['app/pages/[...slug].vue', '../starter/app/pages/index.vue']) ok(pageFiles.includes(must), `${must} draws a published page`);
+ for (const file of pageFiles) {
+  const source = read(file);
+  ok(/<TbPublishedPage\b/.test(source) && !/<TbLiveEditHost|<TbSiteHeader|class="tb-page"/.test(source), `${file} draws it through TbPublishedPage, not a copy of its own (the home page too)`);
+ }
+}
 ok(/on: false,/.test(read('app/composables/live-edit.js')), 'Edit starts off');
 ok(!/liveEdit\.on = true/.test(read('app/plugins/review.client.js')) && /liveEdit\.on = true/.test(read('app/review/live.js')), 'only the overlay turns Edit on');
 ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit only for someone the studio says can edit');

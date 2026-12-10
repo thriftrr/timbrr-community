@@ -1,8 +1,11 @@
 <script setup>
- // The site's front door. With a site set up here (NUXT_PUBLIC_SITE) it's
- // the published home page, drawn exactly as pages/[...slug].vue draws any
- // other address; a site's own index.vue wins over the catch-all for /, so
+ // The site's front door. With a site set up here (NUXT_PUBLIC_SITE, or the
+ // address on a dev or staging host) it's the published home page, drawn by
+ // the same TbPublishedPage that pages/[...slug].vue draws every other
+ // address with: a site's own index.vue wins over the catch-all for /, so
  // without this the home page published in the studio would never show.
+ // Drawing its own copy here is how the home page lost Edit on the preview,
+ // the language banner, the members gate and the site chat (TIM-89).
  // With no site (the shared canvas, `make dev`) it's the shelf: every block
  // this site has with its starting content, the community shelf at a
  // glance, and a quick check that they all render.
@@ -22,22 +25,13 @@
  }
  const published = slug ? await useTimbrrPage('/') : null;
  const site = published?.site;
+ const page = published?.page;
  const blocks = published?.blocks;
  const style = published?.style;
-
- // As on the canvas: a site with no name or address to show isn't framed.
- const framed = computed(() => Boolean(site?.value.name || site?.value.domain));
 </script>
 
 <template>
- <div v-if="published" class="tb-page" :style="style">
-  <a href="#main" class="tb-skip">Skip to main content</a>
-  <TbSiteHeader v-if="framed" :site="site" />
-  <main id="main" tabindex="-1" class="tb-page__main">
-   <TbBlocks :blocks="blocks" />
-  </main>
-  <TbSiteFooter v-if="framed" :site="site" />
- </div>
+ <TbPublishedPage v-if="published" :site="site" :page="page" :blocks="blocks" :page-style="style" />
  <main v-else id="main">
   <TbBlocks :blocks="shelf" />
  </main>
