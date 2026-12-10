@@ -10,9 +10,12 @@ import { markRaw, reactive } from 'vue';
 //   toolbar, for a gate or a save state ("Saved · draft", "Needs 1 approval",
 //   "Send to Preview"). An action is { label, run(), disabled?, why?,
 //   quiet? }; `actions` holds several (`action`, one, still works). null clears it.
-// - setReviewPanel({ component, props? }): one panel over the page, above the
-//   toolbar (a sheet on a phone), drawn inside the overlay's shadow root: live
-//   edit's block fields, Ask someone, Request changes. null closes it.
+// - setReviewPanel({ component, props?, peek? }): one panel over the page,
+//   above the toolbar (a sheet on a phone), drawn inside the overlay's shadow
+//   root: live edit's block fields, Ask someone, Request changes. With
+//   `peek`, a phone's sheet opens showing only its head (the component gets
+//   `peek` and emits `expand`), so the page under it stays free. null
+//   closes it.
 //
 // They're on window.__review too, so a module loaded on its own can reach them.
 export const review = reactive({ modes: [], status: null, mode: 'view', panel: null });
@@ -27,7 +30,7 @@ export function setReviewStatus(status) {
 }
 
 export function setReviewPanel(panel) {
- review.panel = panel?.component ? { component: markRaw(panel.component), props: panel.props ?? {} } : null;
+ review.panel = panel?.component ? { component: markRaw(panel.component), props: panel.props ?? {}, peek: Boolean(panel.peek) } : null;
 }
 
 export function setReviewMode(key) {

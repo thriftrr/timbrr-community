@@ -87,6 +87,29 @@ at the bottom middle while the list or a panel is open, it always fits on
 screen when it opens (`cornerFor`), and it glides only when the browser
 doesn't ask for reduced motion.
 
+## On a phone
+
+TIM-91. On a phone (600px wide or less) the bar opened is one short row: the
+modes, the open comment count, **More** and fold. More is a sheet holding what
+the bar's right end holds on a desk (the save, the page's next step and its
+rule) and the pins switch. Everything else is a sheet from the bottom too: the
+composer, a thread, the list, and a panel a mode opened. Each has a handle (a
+drag down closes it, a tap closes it too), is at most three quarters of the
+part of the window that shows, scrolls inside, and keeps the page under it
+still. The bar steps aside while one is up.
+
+Sheets and the bar are placed in what `visualViewport` says shows, so Safari's
+own bars and the keyboard never cover them (`--rv-below` is what's hidden
+under the bottom, `--rv-vh` the height that shows), and above the home bar's
+safe area. Fields are 16px so Safari doesn't zoom in on focus.
+
+Live edit's panel opens as a **peek** (`setReviewPanel({ peek: true })`): just
+the block's name with Details and Done, and the save and next step in its foot,
+so the page stays free to type on. Details, or a drag up, opens the rest:
+content first, a file by its file name (changed in the builder), the style
+choices folded under Style as on the builder's own tab. Done, or a drag down,
+lets the block go.
+
 ## Editing on the page (Edit)
 
 The studio's `docs/preview-edit.md` (TIM-81). On the address where a site's
