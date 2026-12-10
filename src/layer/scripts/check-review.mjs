@@ -123,6 +123,11 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(/STYLE_WIDGETS = new Set\(\['buttons', 'select', 'switch', 'checks', 'color', 'range'\]\)/.test(fields) && /WORDS\.styleGroup/.test(fields), "style choices fold under Style, as the builder's tab");
  const z = (sel) => Number(new RegExp(`\\${sel} \\{[^}]*z-index: (\\d+)`).exec(css)?.[1]);
  ok(z('.rv-panel') > z('.rv-pins'), 'a panel is drawn over the pins');
+ ok(/class="rv-bar__moreicon"[\s\S]{0,400}class="rv-bar__badge"/.test(vue) && /\.rv-bar__moreicon \{ position: relative;/.test(css), "More's dot is a badge on its icon");
+ ok(/@error="markBroken\(field\)"/.test(fields) && /class="rv-picture__none"/.test(fields) && /\.rv-picture__box \{[^}]*min-height: 80px/.test(css), "a picture that can't load shows a placeholder, never a sliver");
+ const site = read('app/assets/site.css');
+ ok(/\.tb-frame \.tb-text,\n\.tb-frame \.tb-rich\[data-field\] \{\n outline: [^;]*solid transparent;/.test(site) && !/\.tb-text:focus,[^{]*\{[^}]*box-shadow/.test(site), 'text being edited has one solid outline, no second box (the Edit outline)');
+ ok(/onPage: true/.test(read('app/components/TbLiveEditHost.vue')) && /settingsPlace\(canvas\)/.test(read('app/components/TbImage.vue')) && !/panel on the right/.test(read('app/components/TbImage.vue')), "on the page, hints name the builder, not a panel that isn't there");
 }
 
 // The bar folds to a pill, is dragged to any side and remembered per person

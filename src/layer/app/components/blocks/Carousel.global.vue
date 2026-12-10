@@ -63,7 +63,7 @@
 <template>
  <section class="tb-section tb-carousel" aria-roledescription="carousel" aria-label="Highlights">
   <div class="tb-wrap">
-   <p v-if="!total && canvas && fed" class="tb-carousel__empty">{{ data.source?.collection ? (feed.standIn.value ? 'Loading the entries…' : 'Nothing here yet: no live entries match.') : 'Pick a collection in the panel on the right.' }}</p>
+   <p v-if="!total && canvas && fed" class="tb-carousel__empty">{{ data.source?.collection ? (feed.standIn.value ? 'Loading the entries…' : 'Nothing here yet: no live entries match.') : `Pick a collection ${settingsPlace(canvas)}.` }}</p>
    <p v-else-if="!total && canvas" class="tb-carousel__empty">Add a slide in the panel on the right: a picture, a title, a few words, a button.</p>
    <div v-else-if="total" class="tb-carousel__frame" tabindex="0" @keydown="onKey">
     <div class="tb-carousel__slides" aria-live="polite" aria-atomic="true">

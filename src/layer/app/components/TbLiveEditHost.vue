@@ -35,6 +35,7 @@
  };
 
  provide(CANVAS_KEY, {
+  onPage: true, // no studio panel beside it (settingsPlace)
   selected,
   chosen,
   dragging,

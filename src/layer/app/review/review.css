@@ -211,8 +211,13 @@
 .rv-group.is-open .rv-group__head svg { rotate: 180deg; }
 .rv-group__body { display: grid; gap: 14px; padding: 2px 0 6px; }
 .rv-picture { display: grid; gap: 6px; }
-.rv-picture__box { position: relative; display: block; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 8px; cursor: crosshair; }
+.rv-picture__box { position: relative; display: block; width: fit-content; min-width: 120px; max-width: 100%; min-height: 80px; overflow: hidden; border-radius: 8px; background: var(--sunk); cursor: crosshair; }
 .rv-picture__box img { display: block; max-width: 100%; height: auto; max-height: 200px; }
+.rv-picture__none {
+ display: grid; place-items: center; gap: 6px; aspect-ratio: 16 / 9; max-height: 180px; border: 1px dashed #c9ccc0; border-radius: 8px; padding: 12px;
+ background: var(--sunk); color: var(--muted); font-size: 13px; font-weight: 400; text-align: center;
+}
+.rv-picture__none svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .rv-picture__dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; border-radius: 50%; background: var(--pine); box-shadow: 0 0 0 1px rgb(0 0 0 / .4); }
 .rv-check { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
 .rv-problem { margin: 0; color: #a23a2a; }
@@ -236,9 +241,9 @@
 .rv.is-phone .rv-bar.is-folded { padding: 3px; }
 .rv.is-phone .rv-bar__pill { height: 36px; padding: 0 10px 0 12px; }
 .rv.is-phone.has-sheet .rv-bar, .rv.is-phone.has-sheet .rv-hint { display: none; }
-.rv-bar__more { position: relative; }
-.rv-bar__more svg { fill: currentColor; stroke: none; }
-.rv-bar__badge { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border: 2px solid #1f2a24; border-radius: 50%; background: #9fd0b0; box-sizing: content-box; }
+.rv-bar__moreicon { position: relative; display: grid; place-items: center; width: 20px; height: 20px; }
+.rv-bar__more .rv-bar__moreicon svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.rv-bar__badge { position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border: 2px solid #1f2a24; border-radius: 50%; background: #9fd0b0; box-sizing: content-box; }
 .rv-bar__badge.is-warn { background: #f0d58c; }
 .rv-bar__badge.is-step { background: #7fd39b; }
 .rv.is-phone .rv-hint { bottom: calc(var(--rv-below, 0px) + 64px + env(safe-area-inset-bottom)); }

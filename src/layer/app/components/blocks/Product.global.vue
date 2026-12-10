@@ -22,7 +22,7 @@
  const note = computed(() => {
   if (!canvas || !answer.value || product.value || down.value) return null;
   if (answer.value.shop === false) return { title: 'Connect your Shopify store first', text: "About five minutes, with your Shopify login. Shop blocks turn on when it's connected." };
-  if (!props.data.product) return { title: 'Pick a product to show here', text: 'Search your Shopify store in the panel on the right.' };
+  if (!props.data.product) return { title: 'Pick a product to show here', text: `Search your Shopify store ${settingsPlace(canvas)}.` };
   return { title: `${shopHandleWords(props.data.product)} is no longer in your store`, text: 'It was deleted or taken off the Headless channel in Shopify. Buyers see nothing here.' };
  });
  const image = computed(() => (product.value?.image && safeSrc(product.value.image.src) ? product.value.image : null));

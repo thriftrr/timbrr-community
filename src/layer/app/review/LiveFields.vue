@@ -67,6 +67,12 @@
  const style = computed(() => plain.value.filter((field) => STYLE_WIDGETS.has(field.widget)));
  const elsewhere = computed(() => fields.value.filter((field) => !PLAIN.has(field.widget) || (field.widget === 'image' && !value(field)?.src) || (isFile(field) && !value(field))));
  const styleOpen = ref(false);
+ // A picture that didn't load (gone, or offline): a placeholder the size of one, not a sliver.
+ const broken = ref(new Set());
+ const isBroken = (field) => broken.value.has(`${id.value}:${field.key}:${value(field)?.src}`);
+ const markBroken = (field) => {
+  broken.value = new Set([...broken.value, `${id.value}:${field.key}:${value(field)?.src}`]);
+ };
 
  const set = (field, next) => editLiveField(id.value, field.key, next);
  const options = (field) => (Array.isArray(field.options) ? field.options : []).map((option) => (typeof option === 'object' ? option : { label: String(option), value: option }));
@@ -128,11 +134,15 @@
      <!-- A picture: tap its subject, zoom, describe it. -->
      <div v-else-if="field.widget === 'image'" class="rv-field rv-picture">
       <span class="rv-field__label">{{ field.label }}</span>
-      <span class="rv-picture__box" role="button" :aria-label="WORDS.focalHint" @click.prevent="focal(field, $event)">
-       <img :src="value(field).src" alt="" />
+      <span v-if="isBroken(field)" class="rv-picture__none">
+       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg>
+       <span>{{ WORDS.pictureMissing }}</span>
+      </span>
+      <span v-else class="rv-picture__box" role="button" :aria-label="WORDS.focalHint" @click.prevent="focal(field, $event)">
+       <img :src="value(field).src" alt="" @error="markBroken(field)" />
        <i class="rv-picture__dot" :style="{ left: `${(value(field).focal?.x ?? 0.5) * 100}%`, top: `${(value(field).focal?.y ?? 0.5) * 100}%` }" />
       </span>
-      <small class="rv-field__help">{{ WORDS.focalHint }}</small>
+      <small v-if="!isBroken(field)" class="rv-field__help">{{ WORDS.focalHint }}</small>
       <label class="rv-field">
        <span class="rv-field__label">{{ WORDS.zoom }}</span>
        <input type="range" min="1" max="4" step="0.05" :value="zoomOf(field)" @change="set(field, { ...value(field), zoom: Number($event.target.value) })" />

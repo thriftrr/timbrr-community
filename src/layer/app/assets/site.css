@@ -1441,12 +1441,13 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
  outline-offset: 2px;
 }
 
-/* Text you can type into: a dashed outline under the pointer, pine while
-   the caret is in it. Outlines only, so nothing moves. */
+/* Text you can type into: one solid outline (the Library's Edit outline),
+   sage under the pointer, pine while the caret is in it. Outlines only, so
+   nothing moves. */
 
 .tb-frame .tb-text,
 .tb-frame .tb-rich[data-field] {
- outline: calc(1.5px * var(--tb-ui, 1)) dashed transparent;
+ outline: calc(1.5px * var(--tb-ui, 1)) solid transparent;
  outline-offset: calc(5px * var(--tb-ui, 1));
  cursor: text;
  transition: outline-color 120ms ease;
@@ -1457,12 +1458,12 @@ html[data-timbrr-canvas]:not([data-timbrr-window]) {
  outline-color: #b9c9b3;
 }
 
-/* The faint paper wash outside the text keeps the pine outline visible on
-   a dark or brand-colored band; on a light block it can't be seen. */
+/* With the caret in it: 2px of a mid pine that shows on paper and on a dark
+   or brand-colored band alike (3:1 on both), so it needs no second box. */
 .tb-frame .tb-text:focus,
 .tb-frame .tb-rich[data-field]:focus {
- outline-color: #2f6b4f;
- box-shadow: 0 0 0 calc(6.5px * var(--tb-ui, 1)) rgb(247 245 236 / 0.3);
+ outline-width: calc(2px * var(--tb-ui, 1));
+ outline-color: #4f9a72;
 }
 
 /* An image you can click to edit: the same outline, drawn inside its edge
