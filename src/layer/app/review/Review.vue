@@ -1,7 +1,8 @@
 <script setup>
  // The comment overlay on a dev or staging address (the studio's
  // docs/preview-comments.md; Doop nWOT-3JxVy). Anyone who can see the address
- // comments and sees every thread. A toolbar at the bottom holds the
+ // comments and sees every thread. A toolbar (folded to a pill wherever the
+ // person last put it, bar.js) holds the
  // address's note, View · Comment (and any mode registered after, registry.js),
  // the open count (the sidebar) and the pins switch. In Comment mode (C) a
  // click on the page places a pin instead of doing what it would; the
@@ -19,6 +20,7 @@
  import { review, setReviewMode, setReviewPanel } from './registry.js';
  import { WORDS } from './words.js';
  import { envName } from './names.js';
+ import { cornerFor, DEFAULT_PLACE, placeAt, useBarPlace, EDGES } from './bar.js';
 
  const props = defineProps({
   host: { type: Object, required: true }, // the shadow host, left out of pictures and clicks
@@ -64,8 +66,94 @@
  const bar = ref(null);
  // How much of the bottom the toolbar takes: its height, where it sits and a gap.
  const barSpace = ref(0);
+ const barSize = reactive({ width: 0, height: 0 });
+ const viewport = reactive({ width: window.innerWidth, height: window.innerHeight });
  function measureBar() {
-  barSpace.value = bar.value ? Math.ceil(bar.value.getBoundingClientRect().height) + 14 + 8 : 0;
+  const box = bar.value?.getBoundingClientRect();
+  barSize.width = box ? Math.ceil(box.width) : 0;
+  barSize.height = box ? Math.ceil(box.height) : 0;
+  barSpace.value = box ? barSize.height + 14 + 8 : 0;
+ }
+
+ // ── Where the bar sits (TIM-90, bar.js) ──
+ // Folded to a small pill unless it's opened, a mode is on, or a panel needs
+ // it. Dragged anywhere, it snaps to the nearest side; the place is kept per
+ // person and size class. While the list or a panel is up it waits at the
+ // bottom middle, so it never sits on top of them; on a phone it steps aside
+ // for a sheet, as before.
+ const barPlace = useBarPlace(phone);
+ const docked = computed(() => side.value || Boolean(review.panel));
+ const shownPlace = computed(() => (docked.value ? { ...DEFAULT_PLACE, collapsed: false } : barPlace.place.value));
+ const folded = computed(() => shownPlace.value.collapsed && review.mode === 'view' && !composer.value);
+ const drag = reactive({ on: false, x: 0, y: 0, edge: '', moved: false });
+ const barStyle = computed(() => {
+  if (drag.on) return { left: `${drag.x}px`, top: `${drag.y}px` };
+  const corner = cornerFor(shownPlace.value, barSize.width, barSize.height, viewport.width, viewport.height);
+  return { left: `${corner.left}px`, top: `${corner.top}px` };
+ });
+ const unfold = () => barPlace.set({ collapsed: false });
+ function fold() {
+  if (review.mode !== 'view') setReviewMode('view');
+  barPlace.set({ collapsed: true });
+ }
+
+ let grab = null; // { dx, dy, x, y } while a press on the bar may become a drag
+ let swallowClick = false;
+ function onBarDown(event) {
+  if (event.button !== 0 || docked.value) return;
+  const target = event.composedPath()[0];
+  const handle = target instanceof Element && target.closest('[data-bar-handle]');
+  if (!handle && !folded.value) return;
+  if (!handle && target instanceof Element && target.closest('button:not([data-bar-pill])')) return;
+  const box = bar.value.getBoundingClientRect();
+  grab = { dx: event.clientX - box.left, dy: event.clientY - box.top, x: event.clientX, y: event.clientY };
+  window.addEventListener('pointermove', onBarMove);
+  window.addEventListener('pointerup', onBarUp, { once: true });
+  window.addEventListener('pointercancel', onBarUp, { once: true });
+ }
+ function onBarMove(event) {
+  if (!grab) return;
+  if (!drag.on && Math.hypot(event.clientX - grab.x, event.clientY - grab.y) < 5) return;
+  drag.on = true;
+  drag.x = Math.min(Math.max(0, event.clientX - grab.dx), viewport.width - barSize.width);
+  drag.y = Math.min(Math.max(0, event.clientY - grab.dy), viewport.height - barSize.height);
+  drag.edge = placeAt(event.clientX, event.clientY, viewport.width, viewport.height).edge;
+ }
+ function onBarUp(event) {
+  window.removeEventListener('pointermove', onBarMove);
+  if (drag.on) {
+   const centre = { x: drag.x + barSize.width / 2, y: drag.y + barSize.height / 2 };
+   const { edge } = placeAt(event.clientX ?? centre.x, event.clientY ?? centre.y, viewport.width, viewport.height);
+   const along = edge === 'top' || edge === 'bottom' ? centre.x / viewport.width : centre.y / viewport.height;
+   barPlace.set({ edge, offset: Math.round(Math.min(1, Math.max(0, along)) * 1000) / 1000 });
+   swallowClick = true;
+   setTimeout(() => (swallowClick = false), 0);
+  }
+  drag.on = false;
+  drag.edge = '';
+  grab = null;
+ }
+ function onPillClick() {
+  if (swallowClick) return;
+  unfold();
+ }
+ // Arrow keys on the handle: along its side; with Shift, to that side.
+ function onHandleKey(event) {
+  const arrows = { ArrowUp: 'top', ArrowRight: 'right', ArrowDown: 'bottom', ArrowLeft: 'left' };
+  const toward = arrows[event.key];
+  if (!toward || docked.value) return;
+  event.preventDefault();
+  const now = barPlace.place.value;
+  if (event.shiftKey) return void barPlace.set({ edge: toward });
+  const flat = now.edge === 'top' || now.edge === 'bottom';
+  const step = { ArrowLeft: flat ? -0.05 : 0, ArrowRight: flat ? 0.05 : 0, ArrowUp: flat ? 0 : -0.05, ArrowDown: flat ? 0 : 0.05 }[event.key];
+  if (!step) return void barPlace.set({ edge: toward });
+  barPlace.set({ offset: Math.min(1, Math.max(0, now.offset + step)) });
+ }
+ const edgeGuides = EDGES;
+ function onWindowResize() {
+  viewport.width = window.innerWidth;
+  viewport.height = window.innerHeight;
  }
 
  function currentPath() {
@@ -163,6 +251,7 @@
    if (openId.value) return void (openId.value = '');
    if (side.value) return void (side.value = false);
    if (review.mode !== 'view') return setReviewMode('view');
+   if (!barPlace.place.value.collapsed && !docked.value) fold();
    return;
   }
   if (typing(event) || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -328,6 +417,8 @@
   document.addEventListener('keydown', onKey);
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', measure);
+  window.addEventListener('resize', onWindowResize);
+  barPlace.load();
   watcher = new ResizeObserver(measure);
   watcher.observe(document.body);
   barWatcher = new ResizeObserver(measureBar);
@@ -344,6 +435,9 @@
   document.removeEventListener('keydown', onKey);
   window.removeEventListener('scroll', onScroll);
   window.removeEventListener('resize', measure);
+  window.removeEventListener('resize', onWindowResize);
+  window.removeEventListener('pointermove', onBarMove);
+  barPlace.flush();
   watcher?.disconnect();
  });
  // Another page of the site: its own threads.
@@ -491,35 +585,61 @@
    </template>
   </aside>
 
-  <!-- The toolbar -->
-  <div ref="bar" class="rv-bar" role="toolbar" :aria-label="WORDS.modes">
-   <span class="rv-bar__note"><component :is="'slot'" name="note" /></span>
-   <span class="rv-modes">
-    <button v-for="mode in modes" :key="mode.key" type="button" :aria-pressed="review.mode === mode.key" :title="mode.shortcut ? `${mode.label} (${mode.shortcut})` : mode.label" @click="setReviewMode(mode.key)">{{ mode.label }}</button>
-   </span>
-   <template v-if="state === 'ready'">
-    <button type="button" class="rv-bar__count" :aria-pressed="side" :title="WORDS.comments" @click="side = !side">
-     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>{{ open.length }}<span class="rv-sr"> {{ WORDS.comments }}</span>
+  <!-- Snap guides while the bar is dragged: the nearest side glows. -->
+  <div v-if="drag.on" class="rv-guides" aria-hidden="true">
+   <span v-for="edge in edgeGuides" :key="edge" class="rv-guide" :class="[`is-${edge}`, { 'is-near': drag.edge === edge }]" />
+  </div>
+  <!-- The toolbar: folded to a pill unless opened (bar.js has where it sits). -->
+  <div
+   ref="bar"
+   class="rv-bar"
+   :class="[{ 'is-folded': folded, 'is-dragging': drag.on, 'is-ready': barPlace.ready.value || docked }, `at-${shownPlace.edge}`]"
+   :style="barStyle"
+   role="toolbar"
+   :aria-label="WORDS.modes"
+   @pointerdown="onBarDown"
+  >
+   <button v-if="!phone && !docked" type="button" class="rv-bar__grip" data-bar-handle :aria-label="WORDS.moveBar" :title="WORDS.moveBar" @keydown="onHandleKey">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4" /><circle cx="15" cy="6" r="1.4" /><circle cx="9" cy="12" r="1.4" /><circle cx="15" cy="12" r="1.4" /><circle cx="9" cy="18" r="1.4" /><circle cx="15" cy="18" r="1.4" /></svg>
+   </button>
+   <span v-show="!folded" class="rv-bar__note"><component :is="'slot'" name="note" /></span>
+   <button v-if="folded" type="button" class="rv-bar__pill" data-bar-pill :aria-label="WORDS.showTools" :title="WORDS.showTools" aria-expanded="false" @click="onPillClick">
+    <span class="rv-bar__dot" :class="`is-${kind}`" />
+    <span v-if="state === 'ready'" class="rv-bar__pillcount"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>{{ open.length }}<span class="rv-sr"> {{ WORDS.comments }}</span></span>
+    <span v-if="review.status" class="rv-bar__saved" :class="review.status.tone ? `is-${review.status.tone}` : ''" :title="review.status.text"><span class="rv-sr">{{ review.status.text }}</span></span>
+    <svg class="rv-bar__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+   </button>
+   <template v-else>
+    <span class="rv-modes">
+     <button v-for="mode in modes" :key="mode.key" type="button" :aria-pressed="review.mode === mode.key" :title="mode.shortcut ? `${mode.label} (${mode.shortcut})` : mode.label" @click="setReviewMode(mode.key)">{{ mode.label }}</button>
+    </span>
+    <template v-if="state === 'ready'">
+     <button type="button" class="rv-bar__count" :aria-pressed="side" :title="WORDS.comments" @click="side = !side">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>{{ open.length }}<span class="rv-sr"> {{ WORDS.comments }}</span>
+     </button>
+     <button type="button" class="rv-bar__icon" :aria-pressed="pins" :title="pins ? WORDS.hidePins : WORDS.pins" :aria-label="pins ? WORDS.hidePins : WORDS.pins" @click="togglePins">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.4 7-12a7 7 0 1 0-14 0c0 4.6 7 12 7 12Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+     </button>
+    </template>
+    <button v-if="!docked" type="button" class="rv-bar__icon rv-bar__fold" :aria-label="WORDS.hideTools" :title="`${WORDS.hideTools} (Esc)`" aria-expanded="true" @click="fold">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    <button type="button" class="rv-bar__icon" :aria-pressed="pins" :title="pins ? WORDS.hidePins : WORDS.pins" :aria-label="pins ? WORDS.hidePins : WORDS.pins" @click="togglePins">
-     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7.4 7-12a7 7 0 1 0-14 0c0 4.6 7 12 7 12Z" /><circle cx="12" cy="10" r="2.5" /></svg>
-    </button>
+    <span v-if="review.status" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">
+     <span>{{ review.status.text }}</span>
+     <button
+      v-for="action in review.status.actions ?? (review.status.action ? [review.status.action] : [])"
+      :key="action.label"
+      type="button"
+      class="rv-button"
+      :class="action.quiet ? '' : 'rv-button--go'"
+      :disabled="action.disabled"
+      :title="action.why || ''"
+      @click="action.run()"
+     >
+      {{ action.label }}
+     </button>
+    </span>
    </template>
-   <span v-if="review.status" class="rv-bar__status" :class="review.status.tone ? `is-${review.status.tone}` : ''" role="status">
-    <span>{{ review.status.text }}</span>
-    <button
-     v-for="action in review.status.actions ?? (review.status.action ? [review.status.action] : [])"
-     :key="action.label"
-     type="button"
-     class="rv-button"
-     :class="action.quiet ? '' : 'rv-button--go'"
-     :disabled="action.disabled"
-     :title="action.why || ''"
-     @click="action.run()"
-    >
-     {{ action.label }}
-    </button>
-   </span>
   </div>
   <!-- A panel another mode opened (registry.js: live edit's fields, Ask someone, Request changes). -->
   <section v-if="review.panel" class="rv-panel" :class="{ 'is-sheet': phone }">

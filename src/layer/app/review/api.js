@@ -73,3 +73,8 @@ export const stepPage = (path, version, override = false) => live('POST', 'step'
 export const readReviewers = () => live('GET', 'reviewers');
 export const askReview = (path, version, reviewers, note) => live('POST', 'review', { path, version, reviewers, note });
 export const askChanges = (path, version, note) => live('POST', 'decision', { path, version, note });
+
+// Where the bar sits for this person (TIM-90, bar.js): a 403 for a guest,
+// whose browser keeps it instead.
+export const readBar = () => live('GET', 'bar');
+export const saveBar = (place) => live('PUT', 'bar', place);

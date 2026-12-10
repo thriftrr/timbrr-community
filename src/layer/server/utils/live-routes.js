@@ -10,6 +10,7 @@ export const LIVE_ROUTES = [
  { path: 'reviewers', methods: ['GET'] },
  { path: 'review', methods: ['POST'] }, // Ask someone
  { path: 'decision', methods: ['POST'] }, // Request changes
+ { path: 'bar', methods: ['GET', 'PUT'] }, // where this person keeps the bar (TIM-90)
 ];
 
 export const liveRoute = (sub) => LIVE_ROUTES.find((each) => each.path === sub);

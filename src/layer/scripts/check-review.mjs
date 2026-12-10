@@ -107,4 +107,30 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(z('.rv-panel') > z('.rv-pins'), 'a panel is drawn over the pins');
 }
 
-console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets clear of the toolbar');
+// The bar folds to a pill, is dragged to any side and remembered per person
+// (TIM-90, app/review/bar.js): the place maths keep it on screen, a guest
+// keeps it in the browser, and it waits at the bottom while a panel is up.
+{
+ const bar = await import('../app/review/bar.js');
+ const desk = bar.cornerFor({ edge: 'right', offset: 0.5, collapsed: true }, 120, 36, 1280, 800);
+ ok(desk.left === 1280 - 120 - 8 && desk.top === 400 - 18, 'snapped right, middle of the side');
+ const wide = bar.cornerFor({ edge: 'bottom', offset: 1, collapsed: false }, 700, 38, 1280, 800);
+ ok(wide.left === 1280 - 700 - 8 && wide.top === 800 - 38 - 14, 'opening at the corner grows back on screen');
+ const phone = bar.cornerFor({ edge: 'left', offset: 0, collapsed: true }, 100, 36, 390, 844);
+ ok(phone.left === 8 && phone.top === 8, 'never past the top');
+ equal(bar.placeAt(1270, 300, 1280, 800).edge, 'right');
+ equal(bar.placeAt(640, 795, 1280, 800).edge, 'bottom');
+ const odd = bar.cleanPlace({ edge: 'middle', offset: 9, collapsed: 'x' });
+ ok(odd.edge === 'bottom' && odd.offset === 1 && odd.collapsed === true, 'an odd stored place is cleaned');
+ ok(bar.DEFAULT_PLACE.collapsed && bar.DEFAULT_PLACE.edge === 'bottom' && bar.DEFAULT_PLACE.offset === 0.5, 'everyone starts folded at the bottom middle');
+ ok(liveRoute('bar')?.methods.includes('PUT') && liveRoute('bar').methods.includes('GET'), 'the place is read and saved through the relay');
+ const vue = read('app/review/Review.vue');
+ const css = read('app/review/review.css');
+ ok(/docked = computed\(\(\) => side\.value \|\| Boolean\(review\.panel\)\)/.test(vue), 'it waits at the bottom while the list or a panel is up');
+ ok(/\.rv-bar \{[^}]*visibility: hidden/.test(css) && /\.rv-bar\.is-ready \{ visibility: visible; \}/.test(css), 'hidden until its place is known, so it never jumps');
+ ok(/prefers-reduced-motion: no-preference/.test(css), 'it only glides when motion is welcome');
+ ok(/data-bar-handle :aria-label="WORDS\.moveBar"/.test(vue) && /@keydown="onHandleKey"/.test(vue), 'the handle is a button that moves with the arrow keys');
+ ok(/if \(!barPlace\.place\.value\.collapsed && !docked\.value\) fold\(\);/.test(vue), 'Esc folds it');
+}
+
+console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets clear of the toolbar, the bar folds and moves');
