@@ -91,11 +91,18 @@ on the bar (or presses E), and the page's own blocks become editable in place:
   until a reload. ⌘Z / ⇧⌘Z undo and redo outside a field.
 - **`app/review/live.js`** (the overlay) reads the studio's gate for the page
   (`/__timbrr/live/gate`), registers Edit only when the studio says this person
-  can edit here ("Edit on Dev ↗" one address up), opens the block panel
+  can edit here ("Edit on Workshop ↗" one address up), opens the block panel
   (`LiveFields.vue`), and fills the bar's right end: the save, then the next
-  step under the site's rules, Ask someone (`LiveAsk.vue`), Approve, Request
-  changes (`LiveChanges.vue`) and Override. The overlay gained
-  `setReviewPanel` and `actions` on `setReviewStatus` (`registry.js`).
+  step under the site's rules ("Send to Preview", "Make it live"), Ask
+  someone (`LiveAsk.vue`), Approve, Request changes (`LiveChanges.vue`) and
+  Override. The overlay gained `setReviewPanel` and `actions` on
+  `setReviewStatus` (`registry.js`).
+- **`app/review/names.js`** holds what each address is called on the bar. The
+  studio's gate sends them (`names: { dev, staging, production }`, its
+  `SPACE_NAMES`: Workshop, Preview, Live; TIM-85), so the bar says what the
+  studio's own screens say. Until the gate answers, or from a studio too old
+  to send them, the bar falls back to the plain words in `words.js` (Dev,
+  Staging, Live). The overlay hard-codes no product's names.
 - **`server/utils/live.js`** passes `/__timbrr/live/<name>` on to the studio's
   `/api/preview/sites/<slug>/<name>` with the visitor's token, only for the
   names in `server/utils/live-routes.js`, only on these addresses (a 404

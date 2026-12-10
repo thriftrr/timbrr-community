@@ -6,6 +6,7 @@ import LiveFields from './LiveFields.vue';
 import LiveAsk from './LiveAsk.vue';
 import LiveChanges from './LiveChanges.vue';
 import { WORDS } from './words.js';
+import { envName, setEnvNames } from './names.js';
 
 // Live edit and the bar's steps on a dev or staging address (the studio's
 // docs/preview-edit.md, TIM-81; Doop nWOT-3JxVy, "Live edit" and "Environments
@@ -33,6 +34,7 @@ export function setupLive({ router, currentPath }) {
    state.gate = null;
   }
   const viewer = state.gate?.viewer;
+  setEnvNames(state.gate?.names);
   if (viewer && !registered) register(viewer);
   if (state.gate && liveEdit.save === 'saved') liveEdit.version = state.gate.page.version;
   draw();
@@ -61,7 +63,7 @@ export function setupLive({ router, currentPath }) {
     },
    });
   } else if (viewer.workingOrigin) {
-   const env = viewer.workingKind === 'staging' ? WORDS.staging : WORDS.dev;
+   const env = envName(viewer.workingKind);
    registerReviewMode({
     key: 'edit-there',
     label: WORDS.editOn(env),
@@ -110,7 +112,7 @@ export function setupLive({ router, currentPath }) {
    return setReviewStatus(base ? { text: base, actions: liveEdit.undo.length ? [{ label: WORDS.undo, quiet: true, run: undoLiveEdit }] : [] } : null);
   }
   const version = step.step === 'production' && !gate.viewer.working ? (gate.page.stagingVersion ?? gate.page.version) : gate.page.version;
-  const label = step.step === 'staging' ? WORDS.promoteTo(WORDS.staging) : WORDS.makeLive;
+  const label = step.step === 'staging' ? WORDS.sendTo(envName('staging')) : WORDS.makeLive;
   // Their role must allow the step itself: write to go up to staging, publish to go live.
   const mayStep = step.step === 'staging' ? gate.viewer.canEdit : gate.viewer.canPublish;
   const go = (override = false) => run(() => stepPage(state.path, version, override));

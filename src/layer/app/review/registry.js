@@ -8,7 +8,7 @@ import { markRaw, reactive } from 'vue';
 //   picking it calls `enter`, leaving it `leave`. Only one mode is on at a time.
 // - setReviewStatus({ text, tone?, action?, actions? }): the right end of the
 //   toolbar, for a gate or a save state ("Saved · draft", "Needs 1 approval",
-//   "Promote to staging"). An action is { label, run(), disabled?, why?,
+//   "Send to Preview"). An action is { label, run(), disabled?, why?,
 //   quiet? }; `actions` holds several (`action`, one, still works). null clears it.
 // - setReviewPanel({ component, props? }): one panel over the page, above the
 //   toolbar (a sheet on a phone), drawn inside the overlay's shadow root: live

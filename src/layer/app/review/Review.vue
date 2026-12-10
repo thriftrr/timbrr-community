@@ -15,6 +15,7 @@
  import { deleteComment, editComment, pictureUrl, readComments, resolveThread, screenPicture, sendComment, uploadPicture } from './api.js';
  import { review, setReviewMode, setReviewPanel } from './registry.js';
  import { WORDS } from './words.js';
+ import { envName } from './names.js';
 
  const props = defineProps({
   host: { type: Object, required: true }, // the shadow host, left out of pictures and clicks
@@ -434,7 +435,7 @@
   <!-- The list -->
   <aside v-if="side" class="rv-side" :class="{ 'rv-sheet': phone }" :aria-label="WORDS.comments">
    <header class="rv-side__head">
-    <b>{{ WORDS.comments }} · {{ kind === 'staging' ? WORDS.staging : WORDS.dev }}</b>
+    <b>{{ WORDS.comments }} · {{ envName(kind) }}</b>
     <button type="button" class="rv-x" :aria-label="WORDS.close" @click="side = false">×</button>
    </header>
    <div class="rv-tabs" role="tablist">
