@@ -11,9 +11,9 @@
  },
  "dependencies": {
   "@timbrr/community": "*",
-  "nuxt": "^4.6.4"
+  "nuxt": "^4.7.1"
  },
  "devDependencies": {
-  "wrangler": "^4.163.0"
+  "wrangler": "^4.171.0"
  }
 }
