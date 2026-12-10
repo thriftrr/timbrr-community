@@ -9,7 +9,10 @@
  // and keeps the draft, a picture of the screen goes along unless unticked.
  // A guest (the preview password or a link) gives a name once. Everything is
  // plain text, drawn as text. On a phone the composer, thread and list are
- // sheets.
+ // sheets from the bottom, and the toolbar steps aside while one is up (it
+ // would cover the sheet's last rows: Reply, Send). A panel another mode
+ // opened (live edit's fields) keeps the toolbar, since it holds the save
+ // and the next step, and sits above it instead.
  import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
  import { anchorAt, blockBox, placeOf } from './anchor.js';
  import { deleteComment, editComment, pictureUrl, readComments, resolveThread, screenPicture, sendComment, uploadPicture } from './api.js';
@@ -58,6 +61,12 @@
  const places = ref({});
  const phone = ref(window.innerWidth <= 600);
  const area = ref(null);
+ const bar = ref(null);
+ // How much of the bottom the toolbar takes: its height, where it sits and a gap.
+ const barSpace = ref(0);
+ function measureBar() {
+  barSpace.value = bar.value ? Math.ceil(bar.value.getBoundingClientRect().height) + 14 + 8 : 0;
+ }
 
  function currentPath() {
   const raw = props.router?.currentRoute?.value?.path ?? window.location.pathname;
@@ -99,6 +108,8 @@
  const moved = computed(() => open.value.filter((thread) => !places.value[thread.id]));
  const number = (thread) => open.value.length - open.value.indexOf(thread);
  const current = computed(() => threads.value.find((thread) => thread.id === openId.value) ?? null);
+ // A comment sheet is up on a phone: the composer, a thread or the list.
+ const sheetUp = computed(() => phone.value && Boolean(composer.value || current.value || side.value));
  const me = computed(() => data.value?.me ?? { guest: false, name: '', canResolve: false });
  const needsName = computed(() => me.value.guest && !me.value.name);
  const commenting = computed(() => review.mode === 'comment');
@@ -306,6 +317,7 @@
   measure();
  }
  let watcher;
+ let barWatcher;
  onMounted(() => {
   load();
   poll();
@@ -318,9 +330,13 @@
   window.addEventListener('resize', measure);
   watcher = new ResizeObserver(measure);
   watcher.observe(document.body);
+  barWatcher = new ResizeObserver(measureBar);
+  if (bar.value) barWatcher.observe(bar.value);
+  measureBar();
  });
  onBeforeUnmount(() => {
   clearTimeout(timer);
+  barWatcher?.disconnect();
   document.removeEventListener('pointermove', onMove, true);
   document.removeEventListener('pointerdown', swallow, true);
   document.removeEventListener('mousedown', swallow, true);
@@ -351,7 +367,7 @@
 </script>
 
 <template>
- <div ref="area" class="rv" :class="{ 'is-phone': phone }">
+ <div ref="area" class="rv" :class="{ 'is-phone': phone, 'has-sheet': sheetUp }" :style="barSpace ? { '--rv-bar-space': `${barSpace}px` } : null">
   <!-- Pins, in page pixels: they scroll with the page. -->
   <div v-if="pins && state === 'ready'" class="rv-pins">
    <button
@@ -476,7 +492,7 @@
   </aside>
 
   <!-- The toolbar -->
-  <div class="rv-bar" role="toolbar" :aria-label="WORDS.modes">
+  <div ref="bar" class="rv-bar" role="toolbar" :aria-label="WORDS.modes">
    <span class="rv-bar__note"><component :is="'slot'" name="note" /></span>
    <span class="rv-modes">
     <button v-for="mode in modes" :key="mode.key" type="button" :aria-pressed="review.mode === mode.key" :title="mode.shortcut ? `${mode.label} (${mode.shortcut})` : mode.label" @click="setReviewMode(mode.key)">{{ mode.label }}</button>

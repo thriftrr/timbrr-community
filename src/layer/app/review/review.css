@@ -127,11 +127,13 @@
 .rv-row--page { grid-template-columns: 1fr auto; }
 .rv-count { border-radius: 999px; padding: 0 7px; background: var(--gold); color: var(--gold-fg); font-size: 11px; font-weight: 700; line-height: 20px; }
 
-/* A phone: sheets from the bottom, above the toolbar. */
+/* A phone: sheets from the bottom. The toolbar steps aside while one is up
+   (Review.vue, has-sheet), so nothing of the sheet is under it. */
 .rv-sheet {
  top: auto !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto !important; max-height: 72vh;
- border-radius: 16px 16px 0 0; padding-bottom: calc(66px + env(safe-area-inset-bottom));
+ border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
+.rv.is-phone.has-sheet .rv-bar, .rv.is-phone.has-sheet .rv-hint { display: none; }
 .rv.is-phone .rv-bar { padding-left: 10px; }
 .rv.is-phone .rv-bar__note { display: none; }
 .rv.is-phone .rv-side { border-radius: 16px 16px 0 0; }
@@ -139,7 +141,7 @@
 /* Live edit and the bar's steps (live.js): the panel over the page, above the
    toolbar; on a phone a sheet from the bottom. */
 .rv-panel {
- position: fixed; right: 16px; bottom: 72px; z-index: 3; display: grid; gap: 10px; width: 320px; max-height: min(70vh, 640px); overflow: auto;
+ position: fixed; right: 16px; bottom: 72px; z-index: 2147483645; display: grid; gap: 10px; width: 320px; max-height: min(70vh, 640px); overflow: auto;
  padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 32px rgb(0 0 0 / .2); font-size: 13px;
 }
 .rv-panel.is-sheet { right: 0; bottom: 0; left: 0; width: auto; max-height: 60vh; border-radius: 16px 16px 0 0; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
@@ -164,4 +166,9 @@
 /* A phone's bar: the save and the step on a second row, so nothing is cut off. */
 .rv.is-phone .rv-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; border-radius: 18px; padding: 5px 8px; }
 .rv.is-phone .rv-bar__status { flex-basis: 100%; justify-content: center; white-space: normal; }
-.rv.is-phone .rv-panel.is-sheet { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+/* A panel keeps the toolbar (its save and next step), so on a phone it sits
+   just above it: --rv-bar-space is the toolbar's measured height and gap. */
+.rv.is-phone .rv-panel.is-sheet {
+ bottom: var(--rv-bar-space, 128px); max-height: calc(100vh - var(--rv-bar-space, 128px) - 12px);
+ border-radius: 16px; margin: 0 8px; padding-bottom: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / .25);
+}
