@@ -37,11 +37,48 @@
 
 /* The toolbar */
 .rv-bar {
- position: fixed; left: 50%; bottom: 14px; z-index: 2147483646; translate: -50% 0;
- display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 16px);
+ position: fixed; left: 0; top: 0; z-index: 2147483646;
+ display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100vw - 16px);
  border-radius: 999px; padding: 4px 5px 4px 12px; background: #1f2a24; color: #fff;
  box-shadow: 0 6px 20px rgb(0 0 0 / .25); font: 600 12px/1.3 system-ui, sans-serif; white-space: nowrap;
+ visibility: hidden; touch-action: none;
 }
+/* Shown once its saved place is known (bar.js), so it never jumps. */
+.rv-bar.is-ready { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+ .rv-bar.is-ready:not(.is-dragging) { transition: left .18s ease, top .18s ease; }
+}
+.rv-bar.is-dragging { cursor: grabbing; box-shadow: 0 18px 40px rgb(0 0 0 / .32); }
+.rv-bar:has(.rv-bar__grip) { padding-left: 4px; }
+.rv-bar__grip {
+ display: grid; place-items: center; width: 20px; height: 28px; border: 0; border-radius: 6px; padding: 0;
+ background: none; color: rgb(255 255 255 / .5); cursor: grab;
+}
+.rv-bar__grip:hover, .rv-bar__grip:focus-visible { color: #fff; }
+.rv-bar__grip svg { width: 14px; height: 14px; fill: currentColor; }
+/* Folded: the small pill. */
+.rv-bar.is-folded { gap: 2px; padding: 3px; }
+.rv-bar__pill {
+ display: inline-flex; align-items: center; gap: 8px; height: 30px; border: 0; border-radius: 999px; padding: 0 8px 0 10px;
+ background: none; color: #fff; font: 600 12px/1 system-ui, sans-serif; cursor: pointer;
+}
+.rv-bar__pill:hover { background: rgb(255 255 255 / .08); }
+.rv-bar__dot { width: 8px; height: 8px; border-radius: 50%; background: #3f8f5f; }
+.rv-bar__dot.is-staging { background: #b8901c; }
+.rv-bar__pillcount { display: inline-flex; align-items: center; gap: 4px; }
+.rv-bar__pillcount svg, .rv-bar__chev, .rv-bar__fold svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rv-bar__saved { width: 7px; height: 7px; border-radius: 50%; background: #9fd0b0; }
+.rv-bar__saved.is-warn { background: #f0d58c; }
+.rv-bar__chev { color: rgb(255 255 255 / .7); }
+.rv-bar__fold { color: rgb(255 255 255 / .7); }
+/* Snap guides while dragging. */
+.rv-guides { position: fixed; inset: 0; z-index: 2147483645; pointer-events: none; }
+.rv-guide { position: absolute; border-radius: 999px; background: rgb(127 174 143 / .3); }
+.rv-guide.is-near { background: #7fae8f; }
+.rv-guide.is-top { top: 4px; left: 12px; right: 12px; height: 4px; }
+.rv-guide.is-bottom { bottom: 4px; left: 12px; right: 12px; height: 4px; }
+.rv-guide.is-left { left: 4px; top: 12px; bottom: 12px; width: 4px; }
+.rv-guide.is-right { right: 4px; top: 12px; bottom: 12px; width: 4px; }
 .rv-bar__note { display: inline-flex; align-items: center; padding-right: 4px; }
 ::slotted([slot='note']) { display: inline; color: #fff; font: 600 12px/1.3 system-ui, sans-serif; }
 .rv-modes { display: inline-flex; gap: 2px; border-radius: 999px; padding: 2px; background: rgb(255 255 255 / .1); }
@@ -172,3 +209,9 @@
  bottom: var(--rv-bar-space, 128px); max-height: calc(100vh - var(--rv-bar-space, 128px) - 12px);
  border-radius: 16px; margin: 0 8px; padding-bottom: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / .25);
 }
+/* A phone's folded pill stays one small row. */
+.rv.is-phone .rv-bar.is-folded { flex-wrap: nowrap; border-radius: 999px; padding: 3px; }
+/* The fold sits at the far end on a desk; on a phone, at the end of the first row. */
+.rv-bar__fold { order: 1; }
+.rv.is-phone .rv-bar__fold { order: 0; }
+.rv.is-phone .rv-bar__status { border-left: 0; padding-left: 0; }

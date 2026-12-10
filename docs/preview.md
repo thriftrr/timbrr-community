@@ -71,6 +71,22 @@ they're code, not content, so don't put anything private there.
 
 `NUXT_TIMBRR_PREVIEW_DOMAIN` changes the domain, `localhost` in development.
 
+## Where the bar sits
+
+TIM-90, `app/review/bar.js`. The bar starts folded to a small pill at the
+bottom middle. Dragged, it snaps to the nearest side of the window; the arrow
+keys on its grip move it along that side, Shift and an arrow to another side;
+Esc folds it. Its place, `{ edge, offset, collapsed }` for a desk and for a
+phone, is read and saved through `/__timbrr/live/bar` (`utils/live-routes.js`),
+which passes it to the studio's `/api/preview/sites/:slug/bar` with the
+visitor's pass: it's kept on the person, so it's the same on every site and
+device. A guest (403 there) keeps it in this browser (`localStorage`
+`review:bar`). Everyone keeps a copy there, so the bar shows in place at once
+and the account's answer only corrects it. It's hidden until then, it waits
+at the bottom middle while the list or a panel is open, it always fits on
+screen when it opens (`cornerFor`), and it glides only when the browser
+doesn't ask for reduced motion.
+
 ## Editing on the page (Edit)
 
 The studio's `docs/preview-edit.md` (TIM-81). On the address where a site's
