@@ -7,7 +7,8 @@ import { defineBlock, headlineField, taglineField } from '../schema/define.js';
 // Each class's sessions fold into one row under the month its next session
 // falls in ("8 Mondays · no class Jan 18"); the days the gym is shut ("GYM
 // CLOSED!") go in a strip over the list. A List | Month switch shows the same
-// classes as a calendar instead (?view=month in the address). A row, or a
+// classes as a calendar; Month opens first unless the visitor last picked
+// List (a cookie remembers; ?view=list in the address). A row, or a
 // class in a day, opens a sheet with the class's own words, its dates and
 // Book now, which opens Rock Gym Pro's own booking form in that window (a
 // frame), with a way out to a new tab. The block ends with one "Add to my
