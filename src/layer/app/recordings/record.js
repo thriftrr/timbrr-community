@@ -21,7 +21,16 @@
 // It never gets in the way: everything is caught, a failed send is retried
 // next time, and after five failures in a row, or any refusal, recording stops
 // until the next page load.
-import { recordingConsoleLine, recordingHref, recordingSkipped, recordingStart } from '../utils/recordings.js';
+//
+// Asking first: the studio may answer a start with { ask: 'consent' } (a
+// visitor where the law wants a yes first). Then nothing is recorded and
+// rrweb isn't even fetched; the consent banner (app/recordings/banner.js)
+// asks, and only an Allow starts again, with `consent: 'yes'`. Or it answers
+// with a recording and `notice: true`: recording starts and the notice banner
+// says so, with "Don't record me", which stops everything and asks the studio
+// to forget what it already has. Either answer is kept in the `timbrr_rec`
+// cookie; a 'no' there and plugins/recordings.client.js never loads this.
+import { recordingConsoleLine, recordingCookieLine, recordingHref, recordingSkipped, recordingStart } from '../utils/recordings.js';
 
 const KEEPALIVE_BYTES = 60_000; // browsers refuse a bigger keepalive body
 const SOON_BYTES = 400_000; // past this much waiting, send now
@@ -38,11 +47,34 @@ const fail = (what, error) => {
  }
 };
 
+// The visitor's answer, kept for 180 days (recordingCookieLine).
+function remember(answer) {
+ try {
+  document.cookie = recordingCookieLine(answer, location.protocol === 'https:');
+ } catch (error) {
+  fail("couldn't keep the answer:", error);
+ }
+}
+
+// The banner module, a chunk of its own, and one banner from it.
+async function banner(kind, onYes, onNo) {
+ try {
+  const { showBanner } = await import('./banner.js');
+  return showBanner({ kind, onYes, onNo });
+ } catch (error) {
+  fail("the banner didn't load:", error);
+  return null;
+ }
+}
+
 //   settings  recordingSettings(): { maskText, skip }
+//   consent   true when the timbrr_rec cookie already says yes
 //   router    the app's router;  nuxtApp: for the page:finish hook
-export function startRecording({ settings, router, nuxtApp }) {
+export function startRecording({ settings, consent = false, router, nuxtApp }) {
  let rrweb = null; // the module, once loaded
- let session = null; // { id, flushMs, maxMs } once the studio said yes
+ let session = null; // { id, flushMs, maxMs, notice } once the studio said yes
+ let asking = false; // the consent banner is up: nothing starts until it's answered
+ let inFlight = null; // the send under way, if any
  let stopRecord = null; // rrweb's stop, while it runs
  let over = false; // stopped for good this page load
  let starting = false;
@@ -177,6 +209,8 @@ export function startRecording({ settings, router, nuxtApp }) {
   buffer = [];
   bufferBytes = 0;
   sending = true;
+  let settle;
+  inFlight = new Promise((resolve) => (settle = resolve));
   try {
    const body = `{"seq":${seq},"path":${JSON.stringify(path)},"events":[${events.join(',')}]}`;
    const response = await fetch(`/__timbrr/rec/${session.id}`, {
@@ -204,31 +238,96 @@ export function startRecording({ settings, router, nuxtApp }) {
    }
   } finally {
    sending = false;
+   settle();
   }
  }
 
  const onHidden = () => document.visibilityState === 'hidden' && flush({ leaving: true });
  const onLeave = () => flush({ leaving: true });
 
+ // ── Saying no ──
+ // "Don't record me": stop for good, then ask the studio to forget what it
+ // already has, once any send under way is done so nothing lands after.
+ function forget() {
+  const id = session?.id;
+  giveUp();
+  if (!id) return;
+  Promise.resolve(inFlight)
+   .catch(() => {})
+   .then(() =>
+    fetch(`/__timbrr/rec/${id}/forget`, {
+     method: 'POST',
+     headers: { 'content-type': 'application/json' },
+     body: '{}',
+     keepalive: true,
+     credentials: 'same-origin',
+    }),
+   )
+   .catch((error) => fail("couldn't ask to forget the recording:", error));
+ }
+
+ function askConsent() {
+  asking = true;
+  banner(
+   'consent',
+   () => {
+    asking = false;
+    consent = true;
+    remember('yes');
+    open();
+   },
+   () => {
+    asking = false;
+    remember('no');
+    giveUp();
+   },
+  ).then((shown) => {
+   // No banner, no yes: nothing more this page load.
+   if (!shown) {
+    asking = false;
+    giveUp();
+   }
+  });
+ }
+
  // ── Starting ──
  async function open() {
-  if (over || starting || session) return;
+  if (over || starting || asking || session) return;
   starting = true;
   try {
-   rrweb = await import('rrweb');
-   if (over || skipped(location.pathname)) return;
+   if (skipped(location.pathname)) return;
+   const asked = consent;
    const response = await fetch('/__timbrr/rec', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ path: location.pathname, w: window.innerWidth, h: window.innerHeight }),
+    body: JSON.stringify({ path: location.pathname, w: window.innerWidth, h: window.innerHeight, consent: consent ? 'yes' : '' }),
     credentials: 'same-origin',
    });
    const answer = response.status === 200 ? recordingStart(await response.json().catch(() => null)) : null;
+   if (over) return;
    if (!answer) {
     over = true;
     return;
    }
+   if (answer.ask) {
+    // Asked again after a yes would go round in circles: stop instead.
+    if (asked) over = true;
+    else askConsent();
+    return;
+   }
+   rrweb = await import('rrweb');
+   if (over) return;
    session = answer;
+   // Someone who already said yes has seen what the notice says.
+   if (session.notice && !consent)
+    banner(
+     'notice',
+     () => remember('yes'),
+     () => {
+      remember('no');
+      forget();
+     },
+    );
    hook();
    timer = setInterval(() => flush(), session.flushMs);
    limit = setTimeout(() => {

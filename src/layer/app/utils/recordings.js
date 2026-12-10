@@ -35,12 +35,41 @@ export function recordingSkipped(path, skip = []) {
  return skip.some((entry) => (entry.endsWith('*') ? here.startsWith(entry.slice(0, -1)) || `${here}/` === entry.slice(0, -1) : here === plain(entry)));
 }
 
-// The studio's answer to a start, { id, flushMs, maxMs }, tidied, or null
-// when it isn't one. Missing or odd timings take the defaults.
+// The studio's answer to a start, tidied, or null when it isn't one:
+//   { ask: 'consent' }               the visitor must say yes first: record
+//                                    nothing and show the consent banner
+//   { id, flushMs, maxMs, notice }   a recording; `notice` true says show
+//                                    the notice banner as well
+// Missing or odd timings take the defaults.
 export function recordingStart(value) {
- if (!value || typeof value !== 'object' || typeof value.id !== 'string' || !RECORDING_ID.test(value.id)) return null;
+ if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+ if (value.ask === 'consent') return { ask: 'consent' };
+ if (typeof value.id !== 'string' || !RECORDING_ID.test(value.id)) return null;
  const within = (n, min, max, fallback) => (Number.isFinite(n) && n >= min && n <= max ? n : fallback);
- return { id: value.id, flushMs: within(value.flushMs, 1000, 120_000, 10_000), maxMs: within(value.maxMs, 10_000, 4 * 3600_000, 30 * 60_000) };
+ return { id: value.id, flushMs: within(value.flushMs, 1000, 120_000, 10_000), maxMs: within(value.maxMs, 10_000, 4 * 3600_000, 30 * 60_000), notice: value.notice === true };
+}
+
+// The visitor's answer to the consent or notice banner, kept in the
+// `timbrr_rec` cookie: 'yes', 'no', or '' when they haven't answered (or the
+// cookie holds anything else). The cookie holds only that answer. `cookie`
+// is document.cookie.
+export const RECORDING_COOKIE = 'timbrr_rec';
+const COOKIE_DAYS = 180;
+export function recordingCookie(cookie) {
+ for (const part of String(cookie ?? '').split(';')) {
+  const at = part.indexOf('=');
+  if (at < 0 || part.slice(0, at).trim() !== RECORDING_COOKIE) continue;
+  const value = part.slice(at + 1).trim();
+  if (value === 'yes' || value === 'no') return value;
+ }
+ return '';
+}
+
+// What to set document.cookie to for an answer: the whole site, 180 days,
+// sent only on same-site requests, and only over https on an https page.
+// Anything but 'yes' is 'no'.
+export function recordingCookieLine(answer, secure) {
+ return `${RECORDING_COOKIE}=${answer === 'yes' ? 'yes' : 'no'}; Path=/; Max-Age=${COOKIE_DAYS * 86400}; SameSite=Lax${secure ? '; Secure' : ''}`;
 }
 
 // One console line as it's kept, the way the studio keeps its own (the
