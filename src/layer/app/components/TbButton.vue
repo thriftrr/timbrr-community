@@ -23,6 +23,8 @@
   return paths ?? (style.value === 'icon' ? BUTTON_ICONS.arrow : null);
  });
  const arrow = computed(() => icon.value === BUTTON_ICONS.arrow);
+ // The words again, for the room Spread holds for them (site.css, .tb-spread).
+ const label = computed(() => String(valueAt(props.data, `${props.field}.label`) ?? ''));
 </script>
 
 <template>
@@ -30,6 +32,6 @@
   <svg v-if="icon" class="tb-button__icon" :class="{ 'tb-button__icon--arrow': arrow }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
    <path v-for="d in icon" :key="d" :d="d" />
   </svg>
-  <span class="tb-button__label"><TbText :data="data" :field="`${field}.label`" /></span>
+  <span class="tb-spread" :data-spread="label"><span class="tb-button__label"><TbText :data="data" :field="`${field}.label`" /></span></span>
  </a>
 </template>

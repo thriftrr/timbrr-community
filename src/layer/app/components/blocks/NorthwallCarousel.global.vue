@@ -203,8 +203,10 @@
        </template>
        <p v-if="card.href || (!collectionMode && typing && shows(field(card, 'button_label'), card.button_label))" class="nw-carousel__go">
         <a :href="card.href || undefined" v-bind="tabAttrs(card.href, card.newTab)" class="nw-carousel__link">
-         <TbText v-if="!collectionMode && typing" :data="data" :field="field(card, 'button_label')" class="nw-carousel__words" />
-         <span v-else class="nw-carousel__words">{{ linkWords(card) }}</span>
+         <span class="tb-spread" :data-spread="!collectionMode && typing ? card.button_label : linkWords(card)">
+          <TbText v-if="!collectionMode && typing" :data="data" :field="field(card, 'button_label')" class="nw-carousel__words" />
+          <span v-else class="nw-carousel__words">{{ linkWords(card) }}</span>
+         </span>
          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
         </a>
        </p>

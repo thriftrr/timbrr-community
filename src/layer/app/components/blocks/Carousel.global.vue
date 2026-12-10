@@ -84,7 +84,7 @@
         <h2 class="tb-heading tb-carousel__title">{{ slide.card.title }}</h2>
         <p v-if="slide.card.text" class="tb-carousel__body"><TbFieldValue :field="slide.card.text" :entry="slide.entry" :collection="feed.collection.value" brief /></p>
         <div v-if="keys.link && slide.href" class="tb-buttons tb-carousel__buttons">
-         <NuxtLink :to="slide.href" class="tb-button tb-button--solid"><span class="tb-button__label">{{ keys.link }}</span></NuxtLink>
+         <NuxtLink :to="slide.href" class="tb-button tb-button--solid"><span class="tb-spread" :data-spread="keys.link"><span class="tb-button__label">{{ keys.link }}</span></span></NuxtLink>
         </div>
        </div>
       </template>
@@ -94,7 +94,7 @@
        <TbText v-if="shows(`items.${slide.index}.title`, slide.item.title)" :data="data" :field="`items.${slide.index}.title`" tag="h2" class="tb-heading tb-carousel__title" />
        <TbText v-if="shows(`items.${slide.index}.body`, slide.item.body)" :data="data" :field="`items.${slide.index}.body`" tag="p" class="tb-carousel__body" />
        <div v-if="shows(`items.${slide.index}.button_label`, slide.item.button_label) && (slide.href || canvas)" class="tb-buttons tb-carousel__buttons">
-        <a :href="slide.href" v-bind="tabAttrs(slide.href, slide.item.button_to_new_tab)" class="tb-button tb-button--solid"><span class="tb-button__label"><TbText :data="data" :field="`items.${slide.index}.button_label`" /></span></a>
+        <a :href="slide.href" v-bind="tabAttrs(slide.href, slide.item.button_to_new_tab)" class="tb-button tb-button--solid"><span class="tb-spread" :data-spread="slide.item.button_label"><span class="tb-button__label"><TbText :data="data" :field="`items.${slide.index}.button_label`" /></span></span></a>
        </div>
       </div>
       </template>

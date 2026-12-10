@@ -196,7 +196,7 @@
  const noscript = computed(() => {
   if (canvas || !reserve.value || !waiting.value) return '';
   const href = router.resolve({ query: { ...route.query, more: String(extra.value + 1) } }).href;
-  return `<style>.nw-gal__slot{display:none}</style><p class="nw-gal__more"><a class="tb-button tb-button--outline" href="${esc(href)}"><span class="tb-button__label">${esc(props.data.more_label || 'Show more photos')}</span></a></p>`;
+  return `<style>.nw-gal__slot{display:none}</style><p class="nw-gal__more"><a class="tb-button tb-button--outline" href="${esc(href)}"><span class="tb-spread" data-spread="${esc(props.data.more_label || 'Show more photos')}"><span class="tb-button__label">${esc(props.data.more_label || 'Show more photos')}</span></span></a></p>`;
  });
 
 
@@ -362,7 +362,7 @@
     <NuxtLink :to="moreTo" class="tb-button tb-button--outline nw-gal__morebtn" :aria-disabled="ready ? undefined : 'true'" :aria-busy="ready ? undefined : 'true'" @click="showMore">
      <span v-if="!ready" class="tb-button__icon tb-button__icon--arrow nw-gal__spin nw-gal__spin--btn" aria-hidden="true" />
      <svg v-else class="tb-button__icon tb-button__icon--arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in BUTTON_ICONS.arrow" :key="d" :d="d" /></svg>
-     <span class="tb-button__label">{{ data.more_label || 'Show more photos' }}</span>
+     <span class="tb-spread" :data-spread="data.more_label || 'Show more photos'"><span class="tb-button__label">{{ data.more_label || 'Show more photos' }}</span></span>
     </NuxtLink>
    </div>
   </div>

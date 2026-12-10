@@ -403,6 +403,33 @@ html:has(.tb-site-header-shell.is-sticky) {
  transition: letter-spacing var(--tb-button-time) var(--tb-button-ease);
 }
 
+/* Spread without the shove: words that open up on hover (Spread,
+   --site-button-tracking) hold the room they'll need from the start. The
+   wrapper stacks a hidden copy of the words (data-spread), set at the
+   hover tracking, under the real ones, so it is always as wide as the
+   words at their widest: hovering never moves a button's edges or
+   anything beside it (no layout shift). The words sit centered in that
+   room and open out both ways. With no tracking set the copy is the
+   words' own width, so a site without Spread looks as it did. Its child
+   must be an element: bare text would take a second grid cell. */
+.tb-spread {
+ display: inline-grid;
+}
+
+.tb-spread > *,
+.tb-spread::after {
+ grid-area: 1 / 1;
+ justify-self: center;
+}
+
+.tb-spread::after {
+ content: attr(data-spread);
+ letter-spacing: var(--site-button-tracking, normal);
+ visibility: hidden;
+ pointer-events: none;
+ user-select: none;
+}
+
 .tb-button__icon {
  flex: none;
  width: 1.1em;
