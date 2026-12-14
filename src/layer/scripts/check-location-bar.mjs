@@ -138,6 +138,16 @@ console.log('Theme');
  ok('only --site-* tokens (and the bar’s own --tb-loc-* mixes of them)');
 }
 
+console.log('The blocks ask, the bar answers (TIM-99)');
+{
+ assert.match(bar, /document\.addEventListener\('timbrr:location-picker', onAskPicker\);/);
+ assert.match(bar, /document\.addEventListener\('timbrr:location-remember', onAskRemember\);/);
+ assert.match(bar, /function onAskPicker\(event\) \{\s*event\.preventDefault\(\);\s*openPicker\(\);/, 'taken: the picker opens');
+ assert.match(bar, /if \(!location\) return;\s*event\.preventDefault\(\);[\s\S]*?openDialog\('remember'\);/, 'taken only for one of the site’s locations: Remember is asked');
+ assert.match(bar, /document\.removeEventListener\('timbrr:location-picker', onAskPicker\);/, 'and let go on the way out');
+ ok('timbrr:location-picker opens the picker; timbrr:location-remember asks Remember');
+}
+
 console.log('make check, CI, docs');
 {
  const root = join(layer, '..', '..');

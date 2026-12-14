@@ -147,6 +147,12 @@ headerSchema, on by default; the studio's header panel has the switch).
   `useTimbrrLocation` for the same reason (that would split
   `locations/load.js` out of the page's chunk); it wraps the runtime that
   `start` hands it.
+- **Blocks ask, the bar answers.** The location blocks (TIM-99) send
+  `timbrr:location-picker` (`{ from }`) and, after their own `choose()`
+  answers `{ ask: true }`, `timbrr:location-remember` (`{ slug, location,
+  from }`) on `document`, both cancelable. The bar takes them
+  (`preventDefault`) and opens the picker or the Remember step. With the bar
+  switched off nobody takes them and the blocks fall back.
 - Theme: only `--site-*` tokens, so any Branding keeps its contrast (axe
   clean on the starter look, a dark brand and an orange accent).
 

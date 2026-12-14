@@ -334,8 +334,30 @@
   if (!now && was && !step.value) askHint();
  });
 
+ // The location blocks (TIM-99: Visit, the spotlight, Locations, a location's
+ // page) never draw a picker or the Remember step: they ask for them with
+ // cancelable events on document, and this bar answers by taking them
+ // (preventDefault). With the bar switched off nobody answers, and the
+ // blocks fall back on their own (the choice then stays in page memory).
+ //   timbrr:location-picker   { from }                     open the picker
+ //   timbrr:location-remember { slug, location, from }     the block already chose; ask Remember
+ function onAskPicker(event) {
+  event.preventDefault();
+  openPicker();
+ }
+ function onAskRemember(event) {
+  const location = list.value.find((one) => one.slug === event.detail?.slug);
+  if (!location) return;
+  event.preventDefault();
+  hint.value = null;
+  asked.value = location;
+  openDialog('remember');
+ }
+
  onMounted(() => {
   window.addEventListener('resize', onResize);
+  document.addEventListener('timbrr:location-picker', onAskPicker);
+  document.addEventListener('timbrr:location-remember', onAskRemember);
   setTimeout(() => (late.value = true), 6000);
   watch(
    () => loc.ready.value,
@@ -346,6 +368,8 @@
 
  onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize);
+  document.removeEventListener('timbrr:location-picker', onAskPicker);
+  document.removeEventListener('timbrr:location-remember', onAskRemember);
   clearTimeout(toastTimer);
   unlock?.();
  });
