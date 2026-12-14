@@ -45,6 +45,8 @@ jobs:
       - run: node layer/scripts/check-locations.mjs
       # The header's location bar and picker (TIM-98).
       - run: node layer/scripts/check-location-bar.mjs
+      # The location-aware blocks (docs/locations.md § The blocks, TIM-99).
+      - run: node layer/scripts/check-location-blocks.mjs
       - run: node layer/scripts/check-tests.mjs
       - run: node layer/scripts/check-own-blocks.mjs
       - run: node layer/scripts/check-texting.mjs

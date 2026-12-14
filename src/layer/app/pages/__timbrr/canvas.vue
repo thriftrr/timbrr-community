@@ -25,6 +25,7 @@
  import { labelFor, toolsFor } from '../../utils/canvas-fields.js';
  import { SOCIAL_NETWORKS, footerData, headerData, navItem, navList } from '../../../schema/frames.js';
  import { motionHead } from '../../../schema/motion.js';
+ import { locationSlugs } from '../../locations/head.js';
 import { createInsights } from '../../utils/insights-canvas.js';
  import { createCommentBadges } from '../../utils/comments-canvas.js';
  import { definitions } from '#timbrr/blocks';
@@ -117,6 +118,10 @@ import { createInsights } from '../../utils/insights-canvas.js';
    // The connected Shopify store ({ domain, token, apiVersion, shopUrl },
    // a public token), or null: the shop blocks read it straight from here.
    shop: shopConfig(value.shop),
+   // Two or more locations (docs/locations.md § The blocks): the location blocks draw them, nobody chosen.
+   locations: locationSlugs(value.locations).length ? value.locations : [],
+   locationWord: typeof value.locationWord === 'string' ? value.locationWord : '',
+   locationNearest: value.locationNearest !== false,
    frame: {
     header: frameFrom(value.frame?.header, headerData),
     footer: frameFrom(value.frame?.footer, footerData),

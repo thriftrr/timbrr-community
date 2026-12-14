@@ -74,6 +74,7 @@ For a particular kind of value:
 | `shop_product` | a product in the site's connected Shopify store: its handle, `''` while unset. The studio's picker searches the store | |
 | `shop_collection` | a Shopify collection in that store: its handle, `''` while unset, picked the same way | |
 | `map` | the Visit block's map: `{ look: 'drawn' \| 'street' \| 'satellite', zoom: 1..5 }`, three picture tiles and a five-step zoom | studio Dec 6 or later |
+| `location` | which of the site's locations a block shows: `{ source: 'site' \| 'visitor' \| 'one' \| 'all', slug, before: 'ask' \| 'primary' }` (`locationSourceSchema`; docs/locations.md § The blocks). The studio offers it only on a site with two or more locations, as Visitor's choice / One gym / All gyms in the site's word | studio with TIM-99 or later |
 
 A field may also say where the studio's inspector puts it (Dec 6, FB-218): `tab: 'content' | 'style'` (left out, a `buttons`, `select`, `switch`, `color` or `range` field is Style, in the block's "extras" fold; the rest Content), `section: 'What it shows'`, the Content fold it goes in, and on the look fields every block gets, `look: 'colours' | 'width' | 'spacing'`. A `switch` with `follows: 'social'` gets the site's socials from Site settings listed under it.
 
@@ -278,6 +279,11 @@ turned it on for; the rest of the time a search finds it, off. That's about
 keeping the tray short: it's checked in the tray, never on a save, and
 turning one off leaves the blocks already on pages alone.
 
+**`needs: 'locations'`** offers a block in the tray only on a site with two
+or more locations (Your location, Locations list), and **`builtin: true`**
+never: it's drawn by a page the studio makes itself (the location page's
+`location_page`). Older studios ignore both.
+
 **`retired: true`** marks a block a Core block has replaced. It's never in
 the tray, and pages that still hold one keep drawing and saving until
 they're converted. A block can't be both. `defineBlock` adds the settings
@@ -327,7 +333,7 @@ same-site paths). Nothing a page holds becomes markup.
    "type": "hours", "tier": "base", "owner": null, "layer": "@timbrr/community",
    "component": "BlocksHours", "label": "Hours", "description": "From settings, open-now indicator",
    "category": "dynamic", "icon": "hours",
-   // "frame": true on a site_header or site_footer; "advanced": true, "retired": true,
+   // "frame": true on a site_header or site_footer; "advanced": true, "retired": true, "needs": "locations", "builtin": true,
    // "presets": [ ... ], "keywords": [ ... ], "loads": ["youtube", ...], "inside": true | "wide" and "insideWithout": [ ... ] the same way: left out unless set
    "fields": [ /* as defined */ ],
    "defaults": { /* parsed through the schema: every key present */ },

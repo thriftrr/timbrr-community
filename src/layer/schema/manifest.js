@@ -85,6 +85,11 @@ function checkFields(fields, shape, where, root = shape) {
    const table = bare(shape[field.key]);
    if (table?.type !== 'object' || bare(table.shape.rows)?.type !== 'array') throw new Error(`${where}.${field.key}: the schema must be tableSchema`);
   }
+  // A Location source is locationSourceSchema: { source, slug, before }.
+  if (field.widget === 'location') {
+   const value = bare(shape[field.key]);
+   if (value?.type !== 'object' || !value.shape.source || !value.shape.slug) throw new Error(`${where}.${field.key}: the schema must be locationSourceSchema`);
+  }
   // `blocks` holds a list of columns, each a list of blocks.
   if (field.widget === 'blocks') {
    const columns = bare(shape[field.key]);
@@ -155,6 +160,8 @@ export function buildManifest(site, layers, definitions, collectionHooks = [], h
    if (bad) throw new Error(`${where}: wys.${key} has unknown tool "${bad}"`);
   }
   if (def.advanced && def.retired) throw new Error(`${where}: a block can't be advanced and retired`);
+  if (def.needs !== undefined && def.needs !== 'locations') throw new Error(`${where}: needs is 'locations' or nothing`);
+  if (def.builtin !== undefined && def.builtin !== true) throw new Error(`${where}: builtin is true or nothing`);
   if (def.inside !== undefined && def.inside !== true && def.inside !== 'wide') throw new Error(`${where}: inside is true or 'wide'`);
   if (def.insideWithout !== undefined && (!Array.isArray(def.insideWithout) || def.insideWithout.some((key) => !def.fields.some((field) => field.key === key)))) throw new Error(`${where}: insideWithout names fields the block doesn't have`);
   if (def.inside && (def.frame || def.retired)) throw new Error(`${where}: a frame or retired block can't go inside a column`);
@@ -174,6 +181,8 @@ export function buildManifest(site, layers, definitions, collectionHooks = [], h
    ...(def.frame === true ? { frame: true } : {}),
    ...(def.advanced === true ? { advanced: true } : {}),
    ...(def.retired === true ? { retired: true } : {}),
+   ...(def.needs ? { needs: def.needs } : {}),
+   ...(def.builtin === true ? { builtin: true } : {}),
    ...(def.presets?.length ? { presets: def.presets } : {}),
    ...(def.keywords?.length ? { keywords: def.keywords } : {}),
    ...(def.loads?.length ? { loads: def.loads } : {}),

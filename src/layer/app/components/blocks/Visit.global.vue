@@ -24,6 +24,15 @@
  const canvas = useCanvas();
  const site = useTimbrrSite();
  const details = computed(() => site?.value?.details ?? null);
+ // On a site with two or more locations, a block with a Location source
+ // (`location`: the visitor's choice, one, or all) is TbVisitLocations'
+ // (docs/locations.md § The blocks). It's a global component named by a
+ // string, so its code and styles reach only pages that draw it, and a
+ // page with a plain Visit doesn't even prefetch it. Without one, and on
+ // every one-location site, everything below draws exactly as it always did.
+ const LOCATED = 'TbVisitLocations';
+ // Read here without the location helpers, so a plain Visit's code is what it was.
+ const located = computed(() => ['visitor', 'one', 'all'].includes(props.data.location?.source) && Array.isArray(site?.value?.locations) && site.value.locations.length >= 2);
  const custom = computed(() => props.data.custom);
 
  const text = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -113,7 +122,8 @@
 </script>
 
 <template>
- <section class="tb-section tb-visit">
+ <component :is="LOCATED" v-if="located" :data="data" />
+ <section v-else class="tb-section tb-visit">
   <div class="tb-wrap">
    <div class="tb-visit__inner" :class="{ 'tb-visit__inner--one': !hasSide, 'tb-visit__inner--left': data.map_side === 'left', 'tb-visit__inner--icons': icons }">
     <div class="tb-visit__words">

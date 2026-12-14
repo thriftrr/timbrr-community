@@ -103,7 +103,27 @@
  // zone when the page is drawn (pages are kept a minute at the edge).
  const specials = computed(() => (hours.value.length ? upcomingSpecialDays(details.value?.closedDays, details.value?.timezone, new Date(), 14).slice(0, 3) : []));
  const address = computed(() => (footer.value?.contact.address ? addressLines(details.value) : []));
- const phone = computed(() => (footer.value?.contact.phone ? String(details.value?.phone ?? '').trim() : ''));
+ // On a site with two or more locations, the visitor's chosen one's number once the
+ // browser knows it, when it has one (docs/locations.md § The blocks); the
+ // primary's (Site details) before that and otherwise. It listens for the
+ // runtime's timbrr:location event and imports nothing, so a one-location
+ // site's footer is the code it always was.
+ const chosenPhone = ref('');
+ const canvasHere = useCanvas();
+ let stopLocation = null;
+ onMounted(() => {
+  if (canvasHere || !Array.isArray(props.site?.locations) || props.site.locations.length < 2) return;
+  const take = (location) => (chosenPhone.value = typeof location?.phone === 'string' ? location.phone.trim() : '');
+  const heard = (event) => take(event.detail?.location);
+  document.addEventListener('timbrr:location', heard);
+  stopLocation = () => document.removeEventListener('timbrr:location', heard);
+  take(window.timbrrLocation?.chosen);
+ });
+ onBeforeUnmount(() => stopLocation?.());
+ const phone = computed(() => {
+  const own = footer.value?.contact.phone ? String(details.value?.phone ?? '').trim() : '';
+  return own && chosenPhone.value ? chosenPhone.value : own;
+ });
  const hasContact = computed(() => Boolean(hours.value.length || address.value.length || phone.value));
 
  // The footer's own small-print links, then "How we count visits" when the
