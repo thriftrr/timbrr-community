@@ -164,7 +164,7 @@ export function upcomingSpecialDays(closedDays, timezone, now = new Date(), with
 }
 
 // '07:00' → '7 am', '06:30' → '6:30 am': the header line's short clock.
-function shortTime(time) {
+export function shortTime(time) {
  return formatTime(time).replace(':00 ', ' ');
 }
 

@@ -1,0 +1,48 @@
+# The layer's checks that need no build, server or studio (the makefile's
+# `make check`), on every pull request and push to main. Two of `make check`
+# aren't here: check-community.mjs needs a running site (BASE=…), and
+# check-embed.mjs fails on main today (cards and carousel don't declare the
+# embeds they can load); add it back once that's fixed.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  layer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: node layer/scripts/check-blocks.mjs
+      - run: node layer/scripts/check-shop.mjs
+      - run: node layer/scripts/check-insights.mjs
+      - run: node layer/scripts/check-search.mjs
+      - run: node layer/scripts/check-hours.mjs
+      - run: node layer/scripts/check-collection-rows.mjs
+      - run: node layer/scripts/check-northwall-prices.mjs
+      - run: node layer/scripts/check-northwall-explore.mjs
+      - run: node layer/scripts/check-northwall-rates.mjs
+      - run: node layer/scripts/check-northwall-programs.mjs
+      - run: node layer/scripts/check-northwall-events.mjs
+      - run: SKIP_LAYER=1 node layer/scripts/check-collection-hooks.mjs
+      - run: node layer/scripts/check-missed.mjs
+      - run: node layer/scripts/build-analytics.mjs --check
+      - run: node layer/scripts/check-analytics.mjs
+      - run: node layer/scripts/check-recordings.mjs
+      # The visitor's location (docs/locations.md, TIM-97).
+      - run: node layer/scripts/check-locations.mjs
+      - run: node layer/scripts/check-tests.mjs
+      - run: node layer/scripts/check-own-blocks.mjs
+      - run: node layer/scripts/check-texting.mjs
