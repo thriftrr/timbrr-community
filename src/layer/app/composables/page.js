@@ -19,6 +19,8 @@
 // no head tags of the page's and loads no analytics (see below).
 import { motionHead, pageMotion } from '../../schema/motion.js';
 import { recordingSettings } from '../utils/recordings.js';
+import { locationHeadScript, locationSlugs } from '../locations/head.js';
+import { loadLocations } from '../locations/load.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 // A BCP 47 tag, as the studio's Settings stores it (sites.seo.language): <html lang>, WCAG 3.1.1.
@@ -83,6 +85,12 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
    languages: languageList(value.languages),
    // Site chat on (the studio's docs/site-chat.md): { name } for the chat button, null while off.
    chat: value.chat && typeof value.chat.name === 'string' && value.chat.name.trim() ? { name: value.chat.name.trim().slice(0, 24) } : null,
+   // Locations (docs/locations.md): every location once the site has two or more and the add-on is on, else [],
+   // as the studio sent them; what visitors call one, and whether to suggest the nearest. The runtime and
+   // useTimbrrLocation tidy them (utils/locations.js), which only pages of such a site ever load.
+   locations: locationSlugs(value.locations).length ? value.locations : [],
+   locationWord: typeof value.locationWord === 'string' ? value.locationWord : '',
+   locationNearest: value.locationNearest !== false,
   };
  });
  // On a dev or staging address (the note the server writes says it is one),
@@ -176,6 +184,17 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
 
  // Every block reads the site from here, on a live page as on the canvas.
  provide(TIMBRR_SITE_KEY, site);
+
+ // The visitor's location (docs/locations.md), only on a site with two or
+ // more: a tiny head script puts a remembered choice on <html data-loc>
+ // before the first paint, and once the page is up the runtime's own chunk
+ // loads (app/locations/load.js). A one-location site gets neither: no
+ // script, no attribute, no request.
+ const slugs = computed(() => locationSlugs(site.value.locations));
+ useHead({ script: () => (slugs.value.length ? [{ key: 'timbrr-loc-head', innerHTML: locationHeadScript(slugs.value) }] : []) });
+ onMounted(() => {
+  if (site.value.locations.length) loadLocations(site.value, nuxtApp);
+ });
 
  // The brand color, exactly as the canvas applies the studio's theme.
  // The brand (utils/brand.js) sets the rest of the --site-* variables. They
