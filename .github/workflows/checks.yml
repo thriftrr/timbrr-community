@@ -43,6 +43,8 @@ jobs:
       - run: node layer/scripts/check-recordings.mjs
       # The visitor's location (docs/locations.md, TIM-97).
       - run: node layer/scripts/check-locations.mjs
+      # The header's location bar and picker (TIM-98).
+      - run: node layer/scripts/check-location-bar.mjs
       - run: node layer/scripts/check-tests.mjs
       - run: node layer/scripts/check-own-blocks.mjs
       - run: node layer/scripts/check-texting.mjs

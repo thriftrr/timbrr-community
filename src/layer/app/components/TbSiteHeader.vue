@@ -46,6 +46,14 @@
   return headerData(chosen.value && typeof chosen.value === 'object' ? chosen.value : headerFromSite(props.site));
  });
  const layout = computed(() => header.value?.layout);
+ // The visitor's location bar (TIM-98, components/loc/LocationBar.vue): only
+ // for a site with two or more locations (a published page's site has
+ // `locations` only then), and unless the header switched it off. The page
+ // (composables/page.js) hands the bar's component over, so this header
+ // imports none of it and a one-location site loads exactly what it did.
+ const barPart = inject('timbrr-location-bar', null);
+ const barComponent = computed(() => barPart?.component.value ?? null);
+ const locationBar = computed(() => Boolean(barComponent.value) && header.value?.locationBar !== false && Array.isArray(props.site.locations) && props.site.locations.length > 1);
  const name = computed(() => String(props.site.name || props.site.domain || ''));
  // A wordmark: the site's name, or the words the header gives, as text.
  const wordmark = computed(() => (header.value?.mark === 'wordmark' ? header.value.wordmark.trim() || name.value : ''));
@@ -397,7 +405,14 @@
    @click="onClick"
    @focusin="hidden = false"
   >
-   <div v-if="announce" class="tb-site-header__notice">
+   <!-- One v-if chain, so a header without the location bar renders to the very same HTML as before it. -->
+   <template v-if="locationBar">
+    <component :is="barComponent" :site="site" :start="barPart.start" />
+    <div v-if="announce" class="tb-site-header__notice">
+     <component :is="announce.link.is" :to="announce.link.to" :href="announce.link.href" :target="announce.link.target" :rel="announce.link.rel" class="tb-wrap tb-site-header__notice-text">{{ announce.text }}</component>
+    </div>
+   </template>
+   <div v-else-if="announce" class="tb-site-header__notice">
     <component :is="announce.link.is" :to="announce.link.to" :href="announce.link.href" :target="announce.link.target" :rel="announce.link.rel" class="tb-wrap tb-site-header__notice-text">{{ announce.text }}</component>
    </div>
 

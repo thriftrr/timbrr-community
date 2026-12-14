@@ -114,9 +114,46 @@ Plain helpers in `app/utils/locations.js` (auto-imported):
 in the US, "5 km" elsewhere), `locationNearestHint`, `locationCookie`,
 `locationCookieLine`.
 
+## The header bar
+
+TIM-98, `app/components/loc/` (📚 Library: Location bar, Location picker,
+Location picker row, Remember prompt, Open status). A 40px bar above the
+header's rows on every page of a site with two or more locations, unless
+the header's **Location bar** switch is off (`locationBar` in
+headerSchema, on by default; the studio's header panel has the switch).
+
+- **Nobody chosen:** "Choose your gym", and on the right either the soft
+  "Nearest: Evanston · Set" (`nearestHint()`, never chosen for them) or
+  "4 gyms". **Chosen:** "Your gym North Wall Evanston", open now and
+  today's line on its own clock, its zone where it isn't the site's, and
+  "Change gym". Phones (≤ 859px, the header's own) show the short name
+  (the words every name shares left off) and the zone as "MT".
+- **The picker** is one modal `<dialog>`: a popover under the bar on wider
+  screens, a bottom sheet on phones. Every location live, in the owner's
+  order; the edge's guess only tags "Nearest"; "Use my location" asks the
+  browser on that tap and then sorts by distance. Arrow keys move between
+  rows, Enter or a tap picks. Picking asks "Remember … on this device?"
+  with two equal buttons; Esc or a tap outside at that point is Just this
+  visit. Forget (once something is chosen) gives a 10-second Undo.
+- **No layout shift:** the server sends nobody chosen; a remembered visitor's
+  `<html data-loc>` (the head check) shows a quiet placeholder in the same
+  40px until the runtime fills in their gym.
+- **A one-location site loads none of it.** The header doesn't import the
+  bar: `useTimbrrPage` provides it (`LOCATION_BAR`), as an async component
+  in the browser and loaded outright on the server (an async component
+  renders nothing there). So nothing a one-location page draws points at the
+  bar's chunk: no preload, no prefetch, and its HTML is byte-identical to
+  before (checked on a build for TIM-98). The bar doesn't use
+  `useTimbrrLocation` for the same reason (that would split
+  `locations/load.js` out of the page's chunk); it wraps the runtime that
+  `start` hands it.
+- Theme: only `--site-*` tokens, so any Branding keeps its contrast (axe
+  clean on the starter look, a dark brand and an orange accent).
+
 ## Checks
 
-`node layer/scripts/check-locations.mjs` (in `make check`): the list, the
+`node layer/scripts/check-location-bar.mjs` (in `make check`): the header bar and
+picker (see above). `node layer/scripts/check-locations.mjs` (in `make check`): the list, the
 cookie and consent (nothing before Remember, Forget, Undo, stale cookies,
 http vs https, no storage), the head check, open-now across zones (a Denver
 location beside Chicago ones, a members-only note, special hours, a closed
