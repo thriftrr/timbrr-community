@@ -22,6 +22,13 @@ import { recordingSettings } from '../utils/recordings.js';
 import { locationHeadScript, locationSlugs } from '../locations/head.js';
 import { loadLocations } from '../locations/load.js';
 
+// The bar's own chunk, fetched in the browser only when a header draws it
+// (two or more locations). The server loads it outright below: an async
+// component there would render as nothing.
+const LocationBarLater = defineAsyncComponent(() => import('../components/loc/LocationBar.vue'));
+// What TbSiteHeader injects, by name so it imports nothing of this.
+export const LOCATION_BAR = 'timbrr-location-bar';
+
 const HEX = /^#[0-9a-f]{6}$/i;
 // A BCP 47 tag, as the studio's Settings stores it (sites.seo.language): <html lang>, WCAG 3.1.1.
 const LANGUAGE = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -195,6 +202,13 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
  onMounted(() => {
   if (site.value.locations.length) loadLocations(site.value, nuxtApp);
  });
+ // The header's location bar (TIM-98, components/loc/LocationBar.vue),
+ // handed to TbSiteHeader from here rather than named in it: then neither
+ // the header nor anything a one-location site draws points at the bar's
+ // chunk, so such a site's pages don't preload or prefetch it, and its HTML
+ // is the same as before. `start` is this page's runtime.
+ const locationBar = { component: shallowRef(import.meta.server ? null : LocationBarLater), start: () => loadLocations(site.value, nuxtApp) };
+ provide(LOCATION_BAR, locationBar);
 
  // The brand color, exactly as the canvas applies the studio's theme.
  // The brand (utils/brand.js) sets the rest of the --site-* variables. They
@@ -311,6 +325,7 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
  // The own blocks it shows, the same way (useTimbrrOwnBlocks).
  watch(page, (value) => (ownBlocks.value = value.ownBlocks ?? {}));
  await fetched;
+ if (import.meta.server && site.value.locations.length) locationBar.component.value = markRaw((await import('../components/loc/LocationBar.vue')).default);
  forms.value = page.value.forms ?? {};
  ownBlocks.value = page.value.ownBlocks ?? {};
  // A dev or staging address whose access ran out while it was open: going

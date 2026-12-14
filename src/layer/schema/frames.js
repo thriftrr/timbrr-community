@@ -132,6 +132,10 @@ export const headerSchema = z.object({
   .default({ background: 'light', height: 'regular', edge: 'line', button: 'filled', logo: 'medium', colors: { bg: '', ink: '', button: '', buttonInk: '' }, font: '', width: 'page', logoPx: {}, menuText: { case: 'typed', size: 'm' }, current: 'none' }),
  // Show the site's social icons (Site details, FB-122) in the bar.
  showSocial: z.boolean().default(false),
+ // The visitor's location bar above the header (TIM-98, docs/locations.md):
+ // on unless switched off, and only ever drawn for a site with two or more
+ // locations.
+ locationBar: z.boolean().default(true),
  // The starting look the studio last applied, so it can say what's been
  // changed since and put it back. The site never reads it.
  start: z.string().max(40).default(''),
