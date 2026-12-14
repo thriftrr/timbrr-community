@@ -4,8 +4,8 @@ A site with two or more locations (the studio's docs/locations.md: the
 Locations add-on, TIM-92) lets each visitor pick theirs, like a store's "My
 store". This is the runtime under that (TIM-97): the list, the saved choice,
 open-now on each location's clock, and the nearest. The header bar and
-picker that use it are TIM-98; Visit, the spotlight and filtered lists are
-TIM-99/100.
+picker that use it are TIM-98; Visit, the spotlight, the Locations list and
+each location's page are TIM-99 (§ The blocks); filtered lists TIM-100.
 
 **A one-location site gets none of it**: its page answer has no `locations`,
 so there's no head script, no attribute, no extra JS and no request. Its
@@ -156,6 +156,82 @@ headerSchema, on by default; the studio's header panel has the switch).
 - Theme: only `--site-*` tokens, so any Branding keeps its contrast (axe
   clean on the starter look, a dark brand and an orange accent).
 
+## The blocks
+
+TIM-99, on a site with two or more locations (designs: Doop `HE0wM4iGcv`).
+Every one of them draws the page the same for everyone on the server
+(cacheable, crawlable: nobody chosen) and fills the visitor's choice in
+after load, in room it kept from the start, so nothing moves (CLS 0). The
+canvas always shows nobody chosen.
+
+- **Visit, Location source** (`location`: `{ source, slug, before }`, the
+  `location` widget; `locationSource` reads it). None, or `'site'`, is the
+  site's own details exactly as before: every block saved before, and every
+  block on a one-location site. Visit hands over to `TbVisitLocations` (a
+  global component named by a string, so a plain Visit's page carries none
+  of its code or styles) only with a source and 2+ locations.
+  - `one`: that location, all on the server (the primary if it's gone).
+  - `all`: every location as a short list (its page, address, open now,
+    phone) and one drawn map with every pin.
+  - `visitor`: the server draws `before` (`ask`: every location with
+    Choose, the soft "Nearest" tag; `primary`: the primary, "Showing … ·
+    Change"), and the browser draws the chosen one over it in the same cell
+    of a grid. The one underneath stays there, hidden, so the block keeps
+    its height. A remembered visitor (`<html data-loc>` from the head check)
+    sees quiet bones, not the list, until the choice is drawn.
+- **Your location** (`your_location`, the spotlight): the same three states
+  in one cell (nobody chosen: "Pick your {word}", Choose, the nearest hint
+  on a line kept for it; loading; chosen: photo, open now, address, phone,
+  the week with today on its own line, amenities, its page and Directions).
+  The heading keeps room for the longest name. Its words take `{word}`.
+- **Locations list** (`locations`): cards or rows, the owner's order, a real
+  link to each location's page, open now and today's line in lines kept for
+  them, "Set as my {word}". Theirs is an outline and a tag (nothing that
+  takes room); "Theirs first" moves it to the front with CSS `order`, one rule
+  per location keyed on `<html data-loc>`, so a remembered visitor's list is
+  in order from the first paint. "Sort by nearest" asks the browser on a tap.
+- **The location page** (`location_page`, `builtin`): what the studio
+  serves at `/locations/<slug>` (its docs/locations.md § The location page).
+  On the server: the name (the page's h1), city and region, address, phone
+  and email, amenities, photo, the week with each day's note, special days
+  in the next 60 days, a map, all on the location's own clock with its zone
+  named once. In the browser: open now, today marked, "Make Denver my
+  {word}" (or "Your {word}") and "Your {word} is Evanston."
+- **The footer's phone** is the chosen location's once the browser knows it
+  (when it has one), else the primary's. It listens for `timbrr:location`
+  and imports nothing. The header's phone is TIM-98's.
+
+**Room kept.** `locationRoom(list)` works out, from every location, the most
+hours lines (each day could be today), the lines with a note (a phone puts
+a note on its own line) and amenity rows; the blocks turn that into a
+min-height, on phones too. Everything that comes in later is colour or
+words in a line that's already there: today's band, open now, "Your gym".
+
+**Asking the picker (TIM-98).** The blocks never draw a picker or the
+Remember step. They send cancelable events on `document`, and the picker
+calls `preventDefault()` to take them:
+
+- `timbrr:location-picker` (`detail: { from }`): "Choose your {word}",
+  "Change {word}". Untaken, the spotlight lists the locations in its own box
+  and Visit's Change goes back to the list.
+- `timbrr:location-remember` (`detail: { slug, location, from }`): after a
+  block's Choose when `choose()` answered `{ ask: true }`. Untaken, the
+  choice lasts this visit only: nothing is written.
+
+Helpers: `locationOpenPicker`, `locationAskRemember`, `locationPick`
+(app/utils/location-blocks.js).
+
+**Photos** come in the studio's list as a block's picture (`photo`: `{ id,
+src, alt, width, height, placeholder, focal }`); `locationList` keeps the
+public fields only, so the blocks read them from the raw list
+(`locationPhotos`). Without one, a panel in the brand's colours.
+
+**Single-location proof.** A build of main and of this branch served side
+by side against the same stand-in studio: every page with a Visit on a
+one-location site (no source, and each source), a page that isn't there,
+and a source-less Visit on a 4-location site are the same HTML once asset
+names, the build id and the port are taken out.
+
 ## Checks
 
 `node layer/scripts/check-location-bar.mjs` (in `make check`): the header bar and
@@ -166,3 +242,10 @@ location beside Chicago ones, a members-only note, special hours, a closed
 day, closes soon), the nearest (haversine, the edge hint, Use my location),
 both endpoints' shape and caching headers, and that a one-location site gets
 no list, head script or runtime.
+
+`node layer/scripts/check-location-blocks.mjs` (in `make check` and CI):
+where a block's location comes from, the week, notes, today and special
+days on each clock, the words, pins and room, the picker and Remember
+events (untaken is a no, nothing stored), the manifest (Visit's source
+first with no default, `needs`, `builtin`), and that one-location sites'
+Visit and footer are as they were.

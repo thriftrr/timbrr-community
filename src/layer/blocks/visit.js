@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineBlock, headlineField, richText, richTextSchema, taglineField } from '../schema/define.js';
+import { defineBlock, headlineField, locationSourceField, locationSourceSchema, richText, richTextSchema, taglineField } from '../schema/define.js';
 
 // Hours, address, map and phone, read from the site's own details
 // (docs/blocks.md § Visit), so they're typed once and every block agrees.
@@ -56,6 +56,14 @@ export default defineBlock({
  schema: z.object({
   tagline: z.string().max(80).default(''),
   headline: z.string().max(160).default(''),
+  // Which of the site's locations it shows, on a site with two or more
+  // (docs/locations.md § The blocks, TIM-99): the visitor's choice (drawn on
+  // the server as `before` says, every location with Choose or the primary),
+  // one (`slug`), or all. None (every block saved before locations) or
+  // 'site' is the site's own details, the primary, exactly as before; so is
+  // every block on a one-location site. No default, so a new block's data
+  // is what it always was.
+  location: locationSourceSchema.optional(),
   // Which parts show. A block saved before this list existed has five
   // switches instead (show_hours…): the component reads those until the
   // studio's convert-blocks script has moved the page over, so `show` has no
@@ -115,6 +123,9 @@ export default defineBlock({
    .prefault({}),
  }),
  fields: [
+  // The studio offers it only on a site with two or more locations, first,
+  // in a fold named with the site's word for one ("Gym").
+  locationSourceField,
   taglineField,
   headlineField,
   {

@@ -85,7 +85,15 @@ it, so searching the tray still finds it. Why, and how pages move over:
 - `feed` Feed: posts, events or jobs, in a grid, list or slider. Items are typed
   into the block; there are no collections yet.
 - `visit` Visit: hours, address, map and phone from the site's details, with
-  Open now, plus a service area and details of its own.
+  Open now, plus a service area and details of its own. On a site with two or more
+  locations, a Location source: the visitor's choice, one, or all
+  (docs/locations.md § The blocks).
+- `your_location` Your location: the location the visitor chose, its hours,
+  address and directions; and `locations` Locations list: every location
+  with open now and a link to its page. Offered only on a site with two or
+  more locations (`needs: 'locations'`). `location_page` draws each
+  location's own page at /locations/<slug> and is never in the tray
+  (`builtin`).
 - `cta` Call to action: a banner or band with one or two buttons.
 - `form` Form: a form from the site's Forms in the studio.
 - `signup` Sign-up: an email box that puts visitors on the site's own email

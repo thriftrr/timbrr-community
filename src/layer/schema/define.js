@@ -58,6 +58,11 @@ export const WIDGETS = [
  // The Visit block's map (FB-215): { look: 'drawn' | 'street' | 'satellite',
  // zoom: 1..5 }, picked from three picture tiles and a stepper.
  'map',
+ // Which of the site's locations a block shows (docs/locations.md § The
+ // blocks): { source: 'visitor' | 'one' | 'all', slug, before }, picked as
+ // Visitor's choice / One gym / All gyms. The studio offers it only on a site
+ // with two or more locations.
+ 'location',
  // retired: what the retired content blocks name; drop with them
  'content',
  'content_field',
@@ -173,6 +178,10 @@ const lookFields = [
 //  frame       true: a site's header or footer, kept in the studio's Library
 //              and never in the tray (docs/manifest.md § Header and footer)
 //  advanced    true: offered in the tray only on sites staff turned it on for
+//  needs       'locations': offered in the tray only on a site with two or
+//              more locations (docs/locations.md § The blocks)
+//  builtin     true: drawn by a page the studio makes itself (a location's
+//              page), never offered in the tray
 //  retired     true: replaced by a Core block. Never in the tray; pages that
 //              still hold one keep drawing and saving until they're converted
 //  presets     [{ key, label, description?, data }]: ways to start this block,
@@ -471,6 +480,15 @@ export const collectionSourceSchema = z
  .prefault({});
 
 // Fields more than one block uses.
+// A block's Location source (the `location` widget; utils/location-blocks.js
+// locationSource reads it): 'site' is the site's own details, as every block
+// was before locations.
+export const locationSourceSchema = z.object({
+ source: z.enum(['site', 'visitor', 'one', 'all']).default('site'),
+ slug: z.string().max(48).default(''),
+ before: z.enum(['ask', 'primary']).default('ask'),
+});
+export const locationSourceField = { key: 'location', label: 'Location', widget: 'location', section: 'Location', tab: 'content' };
 export const taglineField = { key: 'tagline', label: 'Tagline', widget: 'text', inline: true, ai: 'generate' };
 export const headlineField = { key: 'headline', label: 'Headline', widget: 'text', inline: true, ai: 'generate' };
 export const buttonsField = {
