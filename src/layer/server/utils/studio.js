@@ -269,7 +269,8 @@ function redirectIn(text) {
  try {
   const redirect = JSON.parse(text)?.data?.redirect;
   const to = typeof redirect?.to === 'string' && redirect.to.length <= 500 ? redirect.to : '';
-  return /^\/(?![/\\])[a-z0-9/_-]*$/i.test(to) || MEDIA_FILE.test(to) ? { to, status: 301 } : null;
+  // A temporary move (302: a location's page while the Locations add-on is off) stays temporary; anything else is a 301.
+  return /^\/(?![/\\])[a-z0-9/_-]*$/i.test(to) || MEDIA_FILE.test(to) ? { to, status: redirect.status === 302 ? 302 : 301 } : null;
  } catch {
   return null;
  }

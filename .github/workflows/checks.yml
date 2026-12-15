@@ -47,6 +47,8 @@ jobs:
       - run: node layer/scripts/check-location-bar.mjs
       # The location-aware blocks (docs/locations.md § The blocks, TIM-99).
       - run: node layer/scripts/check-location-blocks.mjs
+      # Structured data, per location too (docs/locations.md § Search engines, TIM-102).
+      - run: node layer/scripts/check-listing.mjs
       - run: node layer/scripts/check-tests.mjs
       - run: node layer/scripts/check-own-blocks.mjs
       - run: node layer/scripts/check-texting.mjs
