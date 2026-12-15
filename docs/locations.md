@@ -232,6 +232,48 @@ one-location site (no source, and each source), a page that isn't there,
 and a source-less Visit on a 4-location site are the same HTML once asset
 names, the build id and the port are taken out.
 
+## Search engines
+
+TIM-102. Everything here comes from `site.locations`, which the studio sends
+only for a site with two or more locations and the add-on on, so a
+one-location site's structured data, sitemap and addresses are exactly what
+they were (`check-listing.mjs` compares them with a gold copy made by the
+layer before TIM-102).
+
+**Structured data** (`app/utils/listing.js`, wired in `useTimbrrPage` as before):
+
+- **Home page, and any page with a Visit block:** the business is an
+  `Organization` (`@id` `/#business`, name, url, logo, picture, social
+  links), with every location as a `subOrganization`: its kind (the site's
+  type, e.g. `ExerciseGym`), `@id` `/locations/<slug>#business`, name,
+  page, address and phone. The address, phone, hours and price range are
+  each location's, so the Organization carries none. `WebSite` as before.
+- **Each location's page** (`/locations/<slug>`, the page whose Location page
+  block names it): a full LocalBusiness of the site's kind (an Organization
+  or NGO site's locations are `LocalBusiness`): name, page, logo, picture
+  (the location's photo, else the page's), phone, email, `PostalAddress`,
+  `geo` when it has a map point, `openingHoursSpecification` (the notes are
+  for people and stay out), `specialOpeningHoursSpecification` from the
+  location's special days and holiday rules, worked out on **the location's
+  own clock**, the business's `priceRange`, and `parentOrganization`
+  pointing at the home page's `/#business`. Then the BreadcrumbList.
+- **Why `subOrganization`, not `department`.** Google's local business
+  guidelines document `department` for a department inside one store
+  ("{store name} {department name}", a pharmacy in a supermarket) and say
+  to describe each location as its own `LocalBusiness` with its own url.
+  They document neither `subOrganization` nor `parentOrganization`, but
+  those are schema.org's words for one business's branches
+  (`parentOrganization` replaced `branchOf`), so a gym chain's gyms are
+  `subOrganization`s, each in full on its own page. The home node is an
+  `Organization`, not the primary's LocalBusiness: one gym's address and
+  hours on the home page would say the chain is that gym, and a
+  LocalBusiness without an address fails Google's required fields.
+
+**Temporary moves.** The studio answers a location page whose location is
+kept but not shown (the add-on off, or in the Trash) with a 302 to the
+primary's page or home; `server/utils/studio.js` and `useTimbrrPage` pass
+that 302 on as a 302. Every other move is still a 301.
+
 ## Checks
 
 `node layer/scripts/check-location-bar.mjs` (in `make check`): the header bar and
@@ -249,3 +291,10 @@ days on each clock, the words, pins and room, the picker and Remember
 events (untaken is a no, nothing stored), the manifest (Visit's source
 first with no default, `needs`, `builtin`), and that one-location sites'
 Visit and footer are as they were.
+
+`node layer/scripts/check-listing.mjs` (CI): the structured data. A
+six-gym fixture (one in Denver, special days around the date line between
+the two zones, a holiday said out loud, gyms with and without a map point)
+is checked against Google's required and recommended local business fields
+and schema.org's shapes, and the one-location fixtures must match
+`scripts/fixtures/listing-single.gold.json` byte for byte.

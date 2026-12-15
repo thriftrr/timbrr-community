@@ -336,13 +336,15 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
  }
  // An old address of an entry's, or an old-site picture path the studio
  // moved into the media library (D20): the studio says where it lives now
- // (a 301 on the server, a plain move in the browser). Only a path on this
+ // (a 301 on the server, or a 302 when the studio says it's temporary; a plain move in the browser). Only a path on this
  // site or a library file's own address is followed; anything else is the
  // 404 it came with, so the answer can never send a visitor elsewhere.
  const moved = !source && fetched.error.value?.statusCode === 404 ? fetched.error.value.data?.data?.redirect?.to : null;
  const external = mediaFile(moved);
  if ((sitePath(moved) || external) && moved !== address.value) {
-  await nuxtApp.runWithContext(() => navigateTo(moved, { redirectCode: 301, replace: true, external }));
+  // A 302 stays temporary (a location's page while Locations is off, docs/locations.md); every other move is a 301.
+  const code = fetched.error.value.data?.data?.redirect?.status === 302 ? 302 : 301;
+  await nuxtApp.runWithContext(() => navigateTo(moved, { redirectCode: code, replace: true, external }));
   // The browser waits for the move; the server's answer is the 301 itself, whatever renders.
   if (import.meta.client) return new Promise(() => {});
   return { site, page, blocks, style };
