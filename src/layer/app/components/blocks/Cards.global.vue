@@ -16,6 +16,16 @@
  const keys = computed(() => cardKeys(props.data, []));
  const feedSource = computed(() => (fed.value ? withCardShow(props.data.source ?? {}, keys.value) : { collection: '' }));
  const feed = await useEntries(feedSource, { field: 'source' });
+ // Cards that follow the visitor's location (docs/locations.md § Filtered
+ // lists): every entry from the server, theirs once the browser knows it, in
+ // the room the first cards took (a remembered visitor's first cards are
+ // hidden until theirs come), and as many across as the block says, so
+ // fewer cards never grow taller.
+ const follows = fed.value && feed.following && (useTimbrrSite()?.value?.locations?.length ?? 0) >= 2;
+ const root = ref(null);
+ const held = ref('');
+ if (follows) onMounted(() => (held.value = root.value ? `${root.value.offsetHeight}px` : ''));
+ const followState = computed(() => (follows ? (feed.waiting.value ? 'wait' : 'done') : undefined));
  // Empty fields aren't drawn, but one being typed into on the canvas stays.
  const shows = useFieldShown();
 
@@ -27,7 +37,7 @@
  const boxed = computed(() => props.data.style !== 'badge');
  // Fewer cards than columns share the row, and one on its own stays
  // card-sized rather than spanning the page.
- const across = computed(() => Math.max(1, Math.min(Number(props.data.columns), fed.value ? feed.entries.value.length : props.data.items.length)));
+ const across = computed(() => (follows ? Number(props.data.columns) || 3 : Math.max(1, Math.min(Number(props.data.columns), fed.value ? feed.entries.value.length : props.data.items.length))));
  const hrefs = computed(() => props.data.items.map((item) => safeHref(item.to)));
  // Another site opens in a new tab unless the box says otherwise (app/utils/new-tab.js).
  const tabs = computed(() => props.data.items.map((item, index) => tabAttrs(hrefs.value[index], item.to_new_tab)));
@@ -39,7 +49,7 @@
 </script>
 
 <template>
- <section class="tb-section tb-cards" :class="`tb-cards--${data.style}`">
+ <section ref="root" class="tb-section tb-cards" :class="`tb-cards--${data.style}`" :data-tb-follow="followState" :style="held ? { minHeight: held } : undefined">
   <div class="tb-wrap">
    <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline) || shows('intro', data.intro)" class="tb-section__head">
     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />

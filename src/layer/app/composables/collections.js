@@ -1,3 +1,5 @@
+import { locationFollow, locationListParams } from '../utils/location-lists.js';
+
 // What the studio sends its canvas to draw collection blocks with (the studio's
 // docs/collections.md, "In the page builder"), or null anywhere else:
 //  lists  { '<block id>:<field key>': a list, exactly as /__timbrr/collections
@@ -25,8 +27,10 @@ const KEY = /^[a-z][a-z0-9_]{0,39}$/;
 // (docs/README.md § Collections, "Collection-aware blocks"). `answers` are a visitor's
 // picks for the list's choices ({ field: value }); `meta` asks for the collection's
 // fields beside the entries. An answer of several values ('a|b') is "one of
-// them", sent as a filter: the studio's own answers hold one value.
-export function collectionQuery(source, { page = 1, answers = {}, meta = false } = {}) {
+// them", sent as a filter: the studio's own answers hold one value. `loc` is
+// the visitor's chosen location (a slug), for a list that follows it
+// (source.location, docs/locations.md § Filtered lists): `loc` and `lf`.
+export function collectionQuery(source, { page = 1, answers = {}, meta = false, loc = '' } = {}) {
  const s = source && typeof source === 'object' ? source : {};
  const related = s.related === true ? 'points_here' : typeof s.related === 'string' ? s.related : 'none';
  const rk = { points_here: 'points_here', same_dimension_value: s.relatedSet ? `same_dimension_value.${s.relatedSet}` : '', linked: s.relatedField ? `linked.${s.relatedField}` : '' }[related] ?? '';
@@ -48,6 +52,7 @@ export function collectionQuery(source, { page = 1, answers = {}, meta = false }
  if (choices.length) query.facets = choices.join(',');
  for (const field of choices) if (typeof answers[field] === 'string' && answers[field] && !many(field)) query[`c.${field}`] = answers[field].slice(0, 200);
  if (meta) query.meta = '1';
+ Object.assign(query, locationListParams(s, loc));
  return query;
 }
 
@@ -58,18 +63,68 @@ export function collectionQuery(source, { page = 1, answers = {}, meta = false }
 // block's field (`field`, 'source' unless said). `page` is a ref or a number;
 // `answers` a ref of { field: value } for the list's choices. `more()` adds
 // the next page under what's there (Load more).
+//
+// A list that follows the visitor's location (source.location.source
+// 'visitor', docs/locations.md § Filtered lists) is asked for every entry on
+// the server, so the page is the same for everyone; in the browser it then
+// asks again for the visitor's location once the runtime says which
+// (window.timbrrLocation, the timbrr:location event: nothing of the
+// runtime's is imported, so a one-location site's code is what it was).
+// `following` says it does, `chosen` is their location's slug, `location`
+// the studio's { slug, name } for the list it sent, `waiting` that the
+// visitor's own list hasn't come yet (a remembered visitor's, from the first
+// paint: <html data-loc>), and `everyEntry` (a ref the block may set)
+// switches this list back to every entry for this view.
 export async function useEntries(source, { field = 'source', page = 1, answers = {}, meta = false } = {}) {
  const sent = useTimbrrCollections();
  const canvas = useCanvas();
  const scope = useBlockScope();
+ const following = locationFollow(toValue(source)) === 'visitor' && !sent.value && !canvas;
+ const chosen = ref('');
+ const everyEntry = ref(false);
+ const loc = computed(() => (following && !everyEntry.value ? chosen.value : ''));
  const at = ref(toValue(page));
  watch(
   () => toValue(page),
   (value) => (at.value = value),
  );
  const studio = computed(() => (sent.value || canvas ? (sent.value?.lists?.[`${scope?.id}:${field}`] ?? sent.value?.lists?.[scope?.id]) : undefined));
- const query = computed(() => collectionQuery(toValue(source), { page: at.value, answers: toValue(answers), meta }));
+ const query = computed(() => collectionQuery(toValue(source), { page: at.value, answers: toValue(answers), meta, loc: loc.value }));
  const asks = Boolean(toValue(source)?.collection) && !sent.value && !canvas;
+ // Following the visitor: which location the list on screen was asked for
+ // (the server's: none), and whether theirs is still to come. The hooks are
+ // set before the await below: after it there's no component to hang them on.
+ const answered = ref('');
+ const heard = ref(!following);
+ const gaveUp = ref(false);
+ const remembered = ref(false);
+ // The server's copy and the first render in the browser are "waiting":
+ // only CSS under <html data-loc> (a remembered visitor) acts on it.
+ const mounted = ref(false);
+ let stopListening = null;
+ let stopWatching = null;
+ if (following) {
+  let timer = null;
+  onMounted(() => {
+   mounted.value = true;
+   remembered.value = Boolean(document.documentElement.dataset.loc);
+   const take = (slug) => {
+    heard.value = true;
+    chosen.value = typeof slug === 'string' ? slug : '';
+   };
+   const onLocation = (event) => take(event.detail?.slug ?? null);
+   document.addEventListener('timbrr:location', onLocation);
+   stopListening = () => document.removeEventListener('timbrr:location', onLocation);
+   if (window.timbrrLocation) take(window.timbrrLocation.chosen?.slug ?? null);
+   // A remembered visitor whose runtime never answers sees every entry after all.
+   else if (remembered.value) timer = setTimeout(() => (gaveUp.value = true), 4000);
+  });
+  onBeforeUnmount(() => {
+   stopListening?.();
+   stopWatching?.();
+   clearTimeout(timer);
+  });
+ }
  const { data, pending, refresh } = await useFetch('/__timbrr/collections', {
   key: `tb-entries-${scope?.id ?? toValue(source)?.collection}-${field}`,
   query,
@@ -77,6 +132,13 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
   watch: asks ? undefined : false,
   default: () => null,
  });
+ // Which location the list on screen is for, once each ask comes back.
+ if (following) {
+  stopWatching = watch(pending, (now, before) => {
+   if (before && !now) answered.value = loc.value;
+  });
+ }
+ const waiting = computed(() => following && !gaveUp.value && (!mounted.value || (remembered.value && !heard.value) || answered.value !== loc.value));
  const list = computed(() => (sent.value || canvas ? (studio.value ?? null) : data.value));
  // Load more: the pages after the first, fetched one at a time and kept
  // under it. `added` counts pages (not entries), and a page that comes back
@@ -99,7 +161,7 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
   const asked = JSON.stringify(query.value);
   loading.value = true;
   try {
-   const got = await $fetch('/__timbrr/collections', { query: collectionQuery(toValue(source), { page: next, answers: toValue(answers) }) });
+   const got = await $fetch('/__timbrr/collections', { query: collectionQuery(toValue(source), { page: next, answers: toValue(answers), loc: loc.value }) });
    if (JSON.stringify(query.value) !== asked) return;
    extra.value = [...extra.value, ...(got?.entries ?? [])];
    added.value += 1;
@@ -122,6 +184,11 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
   pending: computed(() => pending.value || loading.value),
   refresh,
   more,
+  following,
+  chosen,
+  everyEntry,
+  waiting,
+  location: computed(() => (loc.value && data.value?.location?.slug === loc.value ? data.value.location : null)),
  };
 }
 

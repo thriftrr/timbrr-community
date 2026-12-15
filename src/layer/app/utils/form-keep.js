@@ -39,7 +39,7 @@ function restorable(field, value) {
  if (field.type === 'number') return Number.isFinite(value) || (typeof value === 'string' && value.length <= 40) ? value : undefined;
  const choices = (field.options ?? []).map((option) => option.l);
  if (field.type === 'consent') return value === true ? true : undefined;
- if (field.type === 'radio' || field.type === 'select') return typeof value === 'string' && choices.includes(value) ? value : undefined;
+ if (field.type === 'radio' || field.type === 'select' || field.type === 'location') return typeof value === 'string' && choices.includes(value) ? value : undefined;
  if (field.type === 'checkbox') {
   const picked = Array.isArray(value) ? value.filter((entry) => choices.includes(entry)) : [];
   return picked.length ? picked : undefined;

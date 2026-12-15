@@ -12,8 +12,10 @@ import { fetchPublished } from '../../utils/studio.js';
 // `f` (a fixed filter, field:op:value) comes up to five times; `c.<field>` is
 // a visitor's answer to one of the list's choices, up to three; `rk` says
 // which entries are related, `facets` which fields to count answers for and
-// `meta=1` asks for the collection's fields too (useCollection).
-const PARAMS = ['collection', 'sort', 'dir', 'limit', 'p', 'fr', 'fo', 'fv', 'show', 'bs', 'br', 'rel', 'rk', 'facets', 'meta'];
+// `meta=1` asks for the collection's fields too (useCollection). `loc` (a
+// location's slug) and `lf` (the Location field) keep the entries at that
+// location and the ones set to none (docs/locations.md § Filtered lists).
+const PARAMS = ['collection', 'sort', 'dir', 'limit', 'p', 'fr', 'fo', 'fv', 'show', 'bs', 'br', 'rel', 'rk', 'facets', 'meta', 'loc', 'lf'];
 const CHOICE = /^c\.[a-z][a-z0-9_]{0,39}$/;
 
 export default defineEventHandler(async (event) => {

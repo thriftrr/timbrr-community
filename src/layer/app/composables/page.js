@@ -20,6 +20,7 @@
 import { motionHead, pageMotion } from '../../schema/motion.js';
 import { recordingSettings } from '../utils/recordings.js';
 import { locationHeadScript, locationSlugs } from '../locations/head.js';
+import { LOCATION_FOLLOW_CSS, blocksFollowVisitor } from '../utils/location-lists.js';
 import { loadLocations } from '../locations/load.js';
 
 // The bar's own chunk, fetched in the browser only when a header draws it
@@ -199,6 +200,9 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
  // script, no attribute, no request.
  const slugs = computed(() => locationSlugs(site.value.locations));
  useHead({ script: () => (slugs.value.length ? [{ key: 'timbrr-loc-head', innerHTML: locationHeadScript(slugs.value) }] : []) });
+ // A list or cards that follow the visitor (docs/locations.md § Filtered
+ // lists) need a few styles from the first paint: only on such a page.
+ useHead({ style: () => (slugs.value.length && blocksFollowVisitor(blocks.value) ? [{ key: 'timbrr-loc-follow', innerHTML: LOCATION_FOLLOW_CSS }] : []) });
  onMounted(() => {
   if (site.value.locations.length) loadLocations(site.value, nuxtApp);
  });
