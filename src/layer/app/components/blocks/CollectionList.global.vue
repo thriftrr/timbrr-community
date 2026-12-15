@@ -18,6 +18,13 @@
  // itself (useTimbrrCollections), read with the editor's own access, so it's the
  // working copies drawn the way the site will draw them. Until one arrives
  // (or from a studio that sends none) it draws stand-ins in the chosen layout.
+ //
+ // A list that follows the visitor's location (source.location, docs/locations.md
+ // § Filtered lists) is drawn with every entry on the server, then asked again
+ // for theirs once the browser knows it, in the room the first one took: the
+ // block keeps that height as its least, a remembered visitor's first list is
+ // hidden (not removed) until theirs comes, and its line ("Evanston and
+ // every-gym events · See all gyms") has its place from the start.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
@@ -60,7 +67,23 @@
  });
  const page = ref(1);
  watch([answers, askMonth, askSort], () => (page.value = 1), { deep: true });
- const { list, entries: got, total, pages: allPages, facets, fields, standIn, pending, more, shown } = await useEntries(listSource, { page, answers, meta: choices.value.length > 0 });
+ const { list, entries: got, total, pages: allPages, facets, fields, standIn, pending, more, shown, following, chosen, everyEntry, waiting } = await useEntries(listSource, { page, answers, meta: choices.value.length > 0 });
+ const site = useTimbrrSite();
+ const placeList = computed(() => (Array.isArray(site?.value?.locations) ? site.value.locations : []));
+ // Only on a site with two or more locations: anywhere else it lists every entry, as before.
+ const follows = following && placeList.value.length >= 2;
+ const followLine = computed(() => {
+  if (!follows) return null;
+  const name = placeList.value.find((one) => one?.slug === chosen.value)?.name ?? '';
+  return locationFollowLine({ word: site.value?.locationWord || 'location', name, noun: list.value?.collection?.name ?? '', all: everyEntry.value });
+ });
+ function followAct(action) {
+  if (action === 'choose') document.dispatchEvent(new CustomEvent('timbrr:location-picker', { detail: { from: 'collection_list' }, cancelable: true }));
+  else everyEntry.value = action === 'all';
+ }
+ // The room the first list took, kept as the block's least height while it follows.
+ const held = ref('');
+ const followState = computed(() => (follows ? (waiting.value ? 'wait' : 'done') : undefined));
  // The choices' answers and the months, counted without the visitor's own picks so the options stay whole
  // (a month that a pick leaves empty is still there to be told so).
  const optionsSource = computed(() => ({ ...source.value, limit: 1, show: [] }));
@@ -73,6 +96,7 @@
  const pages = computed(() => (paging.value === 'pages' ? allPages.value : 1));
  const canMore = computed(() => paging.value === 'more' && !canvas && shown.value < total.value);
  const root = ref(null);
+ if (follows) onMounted(() => (held.value = root.value ? `${root.value.offsetHeight}px` : ''));
  function turn(to) {
   if (canvas) return; // the canvas shows the first page
   page.value = to;
@@ -248,9 +272,9 @@
 </script>
 
 <template>
- <section ref="root" class="tb-section tb-collection-list" :class="{ 'tb-collection-list--rows': rowish }" :aria-busy="pending ? 'true' : undefined">
+ <section ref="root" class="tb-section tb-collection-list" :class="{ 'tb-collection-list--rows': rowish }" :aria-busy="pending ? 'true' : undefined" :data-tb-follow="followState" :style="held ? { minHeight: held } : undefined">
   <div class="tb-wrap">
-   <div v-if="shows('tagline', data.tagline) || shows('headline', data.headline) || (data.more_label && moreTo)" class="tb-collection-list__top">
+   <div v-if="shows('tagline', data.tagline) || shows('headline', data.headline) || (data.more_label && moreTo) || followLine" class="tb-collection-list__top">
     <header v-if="shows('tagline', data.tagline) || shows('headline', data.headline)" class="tb-section__head" :class="{ 'tb-section__head--start': rowish }">
      <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
      <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading" />
@@ -259,6 +283,11 @@
      {{ data.more_label }}
      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in UI_ICONS.arrow" :key="d" :d="d" /></svg>
     </NuxtLink>
+    <p v-if="followLine" class="tb-collection-list__follow" aria-live="polite">
+     <span class="tb-collection-list__follow-text">{{ followLine.text }}</span>
+     <span aria-hidden="true"> · </span>
+     <button type="button" class="tb-collection-list__follow-act" @click="followAct(followLine.action)">{{ followLine.label }}</button>
+    </p>
    </div>
 
    <TbListFilters
@@ -411,6 +440,44 @@
 </template>
 
 <style>
+ /* Following the visitor's location: a remembered visitor (<html data-loc>,
+    set before paint) never sees the every-entry list the server drew; it
+    keeps its room, hidden, until their own comes. */
+ :root[data-loc] .tb-collection-list[data-tb-follow='wait'] .tb-wrap > :not(.tb-collection-list__top),
+ :root[data-loc] .tb-collection-list[data-tb-follow='wait'] .tb-collection-list__follow {
+  visibility: hidden;
+ }
+
+ .tb-collection-list__follow {
+  display: flex;
+  align-items: baseline;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--site-muted);
+ }
+
+ .tb-collection-list__follow-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+ }
+
+ .tb-collection-list__follow-act {
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--site-heading);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+ }
+
  .tb-collection-list__top {
   display: flex;
   flex-wrap: wrap;

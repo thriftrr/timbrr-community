@@ -135,6 +135,7 @@ const EMPTY_MESSAGE = {
  consent: 'Tick this box to continue.',
  radio: 'Pick one to continue.',
  select: 'Pick one to continue.',
+ location: 'Pick one to continue.',
  checkbox: 'Pick at least one.',
  file: 'Add a file to continue.',
  date: 'Pick a date.',

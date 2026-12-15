@@ -5,7 +5,8 @@ Locations add-on, TIM-92) lets each visitor pick theirs, like a store's "My
 store". This is the runtime under that (TIM-97): the list, the saved choice,
 open-now on each location's clock, and the nearest. The header bar and
 picker that use it are TIM-98; Visit, the spotlight, the Locations list and
-each location's page are TIM-99 (§ The blocks); filtered lists TIM-100.
+each location's page are TIM-99 (§ The blocks); lists, cards and forms that
+follow the visitor are TIM-100 (§ Filtered lists, § Forms).
 
 **A one-location site gets none of it**: its page answer has no `locations`,
 so there's no head script, no attribute, no extra JS and no request. Its
@@ -274,6 +275,65 @@ kept but not shown (the add-on off, or in the Trash) with a 302 to the
 primary's page or home; `server/utils/studio.js` and `useTimbrrPage` pass
 that 302 on as a 302. Every other move is still a 301.
 
+## Filtered lists
+
+TIM-100 (designs: Doop `HE0wM4iGcv`, Home with a gym chosen `O_3wWT4Wt6`,
+builder Cards `GU6YQgZFk-`). A collection can have a **Location** field (the
+studio's docs/collections.md): its entries say which location(s) they're at,
+and an entry set to none is at every one. A Collection list, Cards from a
+collection (and a site's own block through `useEntries`) can follow a
+location (a Repeat, drawn by the studio as the page is served, only a fixed
+one): `source.location`, `{ source, slug, field }`, set in the
+studio's Show panel. It has no widget of its own (the `collection` widget
+edits it), so a studio from before takes the manifest as it is; the schema
+only gains an optional key.
+It's optional with no default, so every list saved before reads exactly as
+it did.
+
+- **`'one'`:** that location, on the server: `/__timbrr/collections` passes
+  `loc=<slug>` (and `lf=<field>`) to the studio, which keeps the entries at
+  that location and the ones set to none.
+- **`'visitor'`:** the server draws every entry (the page is the same for
+  everyone, and crawlers see it all). In the browser, `useEntries` reads
+  `window.timbrrLocation.chosen` and the `timbrr:location` event (it
+  imports nothing of the runtime, so a one-location site's code is what it
+  was) and asks again with `loc`. A list keeps to its `limit` either
+  way, so a location never ends up with too few because the server's list was
+  cut short: that's why it's asked again rather than filtered here.
+- **Room kept (CLS 0).** Collection list and Cards mark themselves
+  `data-tb-follow="wait|done"` only while following. They keep the height
+  their first list took as their least (a location's list is never longer:
+  same limit), Cards keep their columns, and under `<html data-loc>` (a
+  remembered visitor, from the head check) the first list is hidden, not
+  removed, until theirs comes, so they never see it flash. A runtime that
+  says nothing in 4 seconds shows the first list after all.
+- **The line** over a Collection list that follows the visitor, on a site
+  with two or more: "Every gym · Choose yours" (Choose asks the bar's picker,
+  `timbrr:location-picker`), "Evanston and every-gym events · See all gyms",
+  and back with "Only Evanston". One line, kept from the start.
+- **Times** come from the studio already on the entry's own clock, with the
+  zone where it isn't the site's ("Sun, Jan 10, 10:00 am MT").
+- On a one-location site (or with the add-on off) `loc` is ignored by the
+  studio and the line isn't drawn: every entry, as before.
+
+Helpers in `app/utils/location-lists.js` (no imports): `locationFollow`,
+`locationListParams`, `locationFollowLine`, `locationPluralWord`,
+`formLocationAnswer`, `formLocationShown`.
+
+## Forms
+
+A form can ask **Location** (`type: 'location'`, the studio's docs/forms.md):
+a dropdown of the site's locations, sent by the studio as
+`options: [{ l: name, v: 0, s: slug }]` on a site with two or more (`[]`
+and not required otherwise, and then it isn't drawn). TbForm draws it as a
+dropdown and fills in the visitor's chosen location once the browser knows
+it (on load and on `timbrr:location`), until they pick for themselves, never
+over an answer kept in the browser or filled from the link. A line kept
+under it from the start says "From your gym. Change it if it’s somewhere
+else." once it's filled in (Doop `Yrs3xAIXfx`). The answer sent is the
+location's name, as a dropdown's is; required and show-when rules read it
+as a dropdown.
+
 ## Checks
 
 `node layer/scripts/check-location-bar.mjs` (in `make check`): the header bar and
@@ -284,6 +344,11 @@ location beside Chicago ones, a members-only note, special hours, a closed
 day, closes soon), the nearest (haversine, the edge hint, Use my location),
 both endpoints' shape and caching headers, and that a one-location site gets
 no list, head script or runtime.
+
+`node layer/scripts/check-location-lists.mjs` (in `make check` and CI): a
+list's location source (none parses as before; one, visitor, all; `lf`), the
+route passing `loc` and `lf`, useEntries following through the event only,
+the blocks' room, the line's words, and the form's Location field.
 
 `node layer/scripts/check-location-blocks.mjs` (in `make check` and CI):
 where a block's location comes from, the week, notes, today and special

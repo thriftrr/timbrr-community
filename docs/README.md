@@ -929,7 +929,10 @@ export default defineBlock({
 ```
 
 - `useEntries(source, { field, page, answers, meta })` → `{ entries,
-  total, pages, page, facets, collection, fields, pending, refresh, more, standIn }`.
+  total, pages, page, facets, collection, fields, pending, refresh, more, standIn,
+  following, chosen, everyEntry, waiting, location }`. The last five are for a
+  source that follows the visitor's location (`source.location`,
+  docs/locations.md § Filtered lists).
   `source` is the field's value (a ref, a getter or a plain object);
   `field` is its key when it isn't `source`; `page` a number or a ref;
   `answers` a ref of `{ field: value }` for the list's choices; `meta` asks
@@ -939,8 +942,11 @@ export default defineBlock({
 - `useCollection(key)` → `{ collection, fields, pending }`: a collection's names and fields
   (what each is, never a password), for a block that lays a collection out
   itself.
-- `collectionQuery(source, { page, answers, meta })` is the query either one
-  sends, for a site that asks `/__timbrr/collections` itself.
+- `collectionQuery(source, { page, answers, meta, loc })` is the query either one
+  sends, for a site that asks `/__timbrr/collections` itself. A source with a
+  `location` adds `loc` (a location's slug) and `lf` (its Location field):
+  the entries at that location and those set to none (docs/locations.md
+  § Filtered lists). `loc` is the visitor's chosen one, for `'visitor'`.
 - What an entry carries is the list's answer: `{ id, title, slug, path,
   publishedAt, fields: [{ key, label, kind, value, text, rows?, fields? }] }`.
   Draw a field with `TbFieldValue`, or its `text`: never as markup.

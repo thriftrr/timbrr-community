@@ -453,6 +453,8 @@ export const navListSchema = z.array(navItemSchema).max(40).default([]);
 //            field `relatedField` names); true is 'points_here', as kept before
 //  relatedTo, value   set by the studio as it serves a page, never by a person
 //  filter    the single filter kept before `filters`, read as one of them
+//  location  optional { source: 'all' | 'visitor' | 'one', slug, field }: the
+//            list follows a location (TIM-100); absent is every entry
 export const COLLECTION_FILTER_OPS = ['eq', 'ne', 'gte', 'lte', 'in', 'filled'];
 const collectionKey = z.string().max(40);
 export const collectionSourceSchema = z
@@ -476,6 +478,15 @@ export const collectionSourceSchema = z
   relatedField: collectionKey.default(''),
   relatedTo: z.string().max(64).default(''),
   dimensionValue: z.object({ set: collectionKey, slug: z.string().max(63) }).nullable().default(null),
+  // Which of the site's locations the list follows (docs/locations.md §
+  // Filtered lists, TIM-100), through the collection's Location field
+  // (`field`, or its first): 'one' is the location `slug` (with entries set
+  // to no location, which show at every one); 'visitor' the one the visitor
+  // chose, filled in after the page loads. No default: a list saved
+  // without it (every list before locations) reads exactly as it did.
+  location: z
+   .object({ source: z.enum(['all', 'visitor', 'one']).default('all'), slug: z.string().max(48).default(''), field: collectionKey.default('') })
+   .optional(),
  })
  .prefault({});
 

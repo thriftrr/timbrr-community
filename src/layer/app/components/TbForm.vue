@@ -17,6 +17,12 @@
  // When the Human check can't load, a Try again button reloads it and Send waits
  // for it. A failed Next or Send puts focus on "N things to fix", which links to
  // each field, and the thank-you takes focus so a screen reader reads it out.
+ //
+ // A Location field (docs/locations.md § Forms, TIM-100) is a dropdown of the
+ // site's locations, filled in with the one the visitor chose once the
+ // browser knows it (the runtime's timbrr:location event; nothing of the
+ // runtime is imported), until they pick for themselves. With no locations
+ // to pick from (one location, or the add-on off) it isn't drawn.
  const props = defineProps({
   form: { type: Object, required: true },
   heading: { type: String, default: '' },
@@ -51,7 +57,7 @@
  const steps = computed(() => formSteps(props.form));
  const current = computed(() => Math.min(step.value, steps.value.length - 1));
  const last = computed(() => current.value >= steps.value.length - 1);
- const shown = computed(() => steps.value[current.value].fields.filter((field) => field.type !== 'hidden' && formFieldVisible(props.form, field, values)));
+ const shown = computed(() => steps.value[current.value].fields.filter((field) => field.type !== 'hidden' && formLocationShown(field) && formFieldVisible(props.form, field, values)));
  const own = computed(() => props.intro !== null);
  const title = computed(() => (own.value ? props.heading.trim() : props.heading.trim() || props.form.title));
  // The form's own switch (Build > Form) or the block's hides both heading and intro; the block's alone keeps the intro.
@@ -62,7 +68,36 @@
  const span = (field) => (props.form.advanced && !props.compact ? { half: 6, third: 4 }[field.width] ?? 12 : 12);
  const fieldId = (field) => `${uid}-${field.id}`;
  // A field's hint and error, which a screen reader reads with it.
- const describedBy = (field) => [field.help && `${fieldId(field)}-help`, errors[field.id] && `${fieldId(field)}-error`].filter(Boolean).join(' ') || undefined;
+ const describedBy = (field) => [field.help && `${fieldId(field)}-help`, fromVisitor[field.id] && `${fieldId(field)}-from`, errors[field.id] && `${fieldId(field)}-error`].filter(Boolean).join(' ') || undefined;
+
+ // ── Location fields ──
+ // Which Location fields hold the visitor's chosen location (filled in here),
+ // and which they've picked themselves (never filled in again).
+ const fromVisitor = reactive({});
+ const ownPick = new Set();
+ const siteNow = useTimbrrSite();
+ const locationWord = computed(() => String(siteNow?.value?.locationWord ?? '').trim() || 'location');
+ function placeVisitor(slug) {
+  for (const field of props.form.fields) {
+   if (field.type !== 'location' || !formLocationShown(field) || ownPick.has(field.id)) continue;
+   if (values[field.id] !== undefined && !fromVisitor[field.id]) continue; // restored, or from the link
+   const answer = formLocationAnswer(field, slug);
+   if (answer) {
+    values[field.id] = answer;
+    fromVisitor[field.id] = true;
+   } else if (fromVisitor[field.id]) {
+    delete values[field.id];
+    fromVisitor[field.id] = false;
+   }
+  }
+ }
+ function pickedLocation(field) {
+  ownPick.add(field.id);
+  fromVisitor[field.id] = false;
+  clear(field);
+ }
+ let stopLocation = null;
+ onBeforeUnmount(() => stopLocation?.());
  // The browser can fill what it knows (1.3.5): by type, else by what the label asks for.
  function autofill(field) {
   const byType = { name: 'name', email: 'email', phone: 'tel' }[field.type];
@@ -181,7 +216,7 @@
  function checkStep() {
   let good = true;
   for (const field of steps.value[current.value].fields) {
-   const message = formFieldVisible(props.form, field, values) ? formFieldError(props.form, field, values, today()) : '';
+   const message = formLocationShown(field) && formFieldVisible(props.form, field, values) ? formFieldError(props.form, field, values, today()) : '';
    if (message) {
     errors[field.id] = message;
     good = false;
@@ -335,6 +370,12 @@
    const value = field.param ? query.get(field.param) : null;
    if (value !== null) values[field.id] = value.slice(0, 200);
   }
+  if (props.form.fields.some((field) => field.type === 'location' && formLocationShown(field))) {
+   const heard = (event) => placeVisitor(event.detail?.slug ?? '');
+   document.addEventListener('timbrr:location', heard);
+   stopLocation = () => document.removeEventListener('timbrr:location', heard);
+   placeVisitor(window.timbrrLocation?.chosen?.slug ?? '');
+  }
  });
 </script>
 
@@ -410,8 +451,8 @@
        {{ field.label }}<span v-if="!field.required" class="tb-form__optional">Optional</span>
       </label>
       <textarea v-if="field.type === 'textarea'" :id="fieldId(field)" v-model="values[field.id]" rows="4" :placeholder="field.placeholder" class="tb-form__control tb-form__long" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @input="clear(field)" />
-      <div v-else-if="field.type === 'select'" class="tb-form__picker">
-       <select :id="fieldId(field)" v-model="values[field.id]" class="tb-form__control" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @change="clear(field)">
+      <div v-else-if="field.type === 'select' || field.type === 'location'" class="tb-form__picker">
+       <select :id="fieldId(field)" v-model="values[field.id]" class="tb-form__control" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @change="field.type === 'location' ? pickedLocation(field) : clear(field)">
         <option :value="undefined" disabled>Choose…</option>
         <option v-for="option in field.options" :key="option.l" :value="option.l">{{ option.l }}</option>
        </select>
@@ -438,6 +479,7 @@
      </template>
 
      <p v-if="field.help" :id="`${fieldId(field)}-help`" class="tb-form__help">{{ field.help }}</p>
+     <p v-if="field.type === 'location'" :id="`${fieldId(field)}-from`" class="tb-form__help tb-form__from">{{ fromVisitor[field.id] ? `From your ${locationWord}. Change it if it’s somewhere else.` : '' }}</p>
      <p v-if="field.type === 'file' && restored && !values[field.id]" class="tb-form__help">{{ photos(field) ? "Photos can't" : "Files can't" }} be kept in this browser. Add it again if you'd like to send one.</p>
      <p v-if="errors[field.id]" :id="`${fieldId(field)}-error`" class="tb-form__error" role="alert">{{ errors[field.id] }}</p>
     </div>
@@ -735,6 +777,14 @@
   font-size: 14px;
   line-height: 1.45;
   color: var(--site-muted);
+ }
+
+ /* A Location field's "From your gym." line: one line, kept from the start, so filling it in moves nothing. */
+ .tb-form__from {
+  min-height: 1.45em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
  }
 
  .tb-form__error {
