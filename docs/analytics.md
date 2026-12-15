@@ -61,6 +61,9 @@ One event per beacon entry; a beacon is a JSON array of up to 10.
 | `click` | `b` block id, `i` index of the link or button within the block, `k` `link` or `button`, `h` destination host, `w` window width (only to name the device) |
 | `heat` | `b` block id, `x` and `y` as 0 to 100 of the block's box, `w` window width |
 | `event` | `n` one of `form_sent`, `shop_handoff`, `video_play`, `booking_open`, `outbound`, `file_download`, `phone_tap`, `email_tap` |
+| `location_chosen` | `l` the location's id, `k` how it was picked: `list`, `nearest` or `page` (below, § Locations) |
+
+A `view`, `click` or `event` may also carry `l`, the location picked this visit.
 
 Every event also has `p` (the page's address, no query) and `g` (its page id).
 Never text, form answers or selectors.
@@ -97,7 +100,8 @@ category), `Sec-GPC: 1`, `DNT: 1`, a request whose `Origin` isn't the site's own
 `block`, `referrer`, `utm_source`, `utm_medium`, `utm_campaign`, `country`,
 `device`, `browser`, `os`, `width`, `kind`, `dest`, `name`, `exp1`, `exp2`,
 `exp3` (A/B tests, below). Doubles: `seconds`,
-`depth`, `x`, `y`, `button`. The names are `BLOBS` and `DOUBLES` in
+`depth`, `x`, `y`, `button`, and `loc` (§ Locations): a point with no location
+is written with the first five only, exactly as before. The names are `BLOBS` and `DOUBLES` in
 `server/utils/analytics.js`; the studio's nightly task reads by these positions.
 
 ## How this site counts visits (`/how-we-count`)
@@ -188,6 +192,35 @@ relay secret, and is kept in its memory and in a five-second edge copy under a
 made-up address, never the studio's. Nothing is stored on the device: no
 cookie, no storage, no mark in the page. The IP and user agent are only read,
 as for counting, and never written.
+
+## Locations
+
+A site with two or more locations whose owner picked the "locations" question
+(the studio sends `location_chosen` in `events` and `location` in `fields`)
+counts which location visitors pick (TIM-103; the studio's docs/analytics.md
+"Locations").
+
+- **The pick.** The location runtime (`app/locations/runtime.js`) fires
+  `timbrr:location` with `source: 'choose'` and `how`: `nearest` from the
+  picker after "Use my location" or the "Nearest" hint's Set, `page` from the
+  Location page block, `list` for every other row (the picker, Visit,
+  Your location, Locations). `a.js` sends `location_chosen` at once.
+- **The views after it.** While that pick is in the page's memory, `a.js` adds
+  `l` to each `view`, `click` and `event`. Forget, or the location going,
+  ends it; Undo puts it back.
+- **Never the cookie.** A location remembered from an earlier visit (`tb_loc`,
+  set only after the visitor tapped Remember) is not read for counting: the
+  visitor agreed to be remembered, not to be counted by it. `a.js` never reads
+  a cookie; it only hears this page load's picks. Nothing new is stored on the
+  device, and where the visitor is never leaves the browser.
+- **As a number.** Every one of the 20 blobs is taken, so the location is
+  double6 `loc`: the first 48 bits of its id (`locationKey`), exact in a
+  double. The studio makes the same number to read it back
+  (`shared/utils/analytics-locations.js`). How it was picked is blob `kind`.
+- **Only when asked.** The Worker writes `loc` only with `location` in
+  `fields`; without it the point is exactly what it was.
+- `/how-we-count` adds "Which of our locations you pick" for a site that counts it.
+- Checked by `layer/scripts/check-location-analytics.mjs` (CI).
 
 ## Deploy order
 

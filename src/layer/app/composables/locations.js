@@ -59,7 +59,7 @@ export function useTimbrrLocation() {
   now,
   status: (location) => locationStatus(location, now.value),
   zoneWords: (location) => locationZoneWords(location, locations.value.find((one) => one.primary)?.timezone ?? locations.value[0]?.timezone, now.value),
-  choose: async (pick) => (await later())?.choose(pick) ?? { ask: false, location: null },
+  choose: async (pick, how) => (await later())?.choose(pick, how) ?? { ask: false, location: null },
   remember: async () => (await later())?.remember() ?? false,
   justThisVisit: async () => (await later())?.justThisVisit(),
   forget: async () => (await later())?.forget() ?? (() => {}),

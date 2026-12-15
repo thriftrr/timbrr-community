@@ -95,6 +95,10 @@ Events: `timbrr:location` on `document`, `detail: { slug, location,
 remembered, source }`, source one of `init, choose, remember, visit, forget,
 undo, gone, tick`. `tick` comes once a minute while the page shows, so
 open-now stays true.
+`choose` also carries `how`: `choose(slug, how)` takes `list` (the default),
+`nearest` (the picker after "Use my location", the "Nearest" hint's Set) or
+`page` (the Location page block). Timbrr Analytics counts picks from it
+(docs/analytics.md § Locations, TIM-103).
 
 **Marked parts.** Any element with `data-loc="name" | "status" | "today" |
 "address" | "phone" | "word"` is filled with the chosen location's value;

@@ -255,7 +255,8 @@ export function locationAskRemember(detail, doc = globalThis.document) {
 // Choose a location from a block: the runtime keeps it (page memory), then
 // the Remember step is asked for when it should be.
 export async function locationPick(loc, slug, from) {
- const answer = await loc.choose(slug);
+ // On a location's own page it was picked there (Timbrr Analytics counts how, TIM-103).
+ const answer = await loc.choose(slug, from === 'location-page' ? 'page' : 'list');
  if (answer?.ask && answer.location) locationAskRemember({ slug, location: answer.location, from });
  return answer;
 }

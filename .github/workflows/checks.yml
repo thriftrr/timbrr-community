@@ -51,6 +51,8 @@ jobs:
       - run: node layer/scripts/check-listing.mjs
       # Lists, cards and forms that follow a location (docs/locations.md § Filtered lists, TIM-100).
       - run: node layer/scripts/check-location-lists.mjs
+      # Timbrr Analytics by location: picks and located views (docs/analytics.md § Locations, TIM-103).
+      - run: node layer/scripts/check-location-analytics.mjs
       - run: node layer/scripts/check-tests.mjs
       - run: node layer/scripts/check-own-blocks.mjs
       - run: node layer/scripts/check-texting.mjs

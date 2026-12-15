@@ -20,7 +20,10 @@
 //     address|phone|word" are filled in (fill).
 //   - Every change is a `timbrr:location` event on document, detail
 //     { slug, location, remembered, source }; and once a minute, while the
-//     page shows, `source: 'tick'` so open-now stays true.
+//     page shows, `source: 'tick'` so open-now stays true. A pick (`source:
+//     'choose'`) also says `how`: 'list', 'nearest' (after Use my location or
+//     the Nearest hint) or 'page' (on that location's own page). Timbrr
+//     Analytics counts picks from it (analytics/a.src.js, TIM-103).
 //
 // createLocationRuntime has no browser of its own (doc, win, fetcher and now
 // are handed in) so scripts/check-locations.mjs runs it as it is.
@@ -42,13 +45,13 @@ export function createLocationRuntime({ locations = [], word = 'location', neare
  const find = (slug) => list.find((location) => location.slug === slug) ?? null;
  const writeCookie = (slug) => (doc.cookie = locationCookieLine(slug, secure()));
 
- function snapshot(source) {
-  return { slug: chosen, location: find(chosen), remembered, source };
+ function snapshot(source, how) {
+  return { slug: chosen, location: find(chosen), remembered, source, ...(how ? { how } : {}) };
  }
 
- function emit(source) {
+ function emit(source, how) {
   apply();
-  const detail = snapshot(source);
+  const detail = snapshot(source, how);
   for (const listener of listeners) {
    try {
     listener(detail);
@@ -136,12 +139,13 @@ export function createLocationRuntime({ locations = [], word = 'location', neare
    return one ? locationStatus(one, at) : null;
   },
   // Pick a location. { ask } says whether to ask "Remember … on this device?".
-  choose(slug) {
+  // `how` it was picked: 'list' (the default), 'nearest' or 'page'.
+  choose(slug, how = 'list') {
    const location = find(slug);
    if (!location) return { ask: false, location: null };
    chosen = location.slug;
    if (remembered) writeCookie(chosen);
-   emit('choose');
+   emit('choose', how === 'nearest' || how === 'page' ? how : 'list');
    return { ask: !remembered, location };
   },
   // The visitor tapped Remember: tb_loc holds the choice from now on.
