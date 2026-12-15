@@ -118,11 +118,6 @@
 </template>
 
 <style>
- /* A remembered visitor's first cards (every entry) keep their room, hidden, until theirs come. */
- :root[data-loc] .tb-cards[data-tb-follow='wait'] .tb-cards__list {
-  visibility: hidden;
- }
-
  .tb-cards__list:not(.tb-slider) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

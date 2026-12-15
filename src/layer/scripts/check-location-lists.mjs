@@ -86,12 +86,20 @@ console.log('Following the visitor');
  assert.match(entries, /window\.timbrrLocation/);
  assert.match(entries, /dataset\.loc/);
  ok('useEntries listens to the runtime, imports none of it, and gives up on a silent one');
- for (const [file, selector] of [
-  ['app/components/blocks/CollectionList.global.vue', /:root\[data-loc\] \.tb-collection-list\[data-tb-follow='wait'\]/],
-  ['app/components/blocks/Cards.global.vue', /:root\[data-loc\] \.tb-cards\[data-tb-follow='wait'\]/],
- ]) {
+ assert.match(L.LOCATION_FOLLOW_CSS, /:root\[data-loc\] \.tb-collection-list\[data-tb-follow='wait'\]/);
+ assert.match(L.LOCATION_FOLLOW_CSS, /:root\[data-loc\] \.tb-cards\[data-tb-follow='wait'\]/);
+ const page = read('app/composables/page.js');
+ assert.match(page, /slugs\.value\.length && blocksFollowVisitor\(blocks\.value\) \? \[\{ key: 'timbrr-loc-follow', innerHTML: LOCATION_FOLLOW_CSS \}\] : \[\]/);
+ const follows = { collection: 'events', location: { source: 'visitor' } };
+ assert.equal(L.blocksFollowVisitor([{ type: 'collection_list', data: { source: follows } }]), true);
+ assert.equal(L.blocksFollowVisitor([{ type: 'split', data: { columns: [{ blocks: [{ type: 'cards', data: { source: follows } }] }] } }]), true);
+ assert.equal(L.blocksFollowVisitor([{ type: 'collection_list', data: { source: { collection: 'events', location: { source: 'one', slug: 'denver' } } } }]), false);
+ assert.equal(L.blocksFollowVisitor([{ type: 'visit', data: { location: { source: 'visitor' } } }]), false);
+ assert.equal(L.blocksFollowVisitor([{ type: 'collection_list', data: { source: { collection: 'events' } } }]), false);
+ ok('the follow styles go in the head only of a page with a list that follows the visitor, on a site with two or more');
+ for (const file of ['app/components/blocks/CollectionList.global.vue', 'app/components/blocks/Cards.global.vue']) {
   const code = read(file);
-  assert.match(code, selector, file);
+  assert.doesNotMatch(code, /data-tb-follow='wait'/, file);
   assert.match(code, /:data-tb-follow="followState"/, file);
   assert.match(code, /follows \? \((?:\w+\.)?waiting\.value \? 'wait' : 'done'\) : undefined/, file);
   assert.match(code, /:style="held \? \{ minHeight: held \} : undefined"/, file);
@@ -146,7 +154,9 @@ console.log('Forms');
  assert.match(form, /formLocationShown\(field\) && formFieldVisible/);
  assert.match(form, /ownPick\.has\(field\.id\)/);
  assert.match(form, /values\[field\.id\] !== undefined && !fromVisitor\[field\.id\]/);
- assert.match(form, /class="tb-form__help tb-form__from"/);
+ assert.match(form, /class="tb-form__help tb-form__from" style="min-height: 1.45em;/);
+ assert.doesNotMatch(form, /\.tb-form__from \{/);
+ assert.match(form, /<p v-if="field\.type === 'file' && restored[^\n]*\n\s*<p v-else-if="field\.type === 'location'"/);
  assert.doesNotMatch(form, /from '[^']*locations\//);
  ok('filled in from the runtime’s event, never over their own pick or a kept answer, in a line kept for it');
 }

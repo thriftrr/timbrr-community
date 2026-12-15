@@ -479,8 +479,8 @@
      </template>
 
      <p v-if="field.help" :id="`${fieldId(field)}-help`" class="tb-form__help">{{ field.help }}</p>
-     <p v-if="field.type === 'location'" :id="`${fieldId(field)}-from`" class="tb-form__help tb-form__from">{{ fromVisitor[field.id] ? `From your ${locationWord}. Change it if it’s somewhere else.` : '' }}</p>
      <p v-if="field.type === 'file' && restored && !values[field.id]" class="tb-form__help">{{ photos(field) ? "Photos can't" : "Files can't" }} be kept in this browser. Add it again if you'd like to send one.</p>
+     <p v-else-if="field.type === 'location'" :id="`${fieldId(field)}-from`" class="tb-form__help tb-form__from" style="min-height: 1.45em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{ fromVisitor[field.id] ? `From your ${locationWord}. Change it if it’s somewhere else.` : '' }}</p>
      <p v-if="errors[field.id]" :id="`${fieldId(field)}-error`" class="tb-form__error" role="alert">{{ errors[field.id] }}</p>
     </div>
    </div>
@@ -777,14 +777,6 @@
   font-size: 14px;
   line-height: 1.45;
   color: var(--site-muted);
- }
-
- /* A Location field's "From your gym." line: one line, kept from the start, so filling it in moves nothing. */
- .tb-form__from {
-  min-height: 1.45em;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
  }
 
  .tb-form__error {

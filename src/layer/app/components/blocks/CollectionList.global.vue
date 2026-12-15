@@ -279,15 +279,23 @@
      <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="tb-eyebrow" />
      <TbText v-if="shows('headline', data.headline)" :data="data" field="headline" tag="h2" class="tb-heading" />
     </header>
-    <NuxtLink v-if="data.more_label && moreTo" :to="moreTo" v-bind="tabAttrs(moreTo, data.more_to_new_tab)" class="tb-collection-list__more">
+    <!-- Following the visitor: the link, then the line on a row of its own. One branch with the plain link, so a list that doesn't follow draws exactly what it did. -->
+    <template v-if="followLine">
+     <NuxtLink v-if="data.more_label && moreTo" :to="moreTo" v-bind="tabAttrs(moreTo, data.more_to_new_tab)" class="tb-collection-list__more">
+      {{ data.more_label }}
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in UI_ICONS.arrow" :key="d" :d="d" /></svg>
+     </NuxtLink>
+     <!-- A row of its own (one line, or two on a phone, whatever it says), so changing its words moves nothing else. -->
+     <p class="tb-collection-list__follow" aria-live="polite">
+      <span class="tb-collection-list__follow-text">{{ followLine.text }}</span>
+      <span class="tb-collection-list__follow-dot" aria-hidden="true">·</span>
+      <button type="button" class="tb-collection-list__follow-act" @click="followAct(followLine.action)">{{ followLine.label }}</button>
+     </p>
+    </template>
+    <NuxtLink v-else-if="data.more_label && moreTo" :to="moreTo" v-bind="tabAttrs(moreTo, data.more_to_new_tab)" class="tb-collection-list__more">
      {{ data.more_label }}
      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in UI_ICONS.arrow" :key="d" :d="d" /></svg>
     </NuxtLink>
-    <p v-if="followLine" class="tb-collection-list__follow" aria-live="polite">
-     <span class="tb-collection-list__follow-text">{{ followLine.text }}</span>
-     <span aria-hidden="true"> · </span>
-     <button type="button" class="tb-collection-list__follow-act" @click="followAct(followLine.action)">{{ followLine.label }}</button>
-    </p>
    </div>
 
    <TbListFilters
@@ -440,44 +448,6 @@
 </template>
 
 <style>
- /* Following the visitor's location: a remembered visitor (<html data-loc>,
-    set before paint) never sees the every-entry list the server drew; it
-    keeps its room, hidden, until their own comes. */
- :root[data-loc] .tb-collection-list[data-tb-follow='wait'] .tb-wrap > :not(.tb-collection-list__top),
- :root[data-loc] .tb-collection-list[data-tb-follow='wait'] .tb-collection-list__follow {
-  visibility: hidden;
- }
-
- .tb-collection-list__follow {
-  display: flex;
-  align-items: baseline;
-  max-width: 100%;
-  margin: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: var(--site-muted);
- }
-
- .tb-collection-list__follow-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
- }
-
- .tb-collection-list__follow-act {
-  flex: none;
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--site-heading);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
- }
-
  .tb-collection-list__top {
   display: flex;
   flex-wrap: wrap;

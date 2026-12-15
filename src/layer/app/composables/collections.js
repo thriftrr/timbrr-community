@@ -91,15 +91,9 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
  const studio = computed(() => (sent.value || canvas ? (sent.value?.lists?.[`${scope?.id}:${field}`] ?? sent.value?.lists?.[scope?.id]) : undefined));
  const query = computed(() => collectionQuery(toValue(source), { page: at.value, answers: toValue(answers), meta, loc: loc.value }));
  const asks = Boolean(toValue(source)?.collection) && !sent.value && !canvas;
- const { data, pending, refresh } = await useFetch('/__timbrr/collections', {
-  key: `tb-entries-${scope?.id ?? toValue(source)?.collection}-${field}`,
-  query,
-  immediate: asks,
-  watch: asks ? undefined : false,
-  default: () => null,
- });
  // Following the visitor: which location the list on screen was asked for
- // (the server's: none), and whether theirs is still to come.
+ // (the server's: none), and whether theirs is still to come. The hooks are
+ // set before the await below: after it there's no component to hang them on.
  const answered = ref('');
  const heard = ref(!following);
  const gaveUp = ref(false);
@@ -107,11 +101,9 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
  // The server's copy and the first render in the browser are "waiting":
  // only CSS under <html data-loc> (a remembered visitor) acts on it.
  const mounted = ref(false);
+ let stopListening = null;
+ let stopWatching = null;
  if (following) {
-  watch(pending, (now, before) => {
-   if (before && !now) answered.value = loc.value;
-  });
-  let stop = null;
   let timer = null;
   onMounted(() => {
    mounted.value = true;
@@ -122,17 +114,31 @@ export async function useEntries(source, { field = 'source', page = 1, answers =
    };
    const onLocation = (event) => take(event.detail?.slug ?? null);
    document.addEventListener('timbrr:location', onLocation);
-   stop = () => document.removeEventListener('timbrr:location', onLocation);
+   stopListening = () => document.removeEventListener('timbrr:location', onLocation);
    if (window.timbrrLocation) take(window.timbrrLocation.chosen?.slug ?? null);
    // A remembered visitor whose runtime never answers sees every entry after all.
    else if (remembered.value) timer = setTimeout(() => (gaveUp.value = true), 4000);
   });
   onBeforeUnmount(() => {
-   stop?.();
+   stopListening?.();
+   stopWatching?.();
    clearTimeout(timer);
   });
  }
- const waiting = computed(() => following && !gaveUp.value && (!mounted.value || (remembered.value && !heard.value) || (loc.value !== '' && answered.value !== loc.value)));
+ const { data, pending, refresh } = await useFetch('/__timbrr/collections', {
+  key: `tb-entries-${scope?.id ?? toValue(source)?.collection}-${field}`,
+  query,
+  immediate: asks,
+  watch: asks ? undefined : false,
+  default: () => null,
+ });
+ // Which location the list on screen is for, once each ask comes back.
+ if (following) {
+  stopWatching = watch(pending, (now, before) => {
+   if (before && !now) answered.value = loc.value;
+  });
+ }
+ const waiting = computed(() => following && !gaveUp.value && (!mounted.value || (remembered.value && !heard.value) || answered.value !== loc.value));
  const list = computed(() => (sent.value || canvas ? (studio.value ?? null) : data.value));
  // Load more: the pages after the first, fetched one at a time and kept
  // under it. `added` counts pages (not entries), and a page that comes back

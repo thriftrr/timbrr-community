@@ -307,10 +307,14 @@ it did.
   remembered visitor, from the head check) the first list is hidden, not
   removed, until theirs comes, so they never see it flash. A runtime that
   says nothing in 4 seconds shows the first list after all.
+  Those few styles go in the page's head (`LOCATION_FOLLOW_CSS`, from
+  composables/page.js) only on a page that has such a list, on a site with
+  two or more locations; no other page's HTML changes.
 - **The line** over a Collection list that follows the visitor, on a site
   with two or more: "Every gym · Choose yours" (Choose asks the bar's picker,
   `timbrr:location-picker`), "Evanston and every-gym events · See all gyms",
-  and back with "Only Evanston". One line, kept from the start.
+  and back with "Only Evanston". A row of its own under the heading (two
+  lines on a phone), kept from the start, so its words change nothing else.
 - **Times** come from the studio already on the entry's own clock, with the
   zone where it isn't the site's ("Sun, Jan 10, 10:00 am MT").
 - On a one-location site (or with the add-on off) `loc` is ignored by the
