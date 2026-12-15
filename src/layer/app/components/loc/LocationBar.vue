@@ -189,8 +189,9 @@
   openDialog('pick');
  }
 
- async function pick(slug) {
-  const { ask, location } = await loc.choose(slug);
+ // `how`, for Timbrr Analytics: 'nearest' from the Nearest hint's Set or a list sorted by Use my location.
+ async function pick(slug, how = sorted.value ? 'nearest' : 'list') {
+  const { ask, location } = await loc.choose(slug, how);
   if (!location) return;
   hint.value = null;
   if (ask) {
@@ -412,7 +413,7 @@
    chosen: computed(() => locations.value.find((one) => one.slug === slug.value) ?? null),
    status: (one) => locationStatus(one, now.value),
    zoneWords: (one) => locationZoneWords(one, siteZone.value, now.value),
-   choose: async (pick) => (await later())?.choose(pick) ?? { ask: false, location: null },
+   choose: async (pick, how) => (await later())?.choose(pick, how) ?? { ask: false, location: null },
    remember: async () => (await later())?.remember() ?? false,
    justThisVisit: async () => (await later())?.justThisVisit(),
    forget: async () => (await later())?.forget() ?? (() => {}),
@@ -454,7 +455,7 @@
    <p v-if="ready && !chosen && hint" class="tb-loc-bar__hint">
     <span class="tb-loc-bar__near">Nearest: <b class="tb-loc-wide">{{ hint.location.name }}</b><b class="tb-loc-narrow">{{ short(hint.location) }}</b></span>
     <span aria-hidden="true"> · </span>
-    <button type="button" class="tb-loc-bar__set" :aria-label="`Set ${hint.location.name} as my ${word}`" @click="pick(hint.location.slug)">Set</button>
+    <button type="button" class="tb-loc-bar__set" :aria-label="`Set ${hint.location.name} as my ${word}`" @click="pick(hint.location.slug, 'nearest')">Set</button>
    </p>
    <p v-else-if="!(ready && chosen)" class="tb-loc-bar__meta">{{ list.length }} {{ words }}</p>
   </div>

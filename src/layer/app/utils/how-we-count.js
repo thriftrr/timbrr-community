@@ -33,6 +33,8 @@ export function countedLines({ events = [], fields = [] } = {}) {
   has('click') && ['Taps on buttons and links', ' on the page, as which one, not what it says.'],
   has('heat') && ['Where on a section people tap', ', as a spot on that section.'],
   has('event') && ['Things done on the page', ', such as sending a form, playing a video or tapping a phone number. Never what was written or which number.'],
+  // TIM-103: a site with two or more locations that counts which one visitors pick.
+  has('location_chosen') && ['Which of our locations you pick', ', and the pages you open after picking it on this visit. Never where you are, and a location you asked us to remember is not used for counting.'],
  ].filter(Boolean);
 }
 

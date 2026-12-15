@@ -18,9 +18,28 @@ import { testBlobs, testVisitor } from './tests.js';
 // exp1..exp3 (blobs 18 to 20) are the site's running A/B tests, each
 // '<test id>=<arm>' in id order, '' when fewer run (server/utils/tests.js).
 export const BLOBS = ['event', 'visitor', 'path', 'page', 'block', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'country', 'device', 'browser', 'os', 'width', 'kind', 'dest', 'name', 'exp1', 'exp2', 'exp3'];
-export const DOUBLES = ['seconds', 'depth', 'x', 'y', 'button'];
+// double6 `loc` (TIM-103): the site location the visitor picked this visit (locationKey), 0 for
+// none. A data point with no location is written with the first five only, exactly as before.
+export const DOUBLES = ['seconds', 'depth', 'x', 'y', 'button', 'loc'];
 
 export const EVENT_NAMES = ['form_sent', 'shop_handoff', 'video_play', 'booking_open', 'outbound', 'file_download', 'phone_tap', 'email_tap'];
+
+// ── Locations (TIM-103, the studio's shared/utils/analytics-locations.js) ──
+// A visitor who picks one of the site's locations sends `location_chosen` with
+// the location's id (`l`) and how they picked it (`k`, kept in blob `kind`):
+// from a list, the nearest ("Use my location" or the "Nearest" hint), or on
+// that location's page. While that pick is in the page's memory, their views,
+// clicks and block events carry `l` too. All 20 text fields are taken, so the
+// location is written as a number: the first 48 bits of its id, which a double
+// holds exactly. The studio makes the same number to read it back.
+export const LOCATION_HOWS = ['list', 'nearest', 'page'];
+export function locationKey(id) {
+ const hex = String(id ?? '')
+  .toLowerCase()
+  .replace(/-/g, '');
+ return /^[0-9a-f]{12}/.test(hex) ? parseInt(hex.slice(0, 12), 16) : 0;
+}
+const LOCATION_ID = /^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}[0-9A-Za-z-]{0,52}$/;
 const MAX_BODY = 4096; // bytes; ten small events are about a kilobyte
 const MAX_EVENTS = 10;
 const HOST = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
@@ -118,15 +137,17 @@ const int = (min, max) => (v) => Number.isInteger(v) && v >= min && v <= max;
 const isHost = (v) => v === '' || (typeof v === 'string' && HOST.test(v));
 const isId = (v) => typeof v === 'string' && ID.test(v);
 const isPlain = (v) => typeof v === 'string' && PLAIN.test(v);
+const isLocation = (v) => typeof v === 'string' && LOCATION_ID.test(v) && ID.test(v);
 const SHAPES = {
- view: { r: isHost, us: isPlain, um: isPlain, uc: isPlain, w: int(0, 20000) },
+ view: { r: isHost, us: isPlain, um: isPlain, uc: isPlain, w: int(0, 20000), l: isLocation },
  leave: { s: int(0, 86400), d: (v) => int(0, 100)(v) && v % 10 === 0 },
  seen: { b: isId },
- click: { b: isId, i: int(0, 999), k: (v) => v === 'link' || v === 'button', h: isHost, w: int(0, 20000) },
+ click: { b: isId, i: int(0, 999), k: (v) => v === 'link' || v === 'button', h: isHost, w: int(0, 20000), l: isLocation },
  heat: { b: isId, x: int(0, 100), y: int(0, 100), w: int(0, 20000) },
- event: { n: (v) => EVENT_NAMES.includes(v) },
+ event: { n: (v) => EVENT_NAMES.includes(v), l: isLocation },
+ location_chosen: { l: isLocation, k: (v) => LOCATION_HOWS.includes(v) },
 };
-const REQUIRED = { seen: ['b'], click: ['b', 'i', 'k'], heat: ['b', 'x', 'y'], leave: ['s', 'd'], event: ['n'], view: [] };
+const REQUIRED = { seen: ['b'], click: ['b', 'i', 'k'], heat: ['b', 'x', 'y'], leave: ['s', 'd'], event: ['n'], view: [], location_chosen: ['l', 'k'] };
 
 // The events in a request body, or null when anything about it is off.
 export function validateHit(text) {
@@ -167,7 +188,8 @@ export function describeAgent(ua) {
 
 // The optional details a data point may carry (the studio's ANALYTICS_FIELDS):
 // each is written only when the owner picked a question that needs it.
-export const FIELDS = ['referrer', 'utm', 'country', 'device', 'agent'];
+// `location` (TIM-103): the location picked this visit, on views, clicks and events.
+export const FIELDS = ['referrer', 'utm', 'country', 'device', 'agent', 'location'];
 
 // One event as an Analytics Engine data point. `fields` says which optional
 // details are kept; the rest are written empty, whatever the script sent.
@@ -177,8 +199,10 @@ export function dataPoint(site, e, { visitor, country, browser, os, tests = [] }
  const blobs = { event: e.e, visitor, exp1: tests[0] ?? '', exp2: tests[1] ?? '', exp3: tests[2] ?? '', path: e.p.length > 1 && e.p.endsWith('/') ? e.p.slice(0, -1).toLowerCase() : e.p.toLowerCase(), page: e.g ?? '', block: e.b ?? '', referrer: has('referrer') ? (e.r ?? '') : '', utm_source: has('utm') ? (e.us ?? '') : '', utm_medium: has('utm') ? (e.um ?? '') : '', utm_campaign: has('utm') ? (e.uc ?? '') : '', country: has('country') ? country : '', kind: e.k ?? '', dest: e.h ?? '', name: e.n ?? '' };
  if (e.e === 'view' || e.e === 'heat' || e.e === 'click') Object.assign(blobs, { device: has('device') ? deviceOf(e.w) : '', width: has('agent') ? widthBand(e.w) : '' });
  if (e.e === 'view' && has('agent')) Object.assign(blobs, { browser, os });
- const doubles = { seconds: e.s ?? 0, depth: e.d ?? 0, x: e.x ?? 0, y: e.y ?? 0, button: e.i ?? 0 };
- return { indexes: [site], blobs: BLOBS.map((name) => blobs[name] ?? ''), doubles: DOUBLES.map((name) => doubles[name]) };
+ const loc = has('location') && e.l ? locationKey(e.l) : 0;
+ const doubles = { seconds: e.s ?? 0, depth: e.d ?? 0, x: e.x ?? 0, y: e.y ?? 0, button: e.i ?? 0, loc };
+ // No location: the five doubles every data point had before locations, unchanged.
+ return { indexes: [site], blobs: BLOBS.map((name) => blobs[name] ?? ''), doubles: (loc ? DOUBLES : DOUBLES.slice(0, 5)).map((name) => doubles[name]) };
 }
 
 // ── What isn't counted, counted ──

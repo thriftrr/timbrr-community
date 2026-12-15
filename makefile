@@ -86,6 +86,7 @@ check:
 	cd src && node layer/scripts/check-location-bar.mjs
 	cd src && node layer/scripts/check-location-blocks.mjs
 	cd src && node layer/scripts/check-location-lists.mjs
+	cd src && node layer/scripts/check-location-analytics.mjs
 	cd src && node layer/scripts/check-tests.mjs
 	cd src && node layer/scripts/check-own-blocks.mjs
 	cd src && node layer/scripts/check-texting.mjs

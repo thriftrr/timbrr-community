@@ -26,6 +26,11 @@
  var sig = '';
  var live = 0;
  var first = 1;
+ // The site location picked THIS visit (page memory), its id; '' for none. A
+ // location remembered from an earlier visit (the tb_loc cookie) is never read
+ // here: it's set only by a pick on this page load (TIM-103).
+ var loc = '';
+ var was = '';
 
  function flush() {
   clearTimeout(tm);
@@ -43,6 +48,7 @@
   o.e = e;
   o.p = pth;
   o.g = pg;
+  if (loc && (e == 'view' || e == 'click' || e == 'event')) o.l = loc;
   q.push(o);
   if (q.length > 9 || now) flush();
   else tm = tm || setTimeout(flush, 1500);
@@ -171,6 +177,18 @@
  // Blocks that fire an event of their own say so here: `{ detail: 'form_sent' }`.
  w.addEventListener('timbrr:event', function (e) {
   if (live && typeof e.detail == 'string') add('event', { n: e.detail }, 1);
+ });
+ // The site's location runtime says what happens to the visitor's pick
+ // (app/locations/runtime.js): a pick is counted, and kept for this visit's
+ // events; Forget, or the location going, ends it; Undo puts the last one back.
+ d.addEventListener('timbrr:location', function (e) {
+  var t = e.detail || {};
+  var id = (t.location && t.location.id) || '';
+  if (t.source == 'choose' && id) {
+   was = loc = id;
+   add('location_chosen', { l: id, k: t.how == 'nearest' || t.how == 'page' ? t.how : 'list' }, 1);
+  } else if (t.source == 'forget' || t.source == 'gone') loc = '';
+  else if (t.source == 'undo' && id == was) loc = was;
  });
  w.addEventListener('scroll', depth, { passive: true });
  w.addEventListener('pagehide', end);
