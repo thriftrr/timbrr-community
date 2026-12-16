@@ -5,19 +5,19 @@
  // Wide: the breadcrumb, then the big photo with four thumbnails under it
  // (a click swaps one into the big slot) beside the buying column, which
  // sticks while the photos scroll: tags, name, price, the spec table, the
- // 1-of-1 hold note, sizes, Add to bag, the small print and how it gets to
+ // 1-of-1 hold note, sizes, Grab one, the small print and how it gets to
  // you. Under a rule, the story of the piece and a back link.
  //
  // Phone: the photos are a swipe carousel from edge to edge with dots, the
- // breadcrumb comes after it, and a bar with the price and Add to bag sticks
+ // breadcrumb comes after it, and a bar with the price and Grab one sticks
  // to the bottom of the window while the main button is out of view.
  //
- // Add to bag goes through the kit's bag (addToBag). With sizes, it waits
- // for one; a one-of-one already in the bag says "In your bag" (pressing it
+ // Grab one goes through the kit's bag (addToBag). With sizes, it waits
+ // for one; a one-of-one already in the bag says "In the bag" (pressing it
  // opens the bag); just added, it says the added label until the bag changes
  // again; sold, it says Sold and can't be pressed; on hold (someone ordered
  // it and hasn't paid), it says On hold, can't be pressed and the hold words
- // show; with no price yet (0, or a "[$]" stand-in) it says Price coming soon
+ // show; with no price yet (0, or a "[$]" stand-in) it says No price yet. Soon.
  // and can't be pressed. Nothing is added on the canvas.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
@@ -105,12 +105,12 @@
  // Can't be bought now: sold, on hold, or no price yet.
  const locked = computed(() => ['sold', 'hold', 'price'].includes(state.value));
  const label = computed(() => {
-  if (state.value === 'sold') return 'Sold';
+  if (state.value === 'sold') return one.value ? 'Sold' : 'All gone';
   if (state.value === 'hold') return 'On hold';
-  if (state.value === 'price') return 'Price coming soon';
-  if (state.value === 'in') return 'In your bag';
+  if (state.value === 'price') return 'No price yet. Soon.';
+  if (state.value === 'in') return 'In the bag';
   if (state.value === 'added') return props.data.added_label || 'Added ✓';
-  return props.data.add_label || 'Add to bag';
+  return props.data.add_label || (one.value ? 'Grab it' : 'Grab one');
  });
 
  function add() {
@@ -313,7 +313,7 @@
     class="milk-item__button"
     :class="`milk-item__button--${state}`"
     @click="state === 'size' ? buy?.scrollIntoView({ block: 'center' }) : add()"
-   >{{ state === 'size' ? 'Pick a size' : label }}</MilkKitButton>
+   >{{ state === 'size' ? 'Pick your size first' : label }}</MilkKitButton>
   </div>
  </MilkKitBlock>
 </template>

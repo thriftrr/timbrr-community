@@ -169,7 +169,7 @@
       <MilkKitButton type="submit" tone="ink" :data="data" field="add_label" />
      </form>
      <p v-if="error" :id="errorId" class="milk-tape__error" role="alert">{{ error }}</p>
-     <p v-else-if="added" class="milk-tape__added" role="status">In your bag.</p>
+     <p v-else-if="added" class="milk-tape__added" role="status">In the bag.</p>
      <TbText v-if="shows('panel_small', data.panel_small)" :data="data" field="panel_small" tag="p" class="milk-tape__panelsmall" />
     </MilkKitPaper>
    </div>

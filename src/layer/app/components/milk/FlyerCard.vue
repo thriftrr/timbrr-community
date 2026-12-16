@@ -107,12 +107,12 @@
   </MilkKitPaper>
 
   <template v-if="sizesList.length">
-   <div class="milk-k-options milk-flyer__sizes" role="group" :aria-label="`Add ${card.name || 'this print'} to the bag`">
+   <div class="milk-k-options milk-flyer__sizes" role="group" :aria-label="`Grab one: ${card.name || 'this print'}`">
     <MilkKitOption
      v-for="(size, at) in sizesList"
      :key="at"
      :state="size.out ? 'disabled' : picked === at ? 'on' : 'off'"
-     :aria-label="size.out ? `${size.label}: out` : `Add ${size.label} to the bag, ${milkMoney(size.price)}`"
+     :aria-label="size.out ? `${size.label}: all gone` : `${size.label}: grab one, ${milkMoney(size.price)}`"
      @pick="pickSize(size, at)"
     >{{ size.label }}</MilkKitOption>
    </div>

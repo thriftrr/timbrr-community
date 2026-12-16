@@ -16,7 +16,7 @@ export default defineBlock({
  category: 'cta',
  icon: 'cta',
  owner: 'MILK',
- keywords: ['cta', 'call to action', 'hire', 'contact', 'quote', 'flyer', 'start a project', 'commission'],
+ keywords: ['cta', 'call to action', 'hire', 'contact', 'quote', 'flyer', 'start a project', 'make something', 'commission'],
  presets: [
   {
    key: 'art',
@@ -26,7 +26,7 @@ export default defineBlock({
     eyebrow: 'Commissions open',
     title: 'Want one made for you?',
     text: "Portraits, album covers, a wall, a jacket. Tell me what you're after. I'll come back with a price and a date. Half up front on Venmo, half when it's done.",
-    buttons: [{ label: 'Start a project', to: '/studio?need=Commissioned%20painting#brief', tone: 'primary' }],
+    buttons: [{ label: "Let's make something", to: '/studio?need=Commissioned%20painting#brief', tone: 'primary' }],
     tilt: 'right',
     room_above: true,
     wall: true,
@@ -40,7 +40,7 @@ export default defineBlock({
     eyebrow: 'Made for you',
     title: "None of these yours? I'll build one.",
     text: "Send me two songs you love and the one you're writing. Custom beats start at [$__], stems included.",
-    buttons: [{ label: 'Start a project', to: '/studio?need=Custom%20beat#brief', tone: 'primary' }],
+    buttons: [{ label: "Let's make something", to: '/studio?need=Custom%20beat#brief', tone: 'primary' }],
     tilt: 'right',
     wall: false,
    },
@@ -61,7 +61,7 @@ export default defineBlock({
     title: 'Got something you want made?',
     text: "Songs, beats, paintings, a piece to wear. Tell me about it and I'll come back with a price and a date.",
     buttons: [
-     { label: 'Start a project', to: '/studio#brief', tone: 'primary' },
+     { label: "Let's make something", to: '/studio#brief', tone: 'primary' },
      { label: 'See the art', to: '/art', tone: 'outline' },
     ],
     details: [
@@ -156,7 +156,7 @@ export default defineBlock({
   title: 'Need a beat, a mix, a painting or a fit?',
   text: "Tell me what you're making. I'll come back with a price and a date, usually within two days.",
   text_phone: "Tell me what you're making. Price and date back within two days.",
-  buttons: [{ label: 'Start a project', to: '/studio', tone: 'primary' }],
+  buttons: [{ label: "Let's make something", to: '/studio', tone: 'primary' }],
   quote: '',
   by: '',
   details: [],
