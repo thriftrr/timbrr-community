@@ -99,7 +99,7 @@ export default defineBlock({
   { key: 'digital_label', label: 'Sending files label', widget: 'text', inline: true },
   { key: 'hold_tag', label: 'Hold tag', widget: 'text', inline: true },
   { key: 'hold_tag_short', label: 'Hold tag on phones', widget: 'text', inline: true },
-  { key: 'hold_text', label: 'Hold words', widget: 'textarea', inline: true, help: '{name} is the 1 of 1, {until} when the hold ends.' },
+  { key: 'hold_text', label: 'Hold words', widget: 'textarea', inline: true, help: '{name} is the 1 of 1 (its short name when the Item block has one), {until} when the hold ends.' },
   { key: 'hold_short', label: 'Hold words on phones', widget: 'textarea', inline: true, help: '{countdown} is the time left.' },
   { key: 'hold_over', label: 'Once the hold is over', widget: 'textarea', inline: true },
   { key: 'next_eyebrow', label: 'Next steps eyebrow', widget: 'text', inline: true },

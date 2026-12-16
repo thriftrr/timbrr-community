@@ -3,6 +3,10 @@
  // LEASE, a mood. tone brand (red), ink (black on paper), paper (paper on
  // dark), line (an outline, for moods and genres). Words from `text`, the
  // default slot, or `data` + `field` through TbText.
+ //
+ // Its CSS is in KitBlock.vue with the other shared primitives, so the
+ // milk-k-tag classes work on any MILK page, also where a piece uses them
+ // without this component (FlyerCard's stamps, MilkIntro's filter chips).
  const props = defineProps({
   tone: { type: String, default: 'brand' }, // brand | ink | paper | line
   text: { type: String, default: '' },
@@ -19,39 +23,3 @@
   <slot v-else>{{ text }}</slot>
  </span>
 </template>
-
-<style>
- .milk-k-tag {
-  display: inline-block;
-  padding: 6px 8px 5px;
-  border: 1.5px solid transparent;
-  font-family: var(--site-font-mono);
-  font-weight: 700;
-  font-size: 11px;
-  line-height: 1;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  white-space: nowrap;
- }
-
- .milk-k-tag--brand {
-  background: var(--milk-red);
-  color: var(--milk-red-ink);
- }
-
- .milk-k-tag--ink {
-  background: var(--milk-paper-ink);
-  color: var(--milk-paper);
- }
-
- .milk-k-tag--paper {
-  background: var(--milk-paper);
-  color: var(--milk-paper-ink);
- }
-
- .milk-k-tag--line {
-  background: transparent;
-  border-color: var(--site-border);
-  color: var(--site-ink);
- }
-</style>

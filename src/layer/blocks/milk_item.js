@@ -5,7 +5,8 @@ import { MILK_ART_KINDS, MILK_ART_TONES } from '../app/utils/milk-art.js';
 // MILK (LUCI): a product's page. The photos (a big one and four thumbnails
 // that swap into it; a swipe carousel on a phone), the tags, name and price,
 // a typed spec table, the 1-of-1 hold note, sizes when it comes in sizes,
-// Add to bag (through the kit's bag), how it gets to you, and under a rule
+// Add to bag (through the kit's bag; off while it's sold, on hold, or has
+// no price yet), how it gets to you, and under a rule
 // the story of the piece. On a phone a bar with the price and Add to bag
 // sticks to the bottom once the main button is out of view.
 const ART_KINDS = MILK_ART_KINDS.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }));
@@ -67,6 +68,9 @@ export default defineBlock({
     kind: 'hoodie',
     one: false,
     sold: false,
+    hold: false,
+    hold_text: "On hold for someone · back up in 48 hours if they don't pay",
+    short_name: 'hoodie',
     fit_short: '',
     color: 'Black',
     specs: [
@@ -117,6 +121,9 @@ export default defineBlock({
   kind: z.enum(['oneoff', 'tee', 'hoodie', 'original', 'print', 'sticker', 'other']).default('oneoff'),
   one: z.boolean().default(false),
   sold: z.boolean().default(false),
+  hold: z.boolean().default(false),
+  hold_text: z.string().max(160).default("On hold for someone · back up in 48 hours if they don't pay"),
+  short_name: z.string().max(40).default(''),
   fit_short: z.string().max(30).default(''),
   color: z.string().max(30).default(''),
   specs: z
@@ -150,6 +157,9 @@ export default defineBlock({
   { key: 'kind', label: 'What it is', widget: 'select', options: KINDS },
   { key: 'one', label: 'One of one', widget: 'switch', help: 'Only one: it goes in the bag once, and goes on hold for 48 hours when it’s ordered.' },
   { key: 'sold', label: 'Sold', widget: 'switch', help: 'The button says Sold and can’t be pressed.' },
+  { key: 'hold', label: 'On hold', widget: 'switch', when: { sold: false }, help: 'Someone ordered it and hasn’t paid yet: the button says On hold and can’t be pressed, and the hold words show.' },
+  { key: 'hold_text', label: 'Hold words', widget: 'text', inline: true, when: { hold: true, sold: false } },
+  { key: 'short_name', label: 'Short name', widget: 'text', placeholder: 'jacket', help: 'What the bag and order words call it: “The jacket goes on hold…”. Empty: the name.' },
   { key: 'fit_short', label: 'Fit, short', widget: 'text', placeholder: 'fits L', when: { one: true }, help: 'In the bag after “1 of 1”.' },
   { key: 'color', label: 'Color', widget: 'text', placeholder: 'Black', when: { one: false }, help: 'In the bag before the size.' },
   {
@@ -257,6 +267,9 @@ export default defineBlock({
   kind: 'oneoff',
   one: true,
   sold: false,
+  hold: false,
+  hold_text: "On hold for someone · back up in 48 hours if they don't pay",
+  short_name: 'jacket',
   fit_short: 'fits L',
   color: '',
   specs: [
@@ -292,6 +305,7 @@ export default defineBlock({
   'specs.*.label': [],
   'specs.*.value': [],
   one_note: ['bold', 'italic', 'link', 'clear'],
+  hold_text: [],
   add_label: [],
   small: [],
   'delivery.*.label': [],

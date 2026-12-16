@@ -8,7 +8,8 @@
  // Sending checks the answers here first (name, an email, Venmo, and an
  // address when it's shipped), then posts the picked form as TbForm does
  // (the Human check when the studio asks for one, its errors shown on our
- // fields) with each answer under the form field of the same key. When it's
+ // fields) with each answer under the form field of the same key (or, as the
+ // studio sends fields without keys, the one milkFormKeys matches to it). When it's
  // in, the order is kept in the browser (saveOrder), the bag is emptied and
  // the visitor goes on to the order page with the number (?n=LUCI-XXXX).
  //
@@ -26,6 +27,9 @@
  const NuxtLink = resolveComponent('NuxtLink');
  const uid = useId();
  const form = computed(() => formNamed(forms.value, props.data.form));
+ // The form's fields by key; the studio sends them without one, so
+ // milkFormKeys also matches them by label and type (app/utils/milk-form-post.js).
+ const fields = computed(() => milkFormKeys(form.value));
 
  const ready = ref(Boolean(canvas));
  onMounted(() => (ready.value = true));
@@ -34,7 +38,7 @@
  const subtotal = computed(() => bagSubtotal(lines.value));
  const digitalOnly = computed(() => bagDigitalOnly(lines.value));
  const oneLine = computed(() => lines.value.find((line) => line.one));
- const fill = (value) => String(value ?? '').replaceAll('{n}', String(count.value)).replaceAll('{name}', oneLine.value?.name ?? '');
+ const fill = (value) => String(value ?? '').replaceAll('{n}', String(count.value)).replaceAll('{name}', milkShortName(oneLine.value));
 
  // ── How they want it ──
  const WAYS = { ship: 'Ship it', pickup: 'Pick up', digital: 'Digital' };
@@ -137,9 +141,9 @@
    total: totalText(),
   };
   const out = {};
-  for (const field of form.value?.fields ?? []) {
-   if (field.key === 'delivery') out[field.id] = deliveryAnswer(field);
-   else if (byKey[field.key]) out[field.id] = byKey[field.key];
+  for (const [key, field] of Object.entries(fields.value)) {
+   if (key === 'delivery') out[field.id] = deliveryAnswer(field);
+   else if (byKey[key]) out[field.id] = byKey[key];
   }
   return out;
  }
@@ -153,11 +157,10 @@
   if (res.status === 428 && answer?.siteKey && !token) return post(await humanToken(answer.siteKey));
   if (res.status === 422 && answer?.errors) {
    const unplaced = [];
-   for (const field of form.value.fields) {
-    const message = answer.errors[field.id];
-    if (!message) continue;
-    if (KEYS[field.key]) errors[KEYS[field.key]] = message;
-    else unplaced.push(message);
+   const keyOf = Object.fromEntries(Object.entries(fields.value).map(([key, field]) => [field.id, key]));
+   for (const [id, message] of Object.entries(answer.errors)) {
+    if (KEYS[keyOf[id]]) errors[KEYS[keyOf[id]]] = String(message);
+    else if (message) unplaced.push(String(message));
    }
    if (unplaced.length) failed.value = unplaced.join(' ');
    focusFirstError();

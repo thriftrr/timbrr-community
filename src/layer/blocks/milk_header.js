@@ -163,7 +163,7 @@ export default defineBlock({
    ],
   },
   { key: 'drawer_title', label: 'Bag drawer title', widget: 'text', inline: true },
-  { key: 'drawer_one_note', label: '1 of 1 note', widget: 'textarea', inline: true, help: 'Shows when the bag holds a 1 of 1. {name} is its name.' },
+  { key: 'drawer_one_note', label: '1 of 1 note', widget: 'textarea', inline: true, help: 'Shows when the bag holds a 1 of 1. {name} is its short name (the Item block’s Short name), else its name.' },
   { key: 'drawer_subtotal', label: 'Subtotal label', widget: 'text', inline: true },
   { key: 'drawer_note', label: 'Note under the subtotal', widget: 'html', inline: true },
   { key: 'drawer_send', label: 'Send order label', widget: 'text', inline: true },

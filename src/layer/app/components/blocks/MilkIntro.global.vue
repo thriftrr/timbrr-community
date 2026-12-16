@@ -63,6 +63,12 @@
  });
  const hasStrip = computed(() => parts.value && shows('strip', props.data.strip));
 
+ // The title's longest word, so a phone can size a long one to fit (CSS).
+ const wordStyle = computed(() => {
+  const longest = Math.max(0, ...String(props.data.title ?? '').split(/\s+/).map((word) => word.length));
+  return longest > 8 ? { '--milk-intro-word': String(longest + (layout.value === 'quote' ? 1 : 0)) } : undefined;
+ });
+
  // ── Chips ──
  const chips = computed(() => (parts.value ? (props.data.chips ?? []).flatMap((chip, index) => (canvas || hasWords(chip.label) ? [{ chip, index }] : [])) : []));
  const picked = ref(-1);
@@ -107,10 +113,10 @@
     <div class="milk-intro__main">
      <component :is="back.is" v-if="back" v-bind="back.attrs" class="milk-intro__back"><span aria-hidden="true">← </span><TbText :data="data" field="back_label" /></component>
      <MilkKitEyebrow v-if="layout !== 'giant' || shows('eyebrow', data.eyebrow)" :data="data" field="eyebrow" />
-     <component :is="heading" v-if="layout === 'quote'" class="milk-k-h milk-intro__title">
+     <component :is="heading" v-if="layout === 'quote'" class="milk-k-h milk-intro__title" :style="wordStyle">
       <span class="milk-intro__bracket" aria-hidden="true">[</span><TbText :data="data" field="title" /><span class="milk-intro__bracket" aria-hidden="true">]</span>
      </component>
-     <TbText v-else :data="data" field="title" :tag="heading" class="milk-k-h milk-intro__title" />
+     <TbText v-else :data="data" field="title" :tag="heading" class="milk-k-h milk-intro__title" :style="wordStyle" />
      <TbText v-if="layout === 'stack' || layout === 'hero' ? shows('lead', data.lead) : false" :data="data" field="lead" tag="p" class="milk-intro__lead" />
      <p v-if="(layout === 'hero' || layout === 'quote') && shows('meta', data.meta)" class="milk-intro__meta">
       <span v-if="layout === 'hero'" class="milk-intro__square" aria-hidden="true"></span>
@@ -224,6 +230,7 @@
  }
 
  .milk-intro .milk-intro__title {
+  max-width: 100%;
   font-size: var(--milk-t-h1);
   line-height: 0.9;
   white-space: pre-line;
@@ -355,7 +362,7 @@
  }
 
  .milk-intro--stack .milk-intro__lead {
-  max-width: 48ch;
+  max-width: 50ch;
   line-height: 1.5;
  }
 
@@ -420,7 +427,14 @@
  }
 
  .milk-intro__note--hero {
+  padding-inline: 26px 30px;
   box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.9);
+ }
+
+ /* The Studio note's button runs the card's width (frame yI8F6qZFSp). */
+ .milk-intro__note--hero .milk-k-button {
+  align-self: stretch;
+  justify-content: center;
  }
 
  .milk-intro__note-title {
@@ -543,16 +557,20 @@
  }
 
  @media (max-width: 600px) {
+  /* A long word ("INSTRUMENTALS") steps the size down to fit the phone,
+     about 0.76em a letter in Archivo 900 caps (--milk-intro-word is the
+     title's longest word, in letters). */
   .milk-intro .milk-intro__title {
-   font-size: 44px;
+   --milk-intro-fit: calc((100vw - 2 * var(--milk-gutter)) / (var(--milk-intro-word, 1) * 0.76));
+   font-size: min(44px, var(--milk-intro-fit));
   }
 
   .milk-intro--giant .milk-intro__title {
-   font-size: 120px;
+   font-size: min(120px, var(--milk-intro-fit));
   }
 
   .milk-intro--quote .milk-intro__title {
-   font-size: 48px;
+   font-size: min(48px, var(--milk-intro-fit));
   }
 
   .milk-intro__lead {

@@ -81,8 +81,13 @@ export function milkLine(input) {
   thumb,
   art,
   to: text(input.to, 300),
+  // A short name for the hold words ("The jacket goes on hold…"), when it has one.
+  ...(text(input.short, 40) ? { short: text(input.short, 40) } : {}),
  };
 }
+
+// What the words call a line's piece: its short name, else its name.
+export const milkShortName = (line) => line?.short || line?.name || '';
 
 const clean = (lines) => {
  const seen = new Set();

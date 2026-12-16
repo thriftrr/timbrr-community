@@ -263,6 +263,28 @@
    width: 228px;
   }
 
+  /* Grids on a phone: big originals (grid3) one to a row; a grid of four
+     stays two across, with the price under the name so a name like
+     "BASEMENT HYMN" breaks between words, not inside one. */
+  .milk-flyers--grid3 .milk-flyers__cards {
+   grid-template-columns: minmax(0, 1fr);
+   gap: 48px;
+  }
+
+  .milk-flyers--grid4 .milk-flyer__meta {
+   flex-direction: column;
+   gap: 6px;
+  }
+
+  .milk-flyers--grid4 .milk-flyer__name {
+   font-size: 17px;
+  }
+
+  .milk-flyers--grid4 .milk-flyer__stamp {
+   top: 18px;
+   left: 16px;
+  }
+
   .milk-flyers__foot {
    margin-top: 40px;
   }

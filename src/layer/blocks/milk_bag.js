@@ -115,7 +115,7 @@ export default defineBlock({
   { key: 'sending_label', label: 'While sending', widget: 'text' },
   { key: 'send_note', label: 'Under the button', widget: 'textarea', inline: true },
   { key: 'one_tag', label: '1 of 1 tag', widget: 'text', inline: true },
-  { key: 'one_note', label: '1 of 1 note', widget: 'textarea', inline: true, help: 'Shows when the bag holds a 1 of 1. {name} is its name.' },
+  { key: 'one_note', label: '1 of 1 note', widget: 'textarea', inline: true, help: 'Shows when the bag holds a 1 of 1. {name} is its short name (the Item block’s Short name), else its name.' },
   { key: 'prefix', label: 'Order numbers start', widget: 'text', placeholder: 'LUCI', help: 'Two to eight capital letters.' },
   { key: 'order_to', label: 'Order page', widget: 'text', link: true, format: 'url', help: 'Where they go once it’s sent: the page with the Order ticket block.' },
   { key: 'empty', label: 'Empty bag line', widget: 'text', inline: true },

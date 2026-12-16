@@ -69,7 +69,7 @@
    .replaceAll('{handle}', shownHandle.value)
    .replaceAll('{email}', order.value?.email ?? '')
    .replaceAll('{until}', until.value)
-   .replaceAll('{name}', oneLine.value?.name ?? 'piece')
+   .replaceAll('{name}', milkShortName(oneLine.value) || 'piece')
    .replaceAll('{countdown}', countdown.value);
 
  // A field's words: typed into on the canvas, filled in on the site.
