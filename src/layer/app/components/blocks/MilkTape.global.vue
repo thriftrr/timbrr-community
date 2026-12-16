@@ -18,11 +18,14 @@
  // by Out on), over this block's own words.
  const fromCollection = computed(() => props.data.from === 'collection');
  const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_RELEASE_KEYS);
+ // Its beats (the Beats collection, `beats_source`): the bar plays the first,
+ // and [n] in the panel's words counts them.
+ const { entries: beats } = await useMilkEntries(() => (fromCollection.value ? (props.data.beats_source?.collection ? props.data.beats_source : MILK_BEATS_SOURCE) : null), MILK_BEAT_KEYS, { field: 'beats_source' });
  useMilkReadOnly(fromCollection);
  const d = computed(() => {
   if (!fromCollection.value || standIn.value) return props.data;
   const one = hasWords(props.data.current) ? milkCurrentEntry(entries.value, props.data.current, { canvas: Boolean(canvas) }) : (entries.value[0] ?? null);
-  return one ? milkReleaseTape(one, props.data) : props.data;
+  return one ? milkReleaseTape(one, props.data, milkBeatsOn(beats.value, one.slug)) : props.data;
  });
  const audio = useMilkAudio();
  const headingTag = useHeadingTag();
@@ -134,12 +137,12 @@
      </p>
     </div>
 
-    <MilkSoundBar :track="shown" :data="row ? null : d" :path="row ? '' : 'now'" />
+    <MilkSoundBar v-if="!d.now_hidden" :track="shown" :data="row ? null : d" :path="row ? '' : 'now'" />
 
     <template v-if="!page">
      <div class="milk-tape__buy">
       <MilkKitButton :to="d.tape_to" :new-tab="d.tape_to_new_tab ?? null" :data="d" field="buy_label" />
-      <span v-if="shows('price_label', d.price_label)" class="milk-tape__price">
+      <span v-if="d.sell !== false && shows('price_label', d.price_label)" class="milk-tape__price">
        <TbText :data="d" field="price_label" />
        <template v-if="shows('price_note', d.price_note)">
         {{ ' ' }}<TbText :data="d" field="price_note" class="milk-tape__note" />
@@ -152,7 +155,7 @@
      </component>
     </template>
 
-    <MilkKitPaper v-else :tilt="-0.4" tape="top" class="milk-tape__panel">
+    <MilkKitPaper v-else-if="d.sell !== false" :tilt="-0.4" tape="top" class="milk-tape__panel">
      <div class="milk-tape__panelhead">
       <TbText :data="d" field="panel_title" tag="h3" class="milk-k-h milk-tape__paneltitle" />
       <span v-if="shows('price_label', d.price_label)" class="milk-tape__panelprice">

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { collectionSourceSchema, defineBlock, imageSchema } from '../schema/define.js';
-import { MILK_FROM_OPTIONS, MILK_RELEASE_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
+import { MILK_BEATS_SOURCE, MILK_FROM_OPTIONS, MILK_RELEASE_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): a beat tape. Two layouts:
 //  feature  Beats' "Latest tape" box: a framed surface box, the cover on the
@@ -30,7 +30,7 @@ export default defineBlock({
    key: 'collection-page',
    label: 'Releases page design',
    description: 'The top of a release’s page, from its entry',
-   data: { layout: 'page', from: 'collection', source: milkSourceDefault('releases', MILK_RELEASE_KEYS, { sort: 'released', dir: 'desc' }), current: '{slug}' },
+   data: { layout: 'page', from: 'collection', source: milkSourceDefault('releases', MILK_RELEASE_KEYS, { sort: 'released', dir: 'desc' }), current: '{slug}', beats_source: MILK_BEATS_SOURCE, panel_text: 'All [n] beats as MP3 + WAV, for listening. Emailed once your Venmo lands.' },
   },
   {
    key: 'page',
@@ -50,6 +50,8 @@ export default defineBlock({
   from: z.enum(['typed', 'collection']).default('typed'),
   source: collectionSourceSchema,
   current: z.string().max(200).default(''),
+  // Its beats: the Beats collection (empty: Beats, in its order).
+  beats_source: collectionSourceSchema,
   layout: z.enum(['feature', 'page']).default('feature'),
   eyebrow: z.string().max(80).default(''),
   title: z.string().max(120).default(''),
@@ -94,6 +96,7 @@ export default defineBlock({
  fields: [
   { key: 'from', label: 'The tape', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Releases. The title, cover, byline and prices come from the release; the words below stay typed.' },
   { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Releases. Without a slug below: the first, so sort newest first.' },
+  { key: 'beats_source', label: 'Its beats from', widget: 'collection', when: { from: 'collection' }, help: 'Beats, in their order: the bar plays the release’s first, and [n] in the panel’s words counts them. Empty: Beats.' },
   { key: 'current', label: 'Release', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'In the Releases page design keep {slug}. Empty: the first in the list.' },
   {
    key: 'layout',
