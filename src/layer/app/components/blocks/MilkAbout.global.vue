@@ -32,7 +32,7 @@
     <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title" align="stack" />
     <TbRich v-if="shows('text', data.text)" :data="data" field="text" class="milk-about__lead" />
     <div v-if="stats.length" class="milk-about__stats">
-     <div v-for="(stat, index) in stats" :key="index" class="milk-about__stat">
+     <div v-for="(stat, index) in stats" :key="index" data-motion-item class="milk-about__stat">
       <TbText :data="data" :field="`stats.${index}.value`" tag="b" class="milk-k-h" />
       <TbText :data="data" :field="`stats.${index}.label`" />
      </div>

@@ -144,6 +144,7 @@
      :key="index"
      v-bind="linkTo(tab.to, tab.to_new_tab).attrs"
      class="milk-intro__tab"
+     :style="{ '--milk-i': index }"
      :class="{ 'milk-intro__tab--on': index === current }"
      :aria-current="index === current ? (String(tab.to).startsWith('#') ? 'location' : 'page') : undefined"
     >
@@ -163,6 +164,7 @@
       :key="index"
       type="button"
       class="milk-k-tag milk-k-tag--line milk-intro__chip"
+      :style="{ '--milk-i': index }"
       :class="{ 'milk-intro__chip--on': picked === index }"
       :aria-pressed="picked === index ? 'true' : 'false'"
       @click="pick(chip, index)"

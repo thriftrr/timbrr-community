@@ -1,0 +1,269 @@
+/* MILK (LUCI): how the milk_* blocks arrive and answer a pointer. Loaded by
+   components/milk/KitBlock.vue, the root of every milk block.
+
+   This rides on Timbrr's block motion (schema/motion.js, the studio's
+   docs/motion.md), never beside it:
+   - Whether anything moves is the site's Branding › Motion and each block's
+     Motion tab. Timbrr puts `.m` on a moving block's root (the KitBlock),
+     `.m-in` when it arrives, `.m-now` on one already scrolled past, and
+     `.m-i` + `--i` on each [data-motion-item] of a stagger. The block or its
+     items rise and fade by Timbrr's own CSS.
+   - Everything here only adds the LUCI touches *inside* that arrival, as
+     keyframes that start when `.m-in` lands, so their timing follows the
+     block's (its wait, its stagger). They only play under `html.m-js`, which
+     Timbrr sets only when the observer can run and the visitor hasn't asked
+     for less motion: with no script, in print, in the studio's canvas and for
+     reduced motion, nothing here hides or moves anything.
+   - The block a page opens with stays put in Timbrr (the hero, a page
+     opener, an item): it's never hidden. Its pieces get a short entrance on
+     load instead (under 600ms, nothing waits for a scroll).
+   - Only transform properties (`translate`, `rotate`, `scale`, which add to
+     a piece's own `transform`) and opacity change.
+
+   Timings: the phone menu's (MilkHeader): ease-out cubic-bezier(.2,.8,.2,1),
+   rises of 16px, 40ms between items, 260ms wipes. */
+
+.milk {
+ --milk-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+ /* ── Arrivals ──
+    A moving block that has arrived (not one shown at once because it was
+    already scrolled past), or an opening block, which has no .m. */
+
+ /* Section heads: the eyebrow's red square wipes in from the left while the
+    block rises. Hidden only while its block waits to arrive. */
+ html.m-js .milk-k-block.m:not(.m-in) .milk-k-eyebrow > i {
+  scale: 0 1;
+ }
+
+ html.m-js .milk-k-block.m-in:not(.m-now) .milk-k-eyebrow > i,
+ html.m-js :is(.milk-hero, .milk-intro, .milk-item):not(.m) .milk-k-eyebrow > i {
+  transform-origin: left center;
+  animation: milk-m-wipe 0.26s var(--milk-ease) calc(var(--m-delay, 0ms) + 0.12s) backwards;
+ }
+
+ /* Flyer walls: in a stagger the cards drop onto the wall instead of rising
+    (the block's own rise, flipped and made 3/4 as long; its Intensity, phone
+    halving and timing all still apply). Read where the block set it, then
+    set on each card. */
+ .milk-flyers .milk-flyers__cards {
+  --milk-fl-y: var(--m-y, 0px);
+ }
+
+ .milk-flyers .milk-flyer.m-i {
+  --m-y: calc(var(--milk-fl-y) * -0.75);
+ }
+
+ /* Flyers settle onto the wall: each sheet swings from a deeper tilt into
+    its own and presses flat (the stagger moves the card; this is the paper),
+    then its tape lands a beat later. The CTA's taped card does the same. */
+ html.m-js .milk-k-block.m-in:not(.m-now) .milk-k-paper {
+  animation: milk-m-settle 0.52s var(--milk-ease) calc(var(--m-delay, 0ms) + var(--i, var(--milk-i, 0)) * var(--m-stag, 80ms) + 0.04s) backwards;
+ }
+
+ html.m-js .milk-k-block.m-in:not(.m-now) .milk-k-paper__tape {
+  animation: milk-m-tape 0.3s var(--milk-ease) calc(var(--m-delay, 0ms) + var(--i, var(--milk-i, 0)) * var(--m-stag, 80ms) + 0.3s) backwards;
+ }
+
+ /* The player's waveform draws in from the left once its bar is up. */
+ html.m-js .milk-k-block.m-in:not(.m-now) .milk-bar__wave path {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: milk-m-wave 0.6s var(--milk-ease) calc(var(--m-delay, 0ms) + var(--i, 0) * var(--m-stag, 80ms) + 0.14s) backwards;
+ }
+
+ /* Home's hero: the -LUCI- dashes slide in from the sides as the wordmark
+    rises, the typed line follows, the painting settles behind. */
+ html.m-js .milk-hero:is(:not(.m), .m-in:not(.m-now)) .milk-hero__art {
+  animation: milk-m-art 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+ }
+
+ html.m-js .milk-hero:is(:not(.m), .m-in:not(.m-now)) .milk-hero__title > :not(.milk-hero__dash) {
+  animation: milk-m-rise-l 0.56s var(--milk-ease) 0.04s backwards;
+ }
+
+ html.m-js .milk-hero:is(:not(.m), .m-in:not(.m-now)) .milk-hero__dash:first-child {
+  animation: milk-m-dash-l 0.46s var(--milk-ease) 0.14s backwards;
+ }
+
+ html.m-js .milk-hero:is(:not(.m), .m-in:not(.m-now)) .milk-hero__dash:last-child {
+  animation: milk-m-dash-r 0.46s var(--milk-ease) 0.14s backwards;
+ }
+
+ html.m-js .milk-hero:is(:not(.m), .m-in:not(.m-now)) .milk-hero__tag {
+  animation: milk-m-rise 0.4s var(--milk-ease) 0.24s backwards;
+ }
+
+ /* A page opener: title, then its lines, its note settling, then the tabs
+    and chips one after another, 40ms apart. */
+ html.m-js .milk-intro:is(:not(.m), .m-in:not(.m-now)) .milk-intro__title {
+  animation: milk-m-rise 0.44s var(--milk-ease) 0.04s backwards;
+ }
+
+ html.m-js .milk-intro:is(:not(.m), .m-in:not(.m-now)) :is(.milk-intro__lead, .milk-intro__meta, .milk-intro__strip-text) {
+  animation: milk-m-rise 0.4s var(--milk-ease) 0.12s backwards;
+ }
+
+ html.m-js .milk-intro:not(.m) .milk-intro__note {
+  animation: milk-m-settle 0.52s var(--milk-ease) 0.16s backwards;
+ }
+
+ html.m-js .milk-intro:not(.m) .milk-intro__note .milk-k-paper__tape {
+  animation: milk-m-tape 0.3s var(--milk-ease) 0.42s backwards;
+ }
+
+ html.m-js .milk-intro:is(:not(.m), .m-in:not(.m-now)) :is(.milk-intro__tab, .milk-intro__chip) {
+  animation: milk-m-rise 0.4s var(--milk-ease) calc(0.16s + var(--milk-i, 0) * 40ms) backwards;
+ }
+
+ /* An item page: the thumbnails come up one after another. */
+ html.m-js .milk-item:is(:not(.m), .m-in:not(.m-now)) .milk-item__thumb {
+  animation: milk-m-rise 0.4s var(--milk-ease) calc(0.12s + var(--milk-i, 0) * 40ms) backwards;
+ }
+
+ /* ── Press ── (a touch screen gets these too) */
+
+ /* Buttons that lift on hover push back flat onto the wall. */
+ .milk-k-button.milk-k-button--primary:active:not(:disabled),
+ .milk-k-button.milk-k-button--paper:active:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 1px 1px 0 var(--site-heading);
+  transition-duration: 0.06s;
+ }
+
+ .milk-k-button.milk-k-button--paper:active:not(:disabled) {
+  box-shadow: 1px 1px 0 var(--milk-red);
+ }
+
+ /* A flyer that's a link presses into the wall. */
+ .milk-k-paper.milk-k-paper--lift:active {
+  transform: rotate(0deg) translateY(-1px);
+  transition-duration: 0.06s;
+ }
+
+ .milk-row__play,
+ .milk-services__check {
+  transition: scale 0.15s var(--milk-ease, ease-out);
+ }
+
+ .milk-row:active .milk-row__play,
+ .milk-services__tile:active .milk-services__check {
+  scale: 0.9;
+ }
+
+ /* A service picked: its check stamps in. */
+ .milk-services__tile--on .milk-services__check {
+  animation: milk-m-stamp 0.28s var(--milk-ease);
+ }
+}
+
+/* ── Hover ── (a mouse; nothing for less motion) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+ /* The flyer lifts and straightens (KitPaper); its tape presses flat. */
+ .milk-k-paper--lift .milk-k-paper__tape {
+  transition: rotate 0.18s var(--milk-ease, ease-out);
+ }
+
+ .milk-k-paper--lift:hover .milk-k-paper__tape {
+  rotate: 3deg;
+ }
+
+ /* A button's arrow leans the way it goes. */
+ .milk-k-button__arrow {
+  transition: translate 0.15s var(--milk-ease, ease-out);
+ }
+
+ .milk-k-button:hover:not(:disabled) .milk-k-button__arrow {
+  translate: 3px 0;
+ }
+
+ /* A track row: its play button swells under the pointer. */
+ .milk-row:hover .milk-row__play {
+  scale: 1.08;
+ }
+
+ /* A service tile: the check box swells, the title lifts a touch. */
+ .milk-services__title {
+  transition: translate 0.15s var(--milk-ease, ease-out);
+ }
+
+ .milk-services__tile:hover .milk-services__check {
+  scale: 1.1;
+ }
+
+ .milk-services__tile:hover .milk-services__title {
+  translate: 0 -2px;
+ }
+}
+
+@keyframes milk-m-wipe {
+ from {
+  scale: 0 1;
+ }
+}
+
+@keyframes milk-m-settle {
+ from {
+  rotate: calc(var(--milk-k-tilt, 0.6deg) * 1.5);
+  scale: 1.035;
+ }
+}
+
+@keyframes milk-m-tape {
+ from {
+  opacity: 0;
+  scale: 1.3;
+ }
+}
+
+@keyframes milk-m-wave {
+ from {
+  opacity: 0;
+  scale: 0.06 0.3;
+ }
+}
+
+@keyframes milk-m-art {
+ from {
+  scale: 1.05;
+ }
+}
+
+@keyframes milk-m-rise {
+ from {
+  opacity: 0;
+  translate: 0 16px;
+ }
+}
+
+@keyframes milk-m-rise-l {
+ from {
+  opacity: 0;
+  translate: 0 28px;
+ }
+}
+
+@keyframes milk-m-dash-l {
+ from {
+  opacity: 0;
+  translate: -48px 0;
+ }
+}
+
+@keyframes milk-m-dash-r {
+ from {
+  opacity: 0;
+  translate: 48px 0;
+ }
+}
+
+@keyframes milk-m-stamp {
+ from {
+  scale: 0.6;
+ }
+ 60% {
+  scale: 1.15;
+ }
+}

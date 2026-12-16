@@ -206,7 +206,7 @@
       eager
      />
      <div v-if="thumbs.length" class="milk-item__thumbs">
-      <button v-for="(index, at) in thumbs" :key="index" type="button" class="milk-item__thumb" :aria-label="`Show photo ${index + 1}`" @click="swap(at)">
+      <button v-for="(index, at) in thumbs" :key="index" type="button" data-motion-item class="milk-item__thumb" :style="{ '--milk-i': at }" :aria-label="`Show photo ${index + 1}`" @click="swap(at)">
        <MilkKitArt
         :image="photoOf(index).image"
         :kind="photoOf(index).art_kind"

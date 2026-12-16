@@ -31,7 +31,7 @@
      <template v-else-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" class="milk-steps__aside" /></template>
     </MilkKitHead>
     <div v-if="steps.length" class="milk-steps__grid" :class="{ 'milk-steps__grid--4': steps.length >= 4 }" :style="{ '--milk-steps-n': Math.min(Math.max(steps.length, 2), 4) }">
-     <MilkKitStep v-for="{ index } in steps" :key="index" :data="data" :num-field="`steps.${index}.num`" :title-field="`steps.${index}.title`" :text-field="`steps.${index}.text`" />
+     <MilkKitStep v-for="{ index } in steps" :key="index" data-motion-item :data="data" :num-field="`steps.${index}.num`" :title-field="`steps.${index}.title`" :text-field="`steps.${index}.text`" />
     </div>
     <p v-else-if="canvas" class="milk-k-hint milk-steps__grid">Add the steps in the panel on the right.</p>
    </div>

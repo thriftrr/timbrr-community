@@ -29,7 +29,7 @@
    </MilkKitHead>
 
    <div v-if="look === 'sketch'" class="milk-cards__grid">
-    <div v-for="{ card, index } in cards" :key="index" class="milk-cards__card">
+    <div v-for="{ card, index } in cards" :key="index" data-motion-item class="milk-cards__card">
      <div class="milk-cards__sk" :class="`milk-cards__sk--${card.sketch}`" aria-hidden="true">
       <template v-if="card.sketch === 'series'">
        <span v-for="n in 6" :key="n" class="milk-cards__cell" :class="{ 'milk-cards__cell--on': n === 5, 'milk-cards__cell--next': n === 6 }">{{ String(n).padStart(2, '0') }}{{ n === 6 ? '?' : '' }}</span>
@@ -58,7 +58,7 @@
    </div>
 
    <div v-else class="milk-cards__covers">
-    <component :is="is(href)" v-for="{ card, index, href } in cards" :key="index" v-bind="attrs(href, card.to_new_tab)" class="milk-cards__item">
+    <component :is="is(href)" v-for="{ card, index, href } in cards" :key="index" v-bind="attrs(href, card.to_new_tab)" data-motion-item class="milk-cards__item">
      <MilkKitArt :image="card.image" :field="`cards.${index}.image`" :kind="card.art_kind" :tone="card.art_tone" ratio="1x1" caption="Cover" :alt="card.title" sizes="(min-width: 1120px) 260px, 45vw" />
      <TbText :data="data" :field="`cards.${index}.title`" tag="h3" class="milk-cards__name" />
      <TbText v-if="shows(`cards.${index}.meta`, card.meta)" :data="data" :field="`cards.${index}.meta`" class="milk-cards__meta" />

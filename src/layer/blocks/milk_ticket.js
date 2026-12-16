@@ -23,6 +23,7 @@ export default defineBlock({
  category: 'cta',
  icon: 'form',
  owner: 'MILK',
+ has_items: true,
  loads: ['venmo'],
  keywords: ['order', 'ticket', 'venmo', 'pay', 'payment', 'qr', 'receipt', 'thank you', 'luci', 'milk'],
  schema: z.object({

@@ -165,6 +165,7 @@ export function buildManifest(site, layers, definitions, collectionHooks = [], h
   if (def.inside !== undefined && def.inside !== true && def.inside !== 'wide') throw new Error(`${where}: inside is true or 'wide'`);
   if (def.insideWithout !== undefined && (!Array.isArray(def.insideWithout) || def.insideWithout.some((key) => !def.fields.some((field) => field.key === key)))) throw new Error(`${where}: insideWithout names fields the block doesn't have`);
   if (def.inside && (def.frame || def.retired)) throw new Error(`${where}: a frame or retired block can't go inside a column`);
+  if (def.has_items !== undefined && def.has_items !== true) throw new Error(`${where}: has_items is true or nothing`);
   checkPresets(def, where);
   checkLoads(def.loads, where);
   const defaults = def.schema.parse(def.defaults ?? {});
@@ -188,6 +189,7 @@ export function buildManifest(site, layers, definitions, collectionHooks = [], h
    ...(def.loads?.length ? { loads: def.loads } : {}),
    ...(def.inside ? { inside: def.inside } : {}),
    ...(def.insideWithout?.length ? { insideWithout: def.insideWithout } : {}),
+   ...(def.has_items === true ? { has_items: true } : {}),
    fields: def.fields,
    defaults,
    wys: def.wys ?? {},

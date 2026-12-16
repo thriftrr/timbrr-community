@@ -65,6 +65,7 @@ export default defineBlock({
  category: 'common',
  icon: 'cards',
  owner: 'MILK',
+ has_items: true,
  keywords: ['products', 'shop', 'merch', 'flyers', 'cards', 'prints', 'originals', 'tees', 'hoodies', 'grid', 'row'],
  presets: [
   {

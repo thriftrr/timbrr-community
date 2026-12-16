@@ -13,7 +13,7 @@
     <template v-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" /></template>
    </MilkKitHead>
    <div v-if="cards.length" class="milk-rates__row" :class="`milk-rates__row--${Math.min(Math.max(cards.length, 2), 4)}`">
-    <article v-for="(card, index) in cards" :key="index" class="milk-rates__card" :class="{ 'milk-rates__card--featured': card.featured }">
+    <article v-for="(card, index) in cards" :key="index" data-motion-item class="milk-rates__card" :class="{ 'milk-rates__card--featured': card.featured }">
      <TbText :data="data" :field="`cards.${index}.service`" tag="h3" class="milk-rates__service" />
      <p v-if="shows(`cards.${index}.price`, card.price) || shows(`cards.${index}.unit`, card.unit)" class="milk-rates__price">
       <TbText v-if="shows(`cards.${index}.price`, card.price)" :data="data" :field="`cards.${index}.price`" tag="b" />

@@ -33,7 +33,7 @@
     <template v-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" /></template>
    </MilkKitHead>
    <div class="milk-player__list">
-    <div v-for="(track, index) in tracks" :key="index" class="milk-player__item">
+    <div v-for="(track, index) in tracks" :key="index" data-motion-item class="milk-player__item">
      <TbText v-if="shows(`tracks.${index}.label`, track.label)" :data="data" :field="`tracks.${index}.label`" tag="p" class="milk-player__label" :class="{ 'milk-player__label--red': track.red }" />
      <MilkSoundBar :track="track" :data="data" :path="`tracks.${index}`" />
     </div>
@@ -44,7 +44,7 @@
   <div v-else class="milk-k-wrap milk-player__center">
    <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title" align="center" size="h1" />
    <TbText v-if="shows('sub', data.sub)" :data="data" field="sub" tag="p" class="milk-player__sub" />
-   <div v-for="(track, index) in tracks" :key="index" class="milk-player__bar">
+   <div v-for="(track, index) in tracks" :key="index" data-motion-item class="milk-player__bar">
     <MilkSoundBar :track="track" :data="data" :path="`tracks.${index}`" />
    </div>
    <div v-if="links.length" class="milk-player__links">

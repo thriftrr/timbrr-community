@@ -274,7 +274,7 @@
     </div>
 
     <div v-if="helps.length" class="milk-k-wrap milk-ticket__helps">
-     <div v-for="{ card, index } in helps" :key="index" class="milk-ticket__card">
+     <div v-for="{ card, index } in helps" :key="index" data-motion-item class="milk-ticket__card">
       <Words class="milk-ticket__ctitle" tag="h3" :field="`help.${index}.title`" />
       <Words class="milk-ticket__ctext" tag="p" :field="`help.${index}.text`" />
       <component :is="linkTo(helpHref(card)).is" v-if="shows(`help.${index}.link_label`, card.link_label)" v-bind="linkTo(helpHref(card))" class="milk-ticket__clink"><Words :field="`help.${index}.link_label`" /></component>

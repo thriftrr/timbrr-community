@@ -48,6 +48,7 @@ export default defineBlock({
  category: 'common',
  icon: 'events',
  owner: 'MILK',
+ has_items: true,
  keywords: ['events', 'shows', 'news', 'dates', 'calendar', 'pop-up', 'gig', 'upcoming', 'past'],
  presets: [
   {

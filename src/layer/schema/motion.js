@@ -14,6 +14,7 @@
 //  calmer(motion)              a stagger made one fade (the page budget's "Calmer")
 //  blockWords(data)            how many words a block shows
 //  hasMotionItems(entry)       whether a block type marks items to stagger
+//  isOpeningBlock(block)       whether a block can be the page's first (not a placed Library item)
 //  motionHead(brand)           the CSS, the <head> snippet and the observer script, for a page with motion
 //
 // Nothing here refuses: out-of-range values are clamped, unknown ones
@@ -37,8 +38,14 @@ export const MOTION_PIVOTS = Object.freeze(['center', 'top', 'bottom', 'left', '
 // Built-in blocks whose list items carry data-motion-item, so "One after another" has something to stagger.
 export const MOTION_ITEM_TYPES = Object.freeze(['cards', 'events', 'feed', 'gallery', 'people', 'services', 'stats', 'team']);
 
-// Whether a block type's items can arrive one after another (get_block_type's has_items).
-export const hasMotionItems = (entry) => MOTION_ITEM_TYPES.includes(entry?.type) || (String(entry?.type ?? '').startsWith('own_') && (entry.fields ?? []).some((field) => field.widget === 'items'));
+// Whether a block type's items can arrive one after another (get_block_type's has_items):
+// a listed built-in, an own block with a list, or a block whose manifest entry says `has_items`.
+export const hasMotionItems = (entry) => entry?.has_items === true || MOTION_ITEM_TYPES.includes(entry?.type) || (String(entry?.type ?? '').startsWith('own_') && (entry.fields ?? []).some((field) => field.widget === 'items'));
+
+// The block a page opens with, for "the first block stays put": the first
+// shown one that isn't a placed Library item (`ref`, a site's header placed
+// on the page never moves), so the hero under a placed header stays put.
+export const isOpeningBlock = (block) => Boolean(block) && !block.ref;
 
 const REST = Object.freeze({ x: 0, y: 0, scale: 1, turn: 0, tiltX: 0, tiltY: 0, opacity: 1 });
 
@@ -238,12 +245,13 @@ export function motionAttrs(effective) {
  return { class: classes, style, data };
 }
 
-// Every top-level block's motion on a page: the first shown block defaults
-// to None. `count` is how many things move (each stagger item counts),
+// Every top-level block's motion on a page: the first shown block (not
+// counting placed Library items) defaults to None. `count` is how many things move (each stagger item counts),
 // `slow` the blocks whose delay and duration pass MOTION_LIMITS.slow.
 export function pageMotion(blocks, brand) {
  const shown = (Array.isArray(blocks) ? blocks : []).filter((block) => block && !block.hidden);
- const list = shown.map((block, index) => ({ id: block.id, motion: blockMotion(block, { brand, first: index === 0 }) }));
+ const first = shown.find(isOpeningBlock)?.id;
+ const list = shown.map((block) => ({ id: block.id, motion: blockMotion(block, { brand, first: block.id === first }) }));
  const count = list.reduce((sum, { id, motion }) => sum + (motion ? (motion.stagger ? motionItems(shown.find((block) => block.id === id)?.data) : 1) : 0), 0);
  const slow = list.filter(({ motion }) => motion && motion.time.ms + motion.time.delay > MOTION_LIMITS.slow).map(({ id }) => id);
  return { list, count, over: count > MOTION_LIMITS.budget, slow, any: list.some(({ motion }) => motion) };
