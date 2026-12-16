@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { defineBlock } from '../schema/define.js';
 
 // MILK (LUCI): the site's footer, saved once in the Library and placed last on
-// every page (the site's own footer switched off). Four columns of links, a
+// every page (the site's own footer switched off). Four columns of links (a
+// column's name can be a link too, like the header's Wear, Art, Sound), a
 // framed "Pay me direct" box with the Venmo handle, a huge LUCI cut by its
 // line height, and a line of small print. It sits on the Dark background.
 const text = (max, value) => z.string().max(max).default(value);
@@ -20,7 +21,7 @@ export default defineBlock({
  without: ['divider'],
  schema: z.object({
   columns: z
-   .array(z.object({ eyebrow: text(40, 'Column'), links: z.array(linkRow).max(10).default([]) }))
+   .array(z.object({ eyebrow: text(40, 'Column'), to: link(''), links: z.array(linkRow).max(10).default([]) }))
    .max(5)
    .default([]),
   pay_eyebrow: text(40, 'Pay me direct'),
@@ -40,6 +41,7 @@ export default defineBlock({
    max: 5,
    subfields: [
     { key: 'eyebrow', label: 'Name', widget: 'text', inline: true },
+    { key: 'to', label: 'Name goes to', widget: 'text', link: true, format: 'url', help: 'Makes the name a link, like the header\'s Wear, Art and Sound. Empty: just a name.' },
     {
      key: 'links',
      label: 'Links',
@@ -75,6 +77,7 @@ export default defineBlock({
   columns: [
    {
     eyebrow: 'Wear',
+    to: '/wear',
     links: [
      { label: 'T-shirts & Hoodies', to: '/wear' },
      { label: 'One-off Clothing', to: '/wear/one-offs' },
@@ -83,18 +86,20 @@ export default defineBlock({
    },
    {
     eyebrow: 'Art',
+    to: '/art',
     links: [
      { label: 'Originals', to: '/art#originals' },
      { label: 'Prints', to: '/art#prints' },
-     { label: 'Commissions', to: '/studio?need=Commissioned%20painting#brief' },
+     { label: 'Commissions', to: '/studio/brief?need=Commissioned%20painting#brief' },
     ],
    },
    {
     eyebrow: 'Sound',
+    to: '/beats',
     links: [
      { label: 'Beats & Instrumentals', to: '/beats' },
      { label: 'Recording, Mixing & Mastering', to: '/studio' },
-     { label: "Let's make something", to: '/studio#brief' },
+     { label: "Let's make something", to: '/studio/brief' },
     ],
    },
    {

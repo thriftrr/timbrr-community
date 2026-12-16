@@ -26,7 +26,7 @@ export default defineBlock({
     eyebrow: 'Commissions open',
     title: 'Want one made for you?',
     text: "Portraits, album covers, a wall, a jacket. Tell me what you're after. I'll come back with a price and a date. Half up front on Venmo, half when it's done.",
-    buttons: [{ label: "Let's make something", to: '/studio?need=Commissioned%20painting#brief', tone: 'primary' }],
+    buttons: [{ label: "Let's make something", to: '/studio/brief?need=Commissioned%20painting#brief', tone: 'primary' }],
     tilt: 'right',
     room_above: true,
     wall: true,
@@ -40,7 +40,7 @@ export default defineBlock({
     eyebrow: 'Made for you',
     title: "None of these yours? I'll build one.",
     text: "Send me two songs you love and the one you're writing. Custom beats start at [$__], stems included.",
-    buttons: [{ label: "Let's make something", to: '/studio?need=Custom%20beat#brief', tone: 'primary' }],
+    buttons: [{ label: "Let's make something", to: '/studio/brief?need=Custom%20beat#brief', tone: 'primary' }],
     tilt: 'right',
     wall: false,
    },
@@ -61,7 +61,7 @@ export default defineBlock({
     title: 'Got something you want made?',
     text: "Songs, beats, paintings, a piece to wear. Tell me about it and I'll come back with a price and a date.",
     buttons: [
-     { label: "Let's make something", to: '/studio#brief', tone: 'primary' },
+     { label: "Let's make something", to: '/studio/brief', tone: 'primary' },
      { label: 'See the art', to: '/art', tone: 'outline' },
     ],
     details: [
@@ -117,7 +117,7 @@ export default defineBlock({
    help: 'One red button per view: make the second an outline.',
    subfields: [
     { key: 'label', label: 'Label', widget: 'text', inline: true },
-    { key: 'to', label: 'Link', widget: 'text', link: true, placeholder: '/studio#brief' },
+    { key: 'to', label: 'Link', widget: 'text', link: true, placeholder: '/studio/brief' },
     { key: 'tone', label: 'Style', widget: 'buttons', options: [{ label: 'Red', value: 'primary' }, { label: 'Outline', value: 'outline' }] },
    ],
   },

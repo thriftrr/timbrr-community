@@ -1,6 +1,7 @@
 <script setup>
  // MILK (LUCI): the footer (Doop "Site footer"): four columns of links with a
- // red typed name over each, a framed "Pay me direct" box beside them, the
+ // red typed name over each (a link itself when the column has `to`, like the
+ // header's Wear, Art, Sound), a framed "Pay me direct" box beside them, the
  // huge LUCI under them (as wide as it can be, cut by its own line height)
  // and the small print. On phones the columns go two by two and the box
  // runs the whole width. Its Background is Dark by default; the red stays
@@ -8,6 +9,7 @@
  defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const NuxtLink = resolveComponent('NuxtLink');
+ const isLink = (to) => Boolean(safeHref(to));
  function linkTo(to, newTab) {
   const href = safeHref(to);
   if (!href) return { is: 'span' };
@@ -22,7 +24,9 @@
    <div class="milk-footer__top">
     <div class="milk-footer__cols">
      <nav v-for="(column, c) in data.columns" :key="c" class="milk-footer__col" :aria-label="column.eyebrow || undefined">
-      <TbText class="milk-footer__h" tag="h2" :data="data" :field="`columns.${c}.eyebrow`" />
+      <h2 class="milk-footer__h">
+       <component :is="linkTo(column.to, column.to_new_tab).is" v-bind="linkTo(column.to, column.to_new_tab)" :class="{ 'milk-footer__hl': isLink(column.to) }"><TbText :data="data" :field="`columns.${c}.eyebrow`" /></component>
+      </h2>
       <component :is="linkTo(link.to, link.to_new_tab).is" v-for="(link, l) in column.links" :key="l" v-bind="linkTo(link.to, link.to_new_tab)" class="milk-footer__a">
        <TbText :data="data" :field="`columns.${c}.links.${l}.label`" />
       </component>
@@ -87,6 +91,18 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--milk-red-text);
+ }
+
+ /* A column name that's a link: same red caps, underlined on hover. */
+ .milk-footer .milk-footer__hl {
+  color: inherit;
+  text-decoration: none;
+ }
+
+ .milk-footer .milk-footer__hl:hover,
+ .milk-footer .milk-footer__hl:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
  }
 
  .milk-footer .milk-footer__a {

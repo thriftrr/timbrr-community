@@ -2,8 +2,9 @@
  // MILK (LUCI): a product's page (Doop j5TKMMFNSE, 503QVWlGDa). The name is
  // the page's h1 when this block opens the page.
  //
- // Wide: the breadcrumb, then the big photo with four thumbnails under it
- // (a click swaps one into the big slot) beside the buying column, which
+ // Wide: the breadcrumb, then the big photo with every photo as a thumbnail
+ // under it, in order (a click shows one big, marks its thumbnail and brings
+ // the big photo back into view) beside the buying column, which
  // sticks while the photos scroll: tags, name, price, the spec table, the
  // 1-of-1 hold note, sizes, Grab one, the small print and how it gets to
  // you. Under a rule, the story of the piece and a back link.
@@ -36,18 +37,22 @@
 
  // ── Photos ──
  const gallery = computed(() => props.data.gallery ?? []);
- const order = ref([]);
- watch(
-  () => gallery.value.length,
-  (count) => (order.value = Array.from({ length: count }, (_, index) => index)),
-  { immediate: true },
- );
- const mainIndex = computed(() => order.value[0] ?? 0);
- const thumbs = computed(() => order.value.slice(1, 5));
- const swap = (at) => {
-  const next = [...order.value];
-  [next[0], next[at + 1]] = [next[at + 1], next[0]];
-  order.value = next;
+ // The thumbnails keep their order; the one in the big slot is marked.
+ const shown = ref(0);
+ const mainIndex = computed(() => (shown.value < gallery.value.length ? shown.value : 0));
+ const thumbs = computed(() => (gallery.value.length > 1 ? gallery.value.map((_, index) => index) : []));
+ const galleryEl = ref(null);
+ // A click shows that photo big and, when the page has scrolled away from
+ // it, brings the big photo back into view under the sticky header.
+ const show = (index) => {
+  shown.value = index;
+  const el = galleryEl.value;
+  if (canvas || !el) return;
+  const room = 120;
+  const top = el.getBoundingClientRect().top;
+  if (top >= room - 1 && top < window.innerHeight / 2) return;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, window.scrollY + top - room), behavior: reduced ? 'auto' : 'smooth' });
  };
  const photoOf = (index) => gallery.value[index] ?? {};
  const altOf = (index, where) => `${props.data.name || 'Photo'}${where ? `, ${where}` : ''}`;
@@ -72,11 +77,9 @@
  const tags = computed(() => (props.data.tags ?? []).flatMap((tag, index) => (canvas || hasWords(tag.text) ? [{ tag, index }] : [])));
  const specs = computed(() => (props.data.specs ?? []).flatMap((spec, index) => (canvas || hasWords(spec.value) ? [{ spec, index }] : [])));
  const delivery = computed(() => (props.data.delivery ?? []).flatMap((row, index) => (canvas || hasWords(row.text) ? [{ row, index }] : [])));
- const price = computed(() => (hasWords(props.data.price_label) ? props.data.price_label : milkMoney(Number(props.data.price) || 0)));
  const one = computed(() => Boolean(props.data.one));
  const sold = computed(() => Boolean(props.data.sold));
  const held = computed(() => !sold.value && Boolean(props.data.hold));
- const priced = computed(() => Number(props.data.price) > 0);
  const holdNote = computed(() => one.value && !sold.value && !held.value && shows('one_note', props.data.one_note));
  const heldNote = computed(() => held.value && shows('hold_text', props.data.hold_text));
  const hasStory = computed(() => shows('story_title', props.data.story_title) || shows('story', props.data.story) || shows('story_small', props.data.story_small));
@@ -92,7 +95,21 @@
    .replace(/^-|-$/g, '');
  const id = computed(() => props.data.product_id || slug(props.data.name) || 'item');
  const kind = computed(() => (MILK_KINDS.includes(props.data.kind) ? props.data.kind : 'other'));
- const option = computed(() => (one.value ? ['1 of 1', props.data.fit_short].filter(hasWords).join(' · ') : [props.data.color, size.value ? `Size ${size.value}` : ''].filter(hasWords).join(' · ')));
+ // A size can carry its own price (a print: 11×14 $35, 18×24 $60). Then the
+ // picked size's price is shown and charged, and the bag line is the size's
+ // label alone, as milk_flyers writes it, so a print added from its flyer and
+ // from its page is the same line. Before a size is picked: "Price as shown"
+ // (from $35), else the price.
+ const sizedPrices = computed(() => sizes.value.some((item) => Number(item.price) > 0));
+ const pickedPrice = computed(() => Number(sizes.value.find((item) => item.label === size.value)?.price) || 0);
+ const unitPrice = computed(() => pickedPrice.value || Number(props.data.price) || 0);
+ const price = computed(() => (pickedPrice.value ? milkMoney(pickedPrice.value) : hasWords(props.data.price_label) ? props.data.price_label : milkMoney(Number(props.data.price) || 0)));
+ const priced = computed(() => Number(props.data.price) > 0 || sizes.value.some((item) => !item.out && Number(item.price) > 0));
+ const option = computed(() => {
+  if (one.value) return ['1 of 1', props.data.fit_short].filter(hasWords).join(' · ');
+  if (sizedPrices.value) return size.value;
+  return [props.data.color, size.value ? `Size ${size.value}` : ''].filter(hasWords).join(' · ');
+ });
  const inBag = computed(() => one.value && bag.lines.some((line) => line.id === id.value));
  const needsSize = computed(() => sizes.value.length > 0 && !size.value);
  const added = ref(false);
@@ -119,7 +136,7 @@
    window.dispatchEvent(new CustomEvent('milk:bag:open', { detail: {} }));
    return;
   }
-  if (needsSize.value) return;
+  if (needsSize.value || !unitPrice.value) return;
   const first = gallery.value[0] ?? {};
   adding = true;
   const lines = addToBag({
@@ -128,7 +145,7 @@
    short: props.data.short_name,
    option: option.value,
    qty: 1,
-   price: Number(props.data.price) || 0,
+   price: unitPrice.value,
    kind: kind.value,
    one: one.value,
    digital: false,
@@ -190,7 +207,7 @@
 
    <div class="milk-item__grid">
     <!-- Wide: the big photo and the thumbnails -->
-    <div v-if="gallery.length" class="milk-item__gallery">
+    <div v-if="gallery.length" ref="galleryEl" class="milk-item__gallery">
      <MilkKitArt
       :key="`main-${mainIndex}`"
       class="milk-item__main"
@@ -205,8 +222,19 @@
       sizes="(min-width: 1120px) 580px, 55vw"
       eager
      />
-     <div v-if="thumbs.length" class="milk-item__thumbs">
-      <button v-for="(index, at) in thumbs" :key="index" type="button" data-motion-item class="milk-item__thumb" :style="{ '--milk-i': at }" :aria-label="`Show photo ${index + 1}`" @click="swap(at)">
+     <div v-if="thumbs.length" class="milk-item__thumbs" :style="{ '--milk-thumbs': thumbs.length }">
+      <button
+       v-for="index in thumbs"
+       :key="index"
+       type="button"
+       data-motion-item
+       class="milk-item__thumb"
+       :class="{ 'milk-item__thumb--on': index === mainIndex }"
+       :style="{ '--milk-i': index }"
+       :aria-label="`Show photo ${index + 1}`"
+       :aria-pressed="index === mainIndex ? 'true' : 'false'"
+       @click="show(index)"
+      >
        <MilkKitArt
         :image="photoOf(index).image"
         :kind="photoOf(index).art_kind"
@@ -216,7 +244,7 @@
         :print="photoOf(index).art_print"
         :field="`gallery.${index}.image`"
         :alt="altOf(index)"
-        sizes="(min-width: 1120px) 282px, 27vw"
+        sizes="(min-width: 1120px) 120px, 12vw"
        />
       </button>
      </div>
@@ -364,8 +392,8 @@
 
  .milk-item__thumbs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(var(--milk-thumbs, 4), minmax(0, 1fr));
+  gap: 12px;
  }
 
  .milk-item__thumb {
@@ -378,8 +406,25 @@
   cursor: pointer;
  }
 
+ .milk-item__thumb {
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.15s ease, opacity 0.15s ease;
+ }
+
  .milk-item__thumb:hover {
   opacity: 0.85;
+ }
+
+ /* The photo in the big slot. */
+ .milk-item__thumb--on,
+ .milk-item__thumb--on:hover {
+  opacity: 1;
+  outline-color: var(--site-heading);
+ }
+
+ .milk-item__thumb:focus-visible {
+  outline-color: var(--milk-red, var(--site-heading));
  }
 
  .milk-item__carousel {

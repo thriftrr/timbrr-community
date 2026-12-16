@@ -68,12 +68,13 @@
   max-width: 34ch;
  }
 
- /* The design's "Questions? Email me →": the kit link (mono caps, a rule
-    under it) with the head-aside underline above that rule. */
- .milk-steps__link {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+ /* The design's "Questions? Email me →": the kit link (mono caps, one rule
+    under it). Just the one line (Jon, 16 Dec: no double underline): no text
+    underline over the rule, and not the head's double rule on phones. */
+ .milk-steps .milk-k-head__aside .milk-steps__link {
+  text-decoration: none;
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
  }
 
  a.milk-steps__link:hover {

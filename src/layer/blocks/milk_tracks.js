@@ -150,7 +150,7 @@ export default defineBlock({
   { key: 'out_tag', label: 'Sold-out tag', widget: 'text', inline: true },
   { key: 'lease_label', label: 'Lease choice', widget: 'text', inline: true, help: 'Drawn as “Lease · $40” in the Get it panel. It puts the lease in the bag.' },
   { key: 'exclusive_label', label: 'Exclusive choice', widget: 'text', inline: true },
-  { key: 'exclusive_to', label: 'Exclusive goes to', widget: 'text', link: true, placeholder: '/studio?need=Custom%20beat#brief' },
+  { key: 'exclusive_to', label: 'Exclusive goes to', widget: 'text', link: true, placeholder: '/studio/brief?need=Custom%20beat#brief' },
   { key: 'licence_note', label: 'Line about the licence', widget: 'textarea', inline: true },
  ],
  defaults: {
@@ -175,7 +175,7 @@ export default defineBlock({
   out_tag: 'All gone',
   lease_label: 'Lease',
   exclusive_label: 'Exclusive · ask',
-  exclusive_to: '/studio?need=Custom%20beat#brief',
+  exclusive_to: '/studio/brief?need=Custom%20beat#brief',
   licence_note: 'Lease: WAV + MP3, put it on your song, stream it, sell it; credit “prod. LUCI”. Exclusive: it\'s yours alone and comes off the site.',
   rows: SHELF,
  },
