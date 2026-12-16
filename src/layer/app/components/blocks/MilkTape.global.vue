@@ -12,14 +12,26 @@
  const scope = useBlockScope();
  useMilkClaim(scope);
  const canvas = useCanvas();
+
+ // From the Releases collection: the release `current` names (its page
+ // design's {slug}), else the first in the list's order (the newest, sorted
+ // by Out on), over this block's own words.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_RELEASE_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => {
+  if (!fromCollection.value || standIn.value) return props.data;
+  const one = hasWords(props.data.current) ? milkCurrentEntry(entries.value, props.data.current, { canvas: Boolean(canvas) }) : (entries.value[0] ?? null);
+  return one ? milkReleaseTape(one, props.data) : props.data;
+ });
  const audio = useMilkAudio();
  const headingTag = useHeadingTag();
  const NuxtLink = resolveComponent('NuxtLink');
 
- const page = computed(() => props.data.layout === 'page');
- const tags = computed(() => (Array.isArray(props.data.tags) ? props.data.tags : []));
+ const page = computed(() => d.value.layout === 'page');
+ const tags = computed(() => (Array.isArray(d.value.tags) ? d.value.tags : []));
 
- const now = computed(() => ({ ...(props.data.now ?? {}), id: milkTrackId(scope, 'now') }));
+ const now = computed(() => ({ ...(d.value.now ?? {}), id: milkTrackId(scope, 'now') }));
  const row = computed(() => (audio.current?.kind === 'row' ? { ...audio.current, elapsed: '0:00' } : null));
  const shown = computed(() => row.value ?? now.value);
 
@@ -31,12 +43,12 @@
  }
 
  // ── The price the visitor picks (page) ──
- const min = computed(() => Math.max(0, Math.floor(Number(props.data.price_min) || 0)));
- const price = ref(String(Math.max(min.value, Math.floor(Number(props.data.price_default) || min.value))));
+ const min = computed(() => Math.max(0, Math.floor(Number(d.value.price_min) || 0)));
+ const price = ref(String(Math.max(min.value, Math.floor(Number(d.value.price_default) || min.value))));
  watch(
-  () => [props.data.price_default, props.data.price_min],
+  () => [d.value.price_default, d.value.price_min],
   () => {
-   price.value = String(Math.max(min.value, Math.floor(Number(props.data.price_default) || min.value)));
+   price.value = String(Math.max(min.value, Math.floor(Number(d.value.price_default) || min.value)));
   },
  );
  const error = ref('');
@@ -53,15 +65,15 @@
    return;
   }
   const line = addToBag({
-   id: props.data.product_id || 'tape',
-   name: props.data.title || 'Beat tape',
+   id: d.value.product_id || 'tape',
+   name: d.value.title || 'Beat tape',
    option: 'Digital tape (MP3 + WAV)',
    qty: 1,
    price: amount,
    kind: 'tape',
    digital: true,
-   thumb: safeSrc(props.data.cover?.src) ? { src: props.data.cover.src, alt: props.data.cover.alt || '' } : null,
-   art: { kind: props.data.art_kind, tone: 'red', print: '' },
+   thumb: safeSrc(d.value.cover?.src) ? { src: d.value.cover.src, alt: d.value.cover.alt || '' } : null,
+   art: { kind: d.value.art_kind, tone: 'red', print: '' },
    to: typeof window === 'undefined' ? '' : window.location.pathname,
   }, { replace: true }); // one copy: adding it again at a new price changes the price
   added.value = Boolean(line);
@@ -74,7 +86,7 @@
   const url = window.location.href;
   try {
    if (navigator.share) {
-    await navigator.share({ title: props.data.title || document.title, url });
+    await navigator.share({ title: d.value.title || document.title, url });
     return;
    }
    await navigator.clipboard.writeText(url);
@@ -89,20 +101,20 @@
 
 <template>
  <MilkKitBlock class="milk-tape" :class="`milk-tape--${page ? 'page' : 'feature'}`">
-  <div v-if="page && shows('back_label', data.back_label)" class="milk-k-wrap milk-tape__back">
-   <component :is="linkOf(data.back_to, data.back_to_new_tab).is" v-bind="linkOf(data.back_to, data.back_to_new_tab).attrs" class="milk-tape__backlink"><TbText :data="data" field="back_label" /></component>
+  <div v-if="page && shows('back_label', d.back_label)" class="milk-k-wrap milk-tape__back">
+   <component :is="linkOf(d.back_to, d.back_to_new_tab).is" v-bind="linkOf(d.back_to, d.back_to_new_tab).attrs" class="milk-tape__backlink"><TbText :data="d" field="back_label" /></component>
   </div>
 
   <div class="milk-k-wrap milk-tape__grid">
    <div class="milk-tape__cover">
-    <MilkKitArt :image="data.cover" field="cover" :kind="data.art_kind" tone="red" ratio="1x1" :caption="data.art_caption" :alt="data.title" sizes="(min-width: 1120px) 500px, 100vw" eager />
+    <MilkKitArt :image="d.cover" field="cover" :kind="d.art_kind" tone="red" ratio="1x1" :caption="d.art_caption" :alt="d.title" sizes="(min-width: 1120px) 500px, 100vw" eager />
     <div v-if="!page && tags.length" class="milk-tape__tags">
-     <MilkKitTag v-for="(tag, index) in tags" :key="index" :tone="tag.tone" :data="data" :field="`tags.${index}.text`" />
+     <MilkKitTag v-for="(tag, index) in tags" :key="index" :tone="tag.tone" :data="d" :field="`tags.${index}.text`" />
     </div>
-    <div v-if="page && (shows('date_line', data.date_line) || shows('share_label', data.share_label))" class="milk-tape__date">
-     <TbText v-if="shows('date_line', data.date_line)" :data="data" field="date_line" class="milk-tape__label" />
-     <button v-if="shows('share_label', data.share_label)" type="button" class="milk-tape__share" @click="share">
-      <TbText :data="data" field="share_label" />
+    <div v-if="page && (shows('date_line', d.date_line) || shows('share_label', d.share_label))" class="milk-tape__date">
+     <TbText v-if="shows('date_line', d.date_line)" :data="d" field="date_line" class="milk-tape__label" />
+     <button v-if="shows('share_label', d.share_label)" type="button" class="milk-tape__share" @click="share">
+      <TbText :data="d" field="share_label" />
      </button>
      <span class="milk-k-sr" aria-live="polite">{{ shared }}</span>
      <span v-if="shared" class="milk-tape__shared" aria-hidden="true">{{ shared }}</span>
@@ -111,46 +123,46 @@
 
    <div class="milk-tape__main">
     <div class="milk-tape__head">
-     <MilkKitEyebrow :data="data" field="eyebrow" />
-     <TbText v-if="shows('title', data.title)" :data="data" field="title" :tag="page ? headingTag : 'h2'" class="milk-k-h milk-tape__title" />
-     <p v-if="shows('artist', data.artist) || shows('byline', data.byline)" class="milk-tape__by">
-      <template v-if="shows('artist', data.artist)">by <TbText :data="data" field="artist" tag="b" /></template>
-      <template v-if="shows('byline', data.byline)">
-       <template v-if="shows('artist', data.artist)"> · </template>
-       <TbText :data="data" field="byline" />
+     <MilkKitEyebrow :data="d" field="eyebrow" />
+     <TbText v-if="shows('title', d.title)" :data="d" field="title" :tag="page ? headingTag : 'h2'" class="milk-k-h milk-tape__title" />
+     <p v-if="shows('artist', d.artist) || shows('byline', d.byline)" class="milk-tape__by">
+      <template v-if="shows('artist', d.artist)">by <TbText :data="d" field="artist" tag="b" /></template>
+      <template v-if="shows('byline', d.byline)">
+       <template v-if="shows('artist', d.artist)"> · </template>
+       <TbText :data="d" field="byline" />
       </template>
      </p>
     </div>
 
-    <MilkSoundBar :track="shown" :data="row ? null : data" :path="row ? '' : 'now'" />
+    <MilkSoundBar :track="shown" :data="row ? null : d" :path="row ? '' : 'now'" />
 
     <template v-if="!page">
      <div class="milk-tape__buy">
-      <MilkKitButton :to="data.tape_to" :new-tab="data.tape_to_new_tab ?? null" :data="data" field="buy_label" />
-      <span v-if="shows('price_label', data.price_label)" class="milk-tape__price">
-       <TbText :data="data" field="price_label" />
-       <template v-if="shows('price_note', data.price_note)">
-        {{ ' ' }}<TbText :data="data" field="price_note" class="milk-tape__note" />
+      <MilkKitButton :to="d.tape_to" :new-tab="d.tape_to_new_tab ?? null" :data="d" field="buy_label" />
+      <span v-if="shows('price_label', d.price_label)" class="milk-tape__price">
+       <TbText :data="d" field="price_label" />
+       <template v-if="shows('price_note', d.price_note)">
+        {{ ' ' }}<TbText :data="d" field="price_note" class="milk-tape__note" />
        </template>
       </span>
      </div>
-     <TbText v-if="shows('small', data.small)" :data="data" field="small" tag="p" class="milk-tape__small" />
-     <component :is="linkOf(data.link_to, data.link_to_new_tab).is" v-if="shows('link_label', data.link_label)" v-bind="linkOf(data.link_to, data.link_to_new_tab).attrs" class="milk-k-link milk-tape__link">
-      <TbText :data="data" field="link_label" />
+     <TbText v-if="shows('small', d.small)" :data="d" field="small" tag="p" class="milk-tape__small" />
+     <component :is="linkOf(d.link_to, d.link_to_new_tab).is" v-if="shows('link_label', d.link_label)" v-bind="linkOf(d.link_to, d.link_to_new_tab).attrs" class="milk-k-link milk-tape__link">
+      <TbText :data="d" field="link_label" />
      </component>
     </template>
 
     <MilkKitPaper v-else :tilt="-0.4" tape="top" class="milk-tape__panel">
      <div class="milk-tape__panelhead">
-      <TbText :data="data" field="panel_title" tag="h3" class="milk-k-h milk-tape__paneltitle" />
-      <span v-if="shows('price_label', data.price_label)" class="milk-tape__panelprice">
-       <TbText :data="data" field="price_label" />
-       <template v-if="shows('panel_note', data.panel_note)">
-        {{ ' ' }}<TbText :data="data" field="panel_note" class="milk-tape__note" />
+      <TbText :data="d" field="panel_title" tag="h3" class="milk-k-h milk-tape__paneltitle" />
+      <span v-if="shows('price_label', d.price_label)" class="milk-tape__panelprice">
+       <TbText :data="d" field="price_label" />
+       <template v-if="shows('panel_note', d.panel_note)">
+        {{ ' ' }}<TbText :data="d" field="panel_note" class="milk-tape__note" />
        </template>
       </span>
      </div>
-     <TbText v-if="shows('panel_text', data.panel_text)" :data="data" field="panel_text" tag="p" class="milk-tape__paneltext" />
+     <TbText v-if="shows('panel_text', d.panel_text)" :data="d" field="panel_text" tag="p" class="milk-tape__paneltext" />
      <form class="milk-tape__pick" novalidate @submit.prevent="addTape">
       <label class="milk-tape__amount" :class="{ 'milk-tape__amount--error': error }">
        <span aria-hidden="true">$</span>
@@ -166,11 +178,11 @@
         @input="error = ''; added = false"
        />
       </label>
-      <MilkKitButton type="submit" tone="ink" :data="data" field="add_label" />
+      <MilkKitButton type="submit" tone="ink" :data="d" field="add_label" />
      </form>
      <p v-if="error" :id="errorId" class="milk-tape__error" role="alert">{{ error }}</p>
      <p v-else-if="added" class="milk-tape__added" role="status">In the stash.</p>
-     <TbText v-if="shows('panel_small', data.panel_small)" :data="data" field="panel_small" tag="p" class="milk-tape__panelsmall" />
+     <TbText v-if="shows('panel_small', d.panel_small)" :data="d" field="panel_small" tag="p" class="milk-tape__panelsmall" />
     </MilkKitPaper>
    </div>
   </div>

@@ -12,23 +12,31 @@
  const shows = useFieldShown();
  const canvas = useCanvas();
 
- const layout = computed(() => (['row', 'grid3'].includes(props.data.layout) ? props.data.layout : 'grid4'));
- const cards = computed(() => (props.data.cards ?? []).flatMap((card, index) => (canvas || hasWords(card.name) || safeSrc(card.image?.src) ? [{ card, index }] : [])));
- const hasHead = computed(() => shows('eyebrow', props.data.eyebrow) || shows('title', props.data.title));
- const asideLink = computed(() => shows('aside_label', props.data.aside_label));
- const asideText = computed(() => !hasWords(props.data.aside_label) && shows('aside', props.data.aside));
- const facts = computed(() => (props.data.facts ?? []).flatMap((fact, index) => (canvas || hasWords(fact.title) || hasWords(fact.text) ? [{ fact, index }] : [])));
+ // From a collection (wear, art): the cards are its entries, read by key
+ // (app/utils/milk-collections.js); typed cards stand in while the canvas
+ // waits for the studio's list. Those words can't be typed into here.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_PRODUCT_CARD_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, cards: milkProductCards(entries.value, { current: props.data.current, match: props.data.match, max: props.data.max }) } : props.data));
+
+ const layout = computed(() => (['row', 'grid3'].includes(d.value.layout) ? d.value.layout : 'grid4'));
+ const cards = computed(() => (d.value.cards ?? []).flatMap((card, index) => (canvas || hasWords(card.name) || safeSrc(card.image?.src) ? [{ card, index }] : [])));
+ const hasHead = computed(() => shows('eyebrow', d.value.eyebrow) || shows('title', d.value.title));
+ const asideLink = computed(() => shows('aside_label', d.value.aside_label));
+ const asideText = computed(() => !hasWords(d.value.aside_label) && shows('aside', d.value.aside));
+ const facts = computed(() => (d.value.facts ?? []).flatMap((fact, index) => (canvas || hasWords(fact.title) || hasWords(fact.text) ? [{ fact, index }] : [])));
  // `foot_sold_only`: the line ("Sold out? Tell me…") only while a card is
  // sold out, or has a size that is. The canvas always shows it.
- const anySold = computed(() => (props.data.cards ?? []).some((card) => card.state === 'sold' || (card.sizes ?? []).some((size) => size.out)));
- const foot = computed(() => shows('foot', props.data.foot) && (canvas || !props.data.foot_sold_only || anySold.value));
- const anchor = computed(() => (/^[a-z][a-z0-9-]*$/.test(props.data.anchor ?? '') ? props.data.anchor : ''));
+ const anySold = computed(() => (d.value.cards ?? []).some((card) => card.state === 'sold' || (card.sizes ?? []).some((size) => size.out)));
+ const foot = computed(() => shows('foot', d.value.foot) && (canvas || !d.value.foot_sold_only || anySold.value));
+ const anchor = computed(() => (/^[a-z][a-z0-9-]*$/.test(d.value.anchor ?? '') ? d.value.anchor : ''));
  const sizes = computed(() => (layout.value === 'grid3' ? '(min-width: 1120px) 340px, (min-width: 700px) 30vw, 45vw' : '(min-width: 1120px) 260px, (min-width: 700px) 30vw, 60vw'));
 
  // ── Filter (milk_intro's chips) ──
  const filter = ref('');
  const hidden = (card) => {
-  if (canvas || !props.data.filterable) return false;
+  if (canvas || !d.value.filterable) return false;
   const value = filter.value.trim().toLowerCase();
   if (!value || value === 'all') return false;
   return !(card.filter ?? []).some((tag) => String(tag).trim().toLowerCase() === value);
@@ -57,33 +65,33 @@
  });
  onBeforeUnmount(() => observer?.disconnect());
 
- const asideHref = computed(() => safeHref(props.data.aside_to));
+ const asideHref = computed(() => safeHref(d.value.aside_to));
  const NuxtLink = resolveComponent('NuxtLink');
  const asideIs = computed(() => (!asideHref.value ? 'span' : /^\/(?![/\\])/.test(asideHref.value) ? NuxtLink : 'a'));
  const asideAttrs = computed(() => {
   if (!asideHref.value) return {};
-  return asideIs.value === 'a' ? { href: asideHref.value, ...tabAttrs(asideHref.value, props.data.aside_to_new_tab) } : { to: asideHref.value };
+  return asideIs.value === 'a' ? { href: asideHref.value, ...tabAttrs(asideHref.value, d.value.aside_to_new_tab) } : { to: asideHref.value };
  });
 </script>
 
 <template>
- <MilkKitBlock :wall="data.wall" :anchor="anchor" class="milk-flyers" :class="[`milk-flyers--${layout}`, { 'milk-flyers--head': hasHead }]">
+ <MilkKitBlock :wall="d.wall" :anchor="anchor" class="milk-flyers" :class="[`milk-flyers--${layout}`, { 'milk-flyers--head': hasHead }]">
   <div class="milk-k-wrap">
-   <MilkKitHead v-if="hasHead || asideLink || asideText" :data="data" eyebrow-field="eyebrow" title-field="title" class="milk-flyers__head">
+   <MilkKitHead v-if="hasHead || asideLink || asideText" :data="d" eyebrow-field="eyebrow" title-field="title" class="milk-flyers__head">
     <template v-if="asideLink || asideText" #aside>
-     <component :is="asideIs" v-if="asideLink" v-bind="asideAttrs" class="milk-k-link"><TbText :data="data" field="aside_label" :class="{ 'milk-flyers__wideonly': hasWords(data.aside_label_short) }" /><TbText v-if="hasWords(data.aside_label_short)" :data="data" field="aside_label_short" class="milk-flyers__phoneonly" /><span aria-hidden="true"> →</span></component>
-     <TbText v-else :data="data" field="aside" tag="p" class="milk-flyers__aside" />
+     <component :is="asideIs" v-if="asideLink" v-bind="asideAttrs" class="milk-k-link"><TbText :data="d" field="aside_label" :class="{ 'milk-flyers__wideonly': hasWords(d.aside_label_short) }" /><TbText v-if="hasWords(d.aside_label_short)" :data="d" field="aside_label_short" class="milk-flyers__phoneonly" /><span aria-hidden="true"> →</span></component>
+     <TbText v-else :data="d" field="aside" tag="p" class="milk-flyers__aside" />
     </template>
    </MilkKitHead>
 
-   <p v-if="!cards.length && canvas" class="milk-k-hint">Add a card: a name and a price, or a photo.</p>
+   <p v-if="!cards.length && canvas" class="milk-k-hint">{{ fromCollection ? 'Nothing in this collection to show yet.' : 'Add a card: a name and a price, or a photo.' }}</p>
    <div
     v-else-if="cards.length"
     ref="track"
     class="milk-flyers__cards"
     :tabindex="layout === 'row' && overflows ? 0 : undefined"
     :role="layout === 'row' && overflows ? 'region' : undefined"
-    :aria-label="layout === 'row' && overflows ? data.title || 'Products' : undefined"
+    :aria-label="layout === 'row' && overflows ? d.title || 'Products' : undefined"
    >
     <MilkFlyerCard
      v-for="{ card, index } in cards"
@@ -93,7 +101,7 @@
      data-motion-item
      :style="{ '--milk-i': index }"
      :card="card"
-     :data="data"
+     :data="d"
      :path="`cards.${index}`"
      :index="index"
      :sizes="sizes"
@@ -102,12 +110,12 @@
 
    <div v-if="facts.length" class="milk-flyers__facts">
     <p v-for="{ fact, index } in facts" :key="index" class="milk-flyers__fact">
-     <TbText v-if="shows(`facts.${index}.title`, fact.title)" :data="data" :field="`facts.${index}.title`" tag="b" />
-     <TbText :data="data" :field="`facts.${index}.text`" />
+     <TbText v-if="shows(`facts.${index}.title`, fact.title)" :data="d" :field="`facts.${index}.title`" tag="b" />
+     <TbText :data="d" :field="`facts.${index}.text`" />
     </p>
    </div>
 
-   <TbRich v-if="foot" :data="data" field="foot" class="milk-flyers__foot" />
+   <TbRich v-if="foot" :data="d" field="foot" class="milk-flyers__foot" />
   </div>
  </MilkKitBlock>
 </template>

@@ -52,7 +52,7 @@
  const copy = computed(() => {
   const email = str(sent.value?.email);
   const line = String(props.data.copy_line ?? '');
-  return email && line.trim() ? line.replace('{email}', email) : '';
+  return email && line.trim() ? milkFill(line, { email }) : '';
  });
 
  const facts = computed(() => (props.data.facts ?? []).map((fact, index) => ({ fact, index })).filter(({ fact, index }) => canvas || hasWords(fact.title) || hasWords(fact.text) || shows(`facts.${index}.title`, fact.title)));

@@ -9,6 +9,13 @@
  const scope = useBlockScope();
  useMilkClaim(scope);
  const canvas = useCanvas();
+
+ // From the Beats collection: every beat, or (with `current`, the release's
+ // {slug} in the Releases page design) the beats whose Release is that one.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_BEAT_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, rows: milkBeatsOn(entries.value, props.data.current).map(milkBeatRow) } : props.data));
  const NuxtLink = resolveComponent('NuxtLink');
 
  const slug = (words) =>
@@ -20,13 +27,13 @@
    .replace(/^-|-$/g, '')
    .slice(0, 60);
 
- const chips = computed(() => (Array.isArray(props.data.chips) ? props.data.chips : []));
+ const chips = computed(() => (Array.isArray(d.value.chips) ? d.value.chips : []));
  const chip = ref(0);
  const wanted = computed(() => String(chips.value[chip.value]?.value ?? '').trim().toLowerCase());
 
  const rows = computed(() =>
-  (Array.isArray(props.data.rows) ? props.data.rows : []).map((row, index) => {
-   const price = Number.isFinite(Number(row.price)) && Number(row.price) > 0 ? Number(row.price) : Number(props.data.lease) || 0;
+  (Array.isArray(d.value.rows) ? d.value.rows : []).map((row, index) => {
+   const price = Number.isFinite(Number(row.price)) && Number(row.price) > 0 ? Number(row.price) : Number(d.value.lease) || 0;
    return {
     row,
     index,
@@ -39,16 +46,16 @@
   }),
  );
  const matching = computed(() => (wanted.value ? rows.value.filter((entry) => entry.tags.some((tag) => tag.toLowerCase() === wanted.value)) : rows.value));
- const limit = computed(() => Math.max(1, Math.floor(Number(props.data.show) || 8)));
+ const limit = computed(() => Math.max(1, Math.floor(Number(d.value.show) || 8)));
  const expanded = ref(false);
  const visible = computed(() => (expanded.value ? matching.value : matching.value.slice(0, limit.value)));
  const hidden = computed(() => matching.value.length - visible.value.length);
- const moreLabel = computed(() => String(props.data.more_label || 'Show {n} more').replace('{n}', String(hidden.value)));
+ const moreLabel = computed(() => milkFill(d.value.more_label || 'Show [n] more', { n: hidden.value }));
 
  function priceText(entry) {
-  if (entry.row.out) return props.data.gone_label;
+  if (entry.row.out) return d.value.gone_label;
   const money = milkMoney(entry.price);
-  return props.data.price_style === 'lease' ? `${money} lease` : `from ${money}`;
+  return d.value.price_style === 'lease' ? `${money} lease` : `from ${money}`;
  }
 
  // ── Get it ──
@@ -78,10 +85,10 @@
  }
 
  const exclusive = computed(() => {
-  const href = safeHref(props.data.exclusive_to);
+  const href = safeHref(d.value.exclusive_to);
   if (!href) return { is: 'span', attrs: {} };
   if (/^\/(?![/\\])/.test(href)) return { is: NuxtLink, attrs: { to: href } };
-  return { is: 'a', attrs: { href, ...tabAttrs(href, props.data.exclusive_to_new_tab) } };
+  return { is: 'a', attrs: { href, ...tabAttrs(href, d.value.exclusive_to_new_tab) } };
  });
 
  function pickChip(index) {
@@ -94,20 +101,20 @@
 <template>
  <MilkKitBlock class="milk-tracks">
   <div class="milk-k-wrap">
-   <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title">
-    <template v-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" /></template>
+   <MilkKitHead :data="d" eyebrow-field="eyebrow" title-field="title">
+    <template v-if="shows('aside', d.aside)" #aside><TbText :data="d" field="aside" /></template>
    </MilkKitHead>
 
-   <div v-if="chips.length || shows('sort_label', data.sort_label)" class="milk-tracks__bar">
+   <div v-if="chips.length || shows('sort_label', d.sort_label)" class="milk-tracks__bar">
     <div v-if="chips.length" class="milk-tracks__chips" role="group" aria-label="Filter by mood">
      <button v-for="(entry, index) in chips" :key="index" type="button" class="milk-tracks__chip" :aria-pressed="chip === index ? 'true' : 'false'" @click="pickChip(index)">
-      <MilkKitTag :tone="chip === index ? 'paper' : 'line'" :data="data" :field="`chips.${index}.label`" />
+      <MilkKitTag :tone="chip === index ? 'paper' : 'line'" :data="d" :field="`chips.${index}.label`" />
      </button>
     </div>
-    <span v-if="shows('sort_label', data.sort_label)" class="milk-tracks__sort">Sort: <TbText :data="data" field="sort_label" tag="b" /></span>
+    <span v-if="shows('sort_label', d.sort_label)" class="milk-tracks__sort">Sort: <TbText :data="d" field="sort_label" tag="b" /></span>
    </div>
 
-   <div class="milk-tracks__list" :class="{ 'milk-tracks__list--gap': !chips.length && !shows('sort_label', data.sort_label) }">
+   <div class="milk-tracks__list" :class="{ 'milk-tracks__list--gap': !chips.length && !shows('sort_label', d.sort_label) }">
     <template v-for="(entry, at) in visible" :key="entry.index">
      <MilkTrackRow
       data-motion-item
@@ -116,26 +123,26 @@
       :num="entry.num"
       :meta="entry.meta"
       :price="priceText(entry)"
-      :get-label="data.get_label"
+      :get-label="d.get_label"
       :out="entry.row.out"
       :open="open === entry.index"
       :panel="panelId(entry.index)"
-      :data="data"
+      :data="d"
       :path="`rows.${entry.index}`"
       @get="toggleGet(entry.index)"
      >
       <template #tags>
        <MilkKitTag v-for="tag in entry.tags" :key="tag" tone="line" :text="tag" />
-       <MilkKitTag v-if="entry.row.out && data.out_tag" tone="ink" :text="data.out_tag" />
+       <MilkKitTag v-if="entry.row.out && d.out_tag" tone="ink" :text="d.out_tag" />
       </template>
      </MilkTrackRow>
      <div v-if="open === entry.index && !entry.row.out" :id="panelId(entry.index)" class="milk-tracks__panel">
       <div class="milk-k-options milk-tracks__choices">
-       <MilkKitOption :state="added === entry.index ? 'on' : 'off'" @pick="lease(entry)">{{ data.lease_label }} · {{ milkMoney(entry.price) }}</MilkKitOption>
-       <component :is="exclusive.is" v-bind="exclusive.attrs" class="milk-k-option milk-tracks__exclusive">{{ data.exclusive_label }}</component>
+       <MilkKitOption :state="added === entry.index ? 'on' : 'off'" @pick="lease(entry)">{{ d.lease_label }} · {{ milkMoney(entry.price) }}</MilkKitOption>
+       <component :is="exclusive.is" v-bind="exclusive.attrs" class="milk-k-option milk-tracks__exclusive">{{ d.exclusive_label }}</component>
       </div>
       <p v-if="added === entry.index" class="milk-tracks__added" role="status">In the stash.</p>
-      <TbText v-if="shows('licence_note', data.licence_note)" :data="data" field="licence_note" tag="p" class="milk-tracks__note" />
+      <TbText v-if="shows('licence_note', d.licence_note)" :data="d" field="licence_note" tag="p" class="milk-tracks__note" />
      </div>
     </template>
    </div>

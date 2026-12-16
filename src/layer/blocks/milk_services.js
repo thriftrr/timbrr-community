@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock } from '../schema/define.js';
+import { MILK_FROM_OPTIONS, MILK_SERVICE_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): the Studio's step 1, "Pick what you need": tiles to tick (a
 // check box, a "from" price, a caps title and a line), and under them a bar
@@ -24,7 +25,18 @@ export default defineBlock({
  owner: 'MILK',
  has_items: true,
  keywords: ['services', 'studio', 'pick', 'tiles', 'hire', 'mixing', 'mastering', 'recording', 'brief', 'quote'],
+ presets: [
+  {
+   key: 'collection',
+   label: 'From the Studio services collection',
+   description: 'Read from the Studio services collection',
+   data: { from: 'collection', source: milkSourceDefault('services', MILK_SERVICE_KEYS) },
+  },
+ ],
  schema: z.object({
+  // Typed here, or the Studio services collection, in its order.
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
   eyebrow: z.string().max(60).default(''),
   title: z.string().max(120).default(''),
   aside: z.string().max(160).default(''),
@@ -35,11 +47,14 @@ export default defineBlock({
   next_to: z.string().max(2000).default(''),
  }),
  fields: [
+  { key: 'from', label: 'From', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Studio services. Micah edits them there.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Studio services, in their order.' },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'aside', label: 'Beside the heading', widget: 'text', inline: true },
   {
    key: 'tiles',
+   when: { from: { not: 'collection' } },
    label: 'Tiles',
    widget: 'items',
    itemLabel: 'title',

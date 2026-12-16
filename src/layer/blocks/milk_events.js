@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock, imageSchema } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock, imageSchema } from '../schema/define.js';
+import { MILK_EVENT_KEYS, MILK_FROM_OPTIONS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): shows, drops and pop-ups. Dated rows (a red typed date, a caps
 // title, where and when in type, a link), greyed for a list of past ones; and,
@@ -52,6 +53,18 @@ export default defineBlock({
  keywords: ['events', 'shows', 'news', 'dates', 'calendar', 'pop-up', 'gig', 'upcoming', 'past'],
  presets: [
   {
+   key: 'collection-upcoming',
+   label: 'Upcoming, from Events',
+   description: 'The next shows from the Events collection, the featured one as the flyer',
+   data: { from: 'collection', source: milkSourceDefault('events', MILK_EVENT_KEYS, { sort: 'starts' }), eyebrow: 'Coming up', title: 'Upcoming', feature: { ...FEATURE_OFF, on: true, calendar_label: 'Add to calendar', directions_label: 'Tickets' } },
+  },
+  {
+   key: 'collection-page',
+   label: 'Event page design',
+   description: 'In the Events page design: the event as a flyer, with its About',
+   data: { from: 'collection', source: milkSourceDefault('events', MILK_EVENT_KEYS, { sort: 'starts' }), current: '{slug}', feature: { ...FEATURE_OFF, on: true, calendar_label: 'Add to calendar', directions_label: 'Tickets' } },
+  },
+  {
    key: 'news-upcoming',
    label: 'Next up flyer + upcoming',
    description: 'The next show on a big paper flyer, then the rest',
@@ -78,6 +91,15 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  // Rows typed here, or the Events collection: the upcoming ones (or, with
+  // `past`, the ones gone), soonest first; the flyer, when it’s on, is the
+  // one marked Feature it (else the next). In the Event page design
+  // `current` is {slug}: the flyer is that event, with its About under it.
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
+  current: z.string().max(200).default(''),
+  max: z.int().min(0).max(24).default(0),
+  action_label: text(30, 'Details'),
   eyebrow: text(60),
   title: text(120),
   aside: text(120),
@@ -117,6 +139,11 @@ export default defineBlock({
    .default([]),
  }),
  fields: [
+  { key: 'from', label: 'Events from', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Events. Micah adds a show there and it lands here, upcoming or past by its date.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Events, by Date and time. Up to 50.' },
+  { key: 'current', label: 'This event', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'In the Event page design keep {slug}: the flyer is that event. Empty elsewhere.' },
+  { key: 'max', label: 'How many rows', widget: 'number', min: 0, max: 24, when: { from: 'collection' }, help: '0: all of them.' },
+  { key: 'action_label', label: 'Row link words', widget: 'text', when: { from: 'collection' }, help: 'When an event has no Link words of its own.' },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'aside', label: 'Beside the heading', widget: 'text', inline: true, when: { aside_label: { filled: false } }, help: 'A short typed line. Or give it a link label below instead.' },
@@ -124,6 +151,7 @@ export default defineBlock({
   { key: 'aside_to', label: 'That link goes to', widget: 'text', link: true, placeholder: '/news', when: { aside_label: { filled: true } } },
   {
    key: 'items',
+   when: { from: { not: 'collection' } },
    label: 'Rows',
    widget: 'items',
    itemLabel: 'title',

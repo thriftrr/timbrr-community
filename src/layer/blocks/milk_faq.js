@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock, richText, richTextSchema } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock, richText, richTextSchema } from '../schema/define.js';
+import { MILK_FROM_OPTIONS, MILK_FAQ_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): "Good to know", Studio's questions. The eyebrow and heading on
 // the left; on the right a heavy rule, then one row per question with the
@@ -14,7 +15,18 @@ export default defineBlock({
  owner: 'MILK',
  has_items: true,
  keywords: ['faq', 'questions', 'answers', 'good to know', 'help', 'luci'],
+ presets: [
+  {
+   key: 'collection',
+   label: 'From the FAQ collection',
+   description: 'Read from the FAQ collection',
+   data: { from: 'collection', source: milkSourceDefault('faq', MILK_FAQ_KEYS) },
+  },
+ ],
  schema: z.object({
+  // Typed here, or the FAQ collection, in its order.
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
   eyebrow: z.string().max(80).default(''),
   title: z.string().max(160).default(''),
   items: z
@@ -23,10 +35,13 @@ export default defineBlock({
    .default([]),
  }),
  fields: [
+  { key: 'from', label: 'From', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: FAQ. Micah edits them there.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'FAQ, in their order.' },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, placeholder: 'Questions' },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   {
    key: 'items',
+   when: { from: { not: 'collection' } },
    label: 'Questions',
    widget: 'items',
    itemLabel: 'q',

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock, imageSchema } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock, imageSchema } from '../schema/define.js';
+import { MILK_FROM_OPTIONS, MILK_RELEASE_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): small cards in a row. Sketch: dashed cards, each topped with a
 // little drawn wireframe (a release page, a numbered series, a brand of its
@@ -20,6 +21,12 @@ export default defineBlock({
  keywords: ['cards', 'options', 'covers', 'releases', 'more', 'grid', 'sketch'],
  presets: [
   {
+   key: 'collection-covers',
+   label: 'Releases, as covers',
+   description: 'Cover cards from the Releases collection',
+   data: { look: 'covers', from: 'collection', source: milkSourceDefault('releases', MILK_RELEASE_KEYS, { sort: 'released', dir: 'desc' }), eyebrow: 'Keep listening', title: 'More from LUCI', current: '{slug}', max: 4, cards: [] },
+  },
+  {
    key: 'covers',
    label: 'More from LUCI',
    description: 'Four square covers, each a link',
@@ -39,6 +46,13 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  // Cards typed here, or the Releases collection (covers): `current` (a
+  // Releases page design’s {slug}) leaves that release out; `max` keeps the
+  // first few (0: up to eight).
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
+  current: z.string().max(200).default(''),
+  max: z.int().min(0).max(8).default(0),
   look: z.enum(['sketch', 'covers']).default('sketch'),
   eyebrow: text(60),
   title: text(120),
@@ -62,6 +76,10 @@ export default defineBlock({
    .default([]),
  }),
  fields: [
+  { key: 'from', label: 'Cards from', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Releases, as covers.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Releases, newest first (sort by Out on).' },
+  { key: 'current', label: 'Leave out', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'In the Releases page design keep {slug}. Empty elsewhere.' },
+  { key: 'max', label: 'How many', widget: 'number', min: 0, max: 8, when: { from: 'collection' }, help: '0: up to eight.' },
   {
    key: 'look',
    label: 'Look',
@@ -77,6 +95,7 @@ export default defineBlock({
   { key: 'aside_to', label: 'That link goes to', widget: 'text', link: true, placeholder: '/beats', when: { aside_label: { filled: true } } },
   {
    key: 'cards',
+   when: { from: { not: 'collection' } },
    label: 'Cards',
    widget: 'items',
    itemLabel: 'title',

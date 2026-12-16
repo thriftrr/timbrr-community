@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock } from '../schema/define.js';
+import { MILK_FROM_OPTIONS, MILK_RATE_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): rate cards (Doop "Rate card"). Beats' "How buying a beat
 // works" (Download, Lease, Exclusive) and Studio's "What it usually costs"
@@ -22,6 +23,12 @@ export default defineBlock({
  keywords: ['rates', 'prices', 'pricing', 'cost', 'licence', 'license', 'lease', 'mixing', 'mastering', 'recording', 'luci'],
  presets: [
   {
+   key: 'collection',
+   label: 'From the Studio rates collection',
+   description: 'Read from the Studio rates collection',
+   data: { from: 'collection', source: milkSourceDefault('rates', MILK_RATE_KEYS) },
+  },
+  {
    key: 'studio',
    label: 'Studio rates',
    description: 'Recording, mixing and mastering, four across',
@@ -39,6 +46,9 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  // Typed here, or the Studio rates collection, in its order.
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
   eyebrow: z.string().max(80).default(''),
   title: z.string().max(160).default(''),
   aside: z.string().max(200).default(''),
@@ -57,11 +67,14 @@ export default defineBlock({
    .default([]),
  }),
  fields: [
+  { key: 'from', label: 'From', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Studio rates. Micah edits them there.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Studio rates, in their order.' },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, placeholder: 'Plain words' },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'aside', label: 'Line beside the heading', widget: 'text', inline: true, placeholder: 'Every beat, same three ways' },
   {
    key: 'cards',
+   when: { from: { not: 'collection' } },
    label: 'Cards',
    widget: 'items',
    itemLabel: 'service',

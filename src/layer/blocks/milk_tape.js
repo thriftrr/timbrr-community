@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock, imageSchema } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock, imageSchema } from '../schema/define.js';
+import { MILK_FROM_OPTIONS, MILK_RELEASE_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): a beat tape. Two layouts:
 //  feature  Beats' "Latest tape" box: a framed surface box, the cover on the
@@ -26,6 +27,12 @@ export default defineBlock({
  keywords: ['tape', 'beat tape', 'album', 'ep', 'mixtape', 'cover', 'buy', 'pay what you want', 'name your price', 'luci'],
  presets: [
   {
+   key: 'collection-page',
+   label: 'Releases page design',
+   description: 'The top of a release’s page, from its entry',
+   data: { layout: 'page', from: 'collection', source: milkSourceDefault('releases', MILK_RELEASE_KEYS, { sort: 'released', dir: 'desc' }), current: '{slug}' },
+  },
+  {
    key: 'page',
    label: 'Tape page top',
    description: 'The tape’s own page: cover, player and the pick-your-price panel',
@@ -38,6 +45,11 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  // Typed here, or a release from the Releases collection: `current` (its
+  // page design’s {slug}), else the first in the list’s order.
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
+  current: z.string().max(200).default(''),
   layout: z.enum(['feature', 'page']).default('feature'),
   eyebrow: z.string().max(80).default(''),
   title: z.string().max(120).default(''),
@@ -80,6 +92,9 @@ export default defineBlock({
   product_id: z.string().max(80).default(''),
  }),
  fields: [
+  { key: 'from', label: 'The tape', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Releases. The title, cover, byline and prices come from the release; the words below stay typed.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Releases. Without a slug below: the first, so sort newest first.' },
+  { key: 'current', label: 'Release', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'In the Releases page design keep {slug}. Empty: the first in the list.' },
   {
    key: 'layout',
    label: 'Layout',

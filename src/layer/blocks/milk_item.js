@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock, imageSchema, richText, richTextSchema } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock, imageSchema, richText, richTextSchema } from '../schema/define.js';
+import { MILK_PRODUCT_ITEM_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 import { MILK_ART_KINDS, MILK_ART_TONES } from '../app/utils/milk-art.js';
 
 // MILK (LUCI): a product's page. The photos (a big one and every photo as a thumbnail
@@ -45,6 +46,12 @@ export default defineBlock({
  has_items: true,
  keywords: ['product', 'item', 'shop', 'buy', 'add to bag', 'grab one', 'one of one', 'jacket', 'hoodie', 'sizes', 'gallery'],
  presets: [
+  {
+   key: 'entry',
+   label: 'Product page design (Wear or Art)',
+   description: 'Draws the entry the page is for: photos, price, sizes, details, story',
+   data: { from: 'entry', entry_slug: '{slug}', source: milkSourceDefault('wear', MILK_PRODUCT_ITEM_KEYS) },
+  },
   {
    key: 'tee',
    label: 'Tee or hoodie',
@@ -93,6 +100,13 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  // Typed here, or an entry of the Wear or Art collection: in that
+  // collection's page design `entry_slug` is {slug} (the studio fills in each
+  // entry's), and the photos, price, sizes, details and story are the
+  // entry's. The buttons, delivery rows and hold words stay typed here.
+  from: z.enum(['typed', 'entry']).default('typed'),
+  entry_slug: z.string().max(200).default(''),
+  source: collectionSourceSchema,
   product_id: z
    .string()
    .max(80)
@@ -154,6 +168,9 @@ export default defineBlock({
   back_to: z.string().max(2000).default(''),
  }),
  fields: [
+  { key: 'from', label: 'The product', widget: 'buttons', options: [{ label: 'Typed here', value: 'typed' }, { label: 'From an entry', value: 'entry' }], help: 'From an entry: in the Wear or Art page design. The product’s own words come from its entry; the fields below are only for a typed product.' },
+  { key: 'entry_slug', label: 'Entry', widget: 'text', placeholder: '{slug}', when: { from: 'entry' }, help: 'In a page design keep {slug}. Elsewhere, an entry’s slug, like luci-hoodie.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'entry' }, help: 'Wear or Art.' },
   { key: 'name', label: 'Name', widget: 'text', inline: true },
   { key: 'price', label: 'Price', widget: 'number', min: 0, unit: '$', help: 'Whole dollars, for one. It goes in the bag.' },
   { key: 'price_label', label: 'Price as shown', widget: 'text', placeholder: '$140', help: 'Empty: the price above, as $140.' },
