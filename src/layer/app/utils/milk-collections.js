@@ -16,6 +16,8 @@ export const MILK_PRODUCT_ITEM_KEYS = ['pictures', 'state', 'price', 'price_labe
 export const MILK_EVENT_KEYS = ['starts', 'ends', 'when', 'where', 'flyer', 'summary', 'featured', 'tags', 'facts', 'tickets', 'link_label', 'about', 'art_kind', 'art_caption'];
 export const MILK_BEAT_KEYS = ['bpm', 'key', 'tags', 'length', 'audio', 'audio_url', 'price', 'out', 'release', 'order'];
 export const MILK_RELEASE_KEYS = ['kind', 'artist', 'byline', 'cover', 'released', 'date_line', 'price_min', 'price_default', 'meta', 'art_kind', 'art_tone', 'art_caption', 'link', 'order'];
+// Where a release's beats come from when its block names nowhere else.
+export const MILK_BEATS_SOURCE = { collection: 'beats', sort: 'order', dir: 'asc', limit: 50, show: MILK_BEAT_KEYS.slice(0, 12) };
 export const MILK_SERVICE_KEYS = ['text', 'from', 'typical', 'need', 'order'];
 export const MILK_RATE_KEYS = ['price', 'unit', 'text', 'policy', 'featured', 'order'];
 export const MILK_FAQ_KEYS = ['answer', 'topic', 'order'];
@@ -213,6 +215,11 @@ export function milkProductItem(entry, collection, data = {}) {
   short_name: SHORT[kind] || 'piece',
   // The button says what the state says (Grab it for a 1 of 1, Grab one
   // otherwise), unless the design turns that off and types its own.
+  // A print’s own words when the design has them (print_*), and the
+  // sold small print while it’s sold.
+  ...(kind === 'print' && Array.isArray(data.print_delivery) && data.print_delivery.some((row) => String(row?.text ?? '').trim()) ? { delivery: data.print_delivery } : {}),
+  ...(kind === 'print' && String(data.print_story_title ?? '').trim() ? { story_title: data.print_story_title } : {}),
+  small: state === 'sold' && String(data.sold_small ?? '').trim() ? data.sold_small : kind === 'print' && String(data.print_small ?? '').trim() ? data.print_small : data.small,
   add_label: data.add_label_from_state === false && String(data.add_label ?? '').trim() ? data.add_label : one ? 'Grab it' : 'Grab one',
   price: milkNumber(entry, 'price'),
   price_label: milkText(entry, 'price_label'),
@@ -353,21 +360,48 @@ export function milkReleaseCard(entry) {
  };
 }
 // milk_tape's data from a release, over the block's own words.
-export function milkReleaseTape(entry, data = {}) {
+// What a release is called over its title, by its Type.
+export const MILK_RELEASE_KINDS = { tape: 'Beat tape', ep: 'EP', single: 'Single', feature: 'Feature' };
+// "Out Jan 30, 2026", from Out on.
+export function milkOutLine(value) {
+ const { day } = milkWhen(value);
+ if (!day) return '';
+ const [y, m, d] = day.split('-').map(Number);
+ return `Out ${MONTHS[m - 1]} ${d}, ${y}`;
+}
+// milk_tape's data from a release. Everything about this release comes from
+// the entry and `beats` (its beats in order: the now-playing bar is the first,
+// [n] counts them); only the block's generic words (buttons, labels, Share,
+// the back link) stay the block's. With no least price it isn't sold here:
+// `sell` false hides the price and the pick-your-price panel. With no beats,
+// `now_hidden` hides the bar.
+export function milkReleaseTape(entry, data = {}, beats = []) {
  const min = Math.round(milkNumber(entry, 'price_min'));
  const suggested = Math.round(milkNumber(entry, 'price_default'));
+ const title = String(entry?.title ?? '');
+ const n = beats.length;
+ const first = beats[0] ? milkBeatRow(beats[0]) : null;
+ const fill = (words) => milkFill(words, { n, title });
  return {
   ...data,
-  title: String(entry?.title ?? ''),
+  eyebrow: MILK_RELEASE_KINDS[milkText(entry, 'kind')] ?? 'Release',
+  title,
   artist: milkText(entry, 'artist') || data.artist || '',
   byline: milkText(entry, 'byline'),
   cover: milkImage(entry, 'cover'),
   art_kind: pick(milkText(entry, 'art_kind'), ['cover', 'record', 'painting', 'waves', 'bars', 'face', 'studio', 'portrait'], 'cover'),
-  art_caption: milkText(entry, 'art_caption') || data.art_caption || '',
-  date_line: milkText(entry, 'date_line') || data.date_line || '',
-  price_min: min || data.price_min || 0,
-  price_default: suggested || Math.max(min, data.price_default || 0),
-  price_label: min ? `$${min}` : data.price_label,
+  art_caption: milkText(entry, 'art_caption') || (title ? `Cover · ${title}` : ''),
+  date_line: milkText(entry, 'date_line') || milkOutLine(fieldOf(entry, 'released')?.value),
+  tags: [],
+  now: first ? { title: first.title, meta: [`Track 1 of ${n}`, title].filter(Boolean).join(' · '), src: first.src, elapsed: '0:00', length: first.length } : { title: '', meta: '', src: '', elapsed: '0:00', length: '' },
+  now_hidden: !first,
+  sell: min > 0,
+  price_min: min,
+  price_default: Math.max(min, suggested),
+  price_label: min ? `$${min}` : '',
+  panel_text: fill(data.panel_text),
+  panel_small: fill(data.panel_small),
+  small: fill(data.small),
   tape_to: String(entry?.path ?? '') || data.tape_to,
   link_to: String(entry?.path ?? '') || data.link_to,
   product_id: String(entry?.slug ?? '') || data.product_id,

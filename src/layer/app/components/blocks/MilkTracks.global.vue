@@ -15,7 +15,16 @@
  const fromCollection = computed(() => props.data.from === 'collection');
  const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_BEAT_KEYS);
  useMilkReadOnly(fromCollection);
- const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, rows: milkBeatsOn(entries.value, props.data.current).map(milkBeatRow) } : props.data));
+ const listed = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, rows: milkBeatsOn(entries.value, props.data.current).map(milkBeatRow) } : props.data));
+ // [n] in the heading or eyebrow is how many beats the list has ("[n] beats").
+ const d = computed(() => {
+  const base = listed.value;
+  if (!/\[n\]/.test(`${base.title ?? ''} ${base.eyebrow ?? ''}`)) return base;
+  const n = (base.rows ?? []).length;
+  return { ...base, title: milkFill(base.title, { n }), eyebrow: milkFill(base.eyebrow, { n }) };
+ });
+ // A release with no beats (its page design, `current`) draws nothing on the site.
+ const empty = computed(() => fromCollection.value && hasWords(props.data.current) && !standIn.value && !(d.value.rows ?? []).length);
  const NuxtLink = resolveComponent('NuxtLink');
 
  const slug = (words) =>
@@ -99,7 +108,7 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-tracks">
+ <MilkKitBlock v-if="!empty || canvas" class="milk-tracks">
   <div class="milk-k-wrap">
    <MilkKitHead :data="d" eyebrow-field="eyebrow" title-field="title">
     <template v-if="shows('aside', d.aside)" #aside><TbText :data="d" field="aside" /></template>

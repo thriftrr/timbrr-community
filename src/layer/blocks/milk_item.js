@@ -53,6 +53,22 @@ export default defineBlock({
    data: { from: 'entry', entry_slug: '{slug}', source: milkSourceDefault('wear', MILK_PRODUCT_ITEM_KEYS) },
   },
   {
+   key: 'entry-art',
+   label: 'Art page design (originals and prints)',
+   description: 'From an Art entry, with a print’s own delivery rows and story heading',
+   data: {
+    from: 'entry',
+    entry_slug: '{slug}',
+    source: milkSourceDefault('art', MILK_PRODUCT_ITEM_KEYS),
+    print_delivery: [
+     { label: 'Ship', text: 'Printed to order, about 10 days. Packed flat by me, USPS with tracking. Added to your Venmo total.' },
+     { label: 'Pick up', text: 'Free in [neighborhood]. I’ll message you a time.' },
+     { label: 'Pay', text: 'Send the order, then Venmo the total with your order number in the note.' },
+    ],
+    print_story_title: 'Why this one’s a print',
+   },
+  },
+  {
    key: 'tee',
    label: 'Tee or hoodie',
    description: 'A printed piece in sizes: Grab one waits for a size',
@@ -109,6 +125,15 @@ export default defineBlock({
   // From an entry, the button's words follow its Status (Grab it, Grab one);
   // off, the Button words typed here win.
   add_label_from_state: z.boolean().default(true),
+  // From an entry: the small print while it’s sold, and a print’s own words
+  // (one Art page design draws originals and prints). Empty: the words below.
+  sold_small: z.string().max(160).default('Sold. It stays up so you can see what I make.'),
+  print_small: z.string().max(160).default(''),
+  print_delivery: z
+   .array(z.object({ label: z.string().max(20).default(''), text: z.string().max(200).default('') }))
+   .max(4)
+   .default([]),
+  print_story_title: z.string().max(120).default(''),
   source: collectionSourceSchema,
   product_id: z
    .string()
@@ -174,6 +199,22 @@ export default defineBlock({
   { key: 'from', label: 'The product', widget: 'buttons', options: [{ label: 'Typed here', value: 'typed' }, { label: 'From an entry', value: 'entry' }], help: 'From an entry: in the Wear or Art page design. The product’s own words come from its entry; the fields below are only for a typed product.' },
   { key: 'entry_slug', label: 'Entry', widget: 'text', placeholder: '{slug}', when: { from: 'entry' }, help: 'In a page design keep {slug}. Elsewhere, an entry’s slug, like luci-hoodie.' },
   { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'entry' }, help: 'Wear or Art.' },
+  { key: 'sold_small', label: 'Small print when sold', widget: 'text', when: { from: 'entry' }, help: 'From an entry whose Status is Sold, in place of the small print.' },
+  { key: 'print_small', label: 'A print: small print', widget: 'text', when: { from: 'entry' }, help: 'For an entry whose kind is print. Empty: the small print below.' },
+  {
+   key: 'print_delivery',
+   label: 'A print: how it gets to you',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 4,
+   when: { from: 'entry' },
+   help: 'For an entry whose kind is print. Empty: the rows below.',
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', placeholder: 'Ship' },
+    { key: 'text', label: 'Text', widget: 'text' },
+   ],
+  },
+  { key: 'print_story_title', label: 'A print: story heading', widget: 'text', when: { from: 'entry' }, help: 'For an entry whose kind is print. Empty: the story heading below.' },
   { key: 'add_label_from_state', label: 'Button words from the status', widget: 'switch', when: { from: 'entry' }, help: 'On: Grab it for a 1 of 1, Grab one for the rest. Off: the Button words below.' },
   { key: 'name', label: 'Name', widget: 'text', inline: true },
   { key: 'price', label: 'Price', widget: 'number', min: 0, unit: '$', help: 'Whole dollars, for one. It goes in the bag.' },

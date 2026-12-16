@@ -57,7 +57,7 @@ export default defineBlock({
    key: 'collection-release',
    label: 'Tracklist (Releases page design)',
    description: 'The beats on the release the page is for',
-   data: { from: 'collection', source: milkSourceDefault('beats', MILK_BEAT_KEYS), current: '{slug}', eyebrow: 'Tracklist', price_style: 'lease' },
+   data: { from: 'collection', source: milkSourceDefault('beats', MILK_BEAT_KEYS), current: '{slug}', eyebrow: 'Tracklist', title: '[n] beats', price_style: 'lease' },
   },
   {
    key: 'tracklist',
@@ -121,7 +121,7 @@ export default defineBlock({
   { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Beats, in their order. Up to 50.' },
   { key: 'current', label: 'Only the release', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'In the Releases page design keep {slug}: only the beats on that release. Empty: every beat.' },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, placeholder: 'The shelf' },
-  { key: 'title', label: 'Heading', widget: 'text', inline: true },
+  { key: 'title', label: 'Heading', widget: 'text', inline: true, help: '[n] is how many beats the list has ("[n] beats").' },
   { key: 'aside', label: 'Line beside the heading', widget: 'text', inline: true, placeholder: '14 beats · one player, it keeps going while you scroll' },
   {
    key: 'rows',
