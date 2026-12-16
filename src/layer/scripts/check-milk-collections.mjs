@@ -112,12 +112,23 @@ assert.deepEqual(page.crumbs, [
  { label: 'LUCI hoodie', to: '' },
 ]);
 assert.equal(page.back_label, 'Back to Tees & hoodies');
-assert.equal(page.add_label, 'Grab one', 'the block’s own words stay');
+assert.equal(page.add_label, 'Grab one', 'not a 1 of 1: Grab one');
+assert.equal(page.short_name, 'hoodie');
 assert.equal(page.delivery[0].text, 'USPS');
 assert.deepEqual(page.specs, [{ label: 'Fit', value: 'Roomy' }]);
 assert.equal(page.story.content[0].content[0].text, 'Why LUCI.');
-const one = milkProductItem(jacket, 'wear', {});
+const one = milkProductItem(jacket, 'wear', { add_label: 'Grab one', one_note: 'typed note', hold_text: 'typed hold' });
 assert.equal(one.one, true);
+assert.equal(one.add_label, 'Grab it', 'a 1 of 1 says Grab it, whatever the design typed');
+assert.equal(one.short_name, 'piece');
+assert.equal(one.one_note, 'typed note', 'the design’s hold note text');
+assert.equal(milkProductItem(jacket, 'wear', { add_label: 'Take it', add_label_from_state: false }).add_label, 'Take it');
+assert.equal(milkProductItem(jacket, 'wear', { add_label: '', add_label_from_state: false }).add_label, 'Grab it', 'empty typed words: the status still decides');
+const held = milkProductItem({ title: 'Red room hoodie', fields: [f('state', 'select', 'hold'), f('kind', 'select', 'oneoff')] }, 'wear', { hold_text: 'typed hold' });
+assert.equal(held.hold, true);
+assert.equal(held.hold_text, 'typed hold');
+assert.equal(milkProductItem(print, 'art', {}).short_name, 'print');
+assert.equal(milkProductItem({ title: 'Saint', fields: [f('kind', 'select', 'original')] }, 'art', {}).short_name, 'painting');
 assert.deepEqual(one.tags, [{ text: '1 of 1', tone: 'brand' }]);
 assert.equal(one.back_to, '/wear/one-offs');
 assert.equal(one.gallery.length, 1, 'no photos: one stand-in');
@@ -191,5 +202,8 @@ for (const def of [flyers, item, events, tracks, tape, cards, services, rates, f
 }
 assert.ok(MILK_PRODUCT_CARD_KEYS.slice(0, 12).includes('pictures') && MILK_PRODUCT_ITEM_KEYS.slice(0, 12).includes('sizes'));
 assert.equal(tracks.schema.parse({}).more_label, 'Show [n] more');
+assert.equal(item.schema.parse({}).add_label_from_state, true);
+// Rates by group: a fixed filter on the source goes to the studio as f=group:eq:beats.
+assert.deepEqual(rates.schema.parse({ from: 'collection', source: { collection: 'rates', filters: [{ field: 'group', op: 'eq', value: 'beats' }] } }).source.filters, [{ field: 'group', op: 'eq', value: 'beats' }]);
 
 console.log('check-milk-collections: ok');
