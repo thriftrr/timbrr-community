@@ -1,0 +1,258 @@
+// MILK's bag (LUCI's shop, docs/README.md § Community): what a visitor wants
+// to buy, kept in their browser, and the orders they've sent. There's no
+// checkout: milk_bag posts the lines to the Order request form, saves the
+// order here, and milk_ticket draws it with a Venmo link to pay.
+//
+// Everything is safe on the server: reads come back empty and writes do
+// nothing, so a block can call any of it while it renders. The browser's
+// copy is read once the page is mounted (useMilkBag), so the server's empty
+// bag and the first draw in the browser agree.
+//
+// Window events, each a CustomEvent:
+//   milk:bag:changed  { lines, count, subtotal, added? }  after every change
+//   milk:bag:open     {}  asks the drawer to open (addToBag sends it)
+import { getCurrentInstance, onMounted, reactive, readonly } from 'vue';
+
+export const MILK_BAG_KEY = 'milk:bag:v1';
+export const MILK_ORDERS_KEY = 'milk:orders:v1';
+export const MILK_ORDERS_KEPT = 10;
+export const MILK_QTY_MAX = 20;
+export const MILK_HOLD_HOURS = 48;
+export const MILK_KINDS = ['tee', 'hoodie', 'oneoff', 'original', 'print', 'sticker', 'beat', 'tape', 'other'];
+
+const browser = () => typeof window !== 'undefined' && typeof localStorage !== 'undefined';
+
+function load(key, fallback) {
+ if (!browser()) return fallback;
+ try {
+  const raw = localStorage.getItem(key);
+  return raw ? JSON.parse(raw) : fallback;
+ } catch {
+  return fallback;
+ }
+}
+
+function keep(key, value) {
+ if (!browser()) return false;
+ try {
+  localStorage.setItem(key, JSON.stringify(value));
+  return true;
+ } catch {
+  return false; // private mode or full: the bag lives as long as the page
+ }
+}
+
+function send(name, detail = {}) {
+ if (typeof window === 'undefined' || typeof CustomEvent === 'undefined') return;
+ window.dispatchEvent(new CustomEvent(name, { detail }));
+}
+
+const text = (value, max = 200) => String(value ?? '').trim().slice(0, max);
+const slug = (value) =>
+ text(value)
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+
+// A line as the store keeps it, or null when it can't be one (no id or name,
+// no price). One of a kind is always qty 1; beats and tapes are digital.
+export function milkLine(input) {
+ if (!input || typeof input !== 'object') return null;
+ const id = text(input.id, 80);
+ const name = text(input.name, 120);
+ const price = Number(input.price);
+ if (!id || !name || !Number.isFinite(price) || price < 0) return null;
+ const option = text(input.option, 120);
+ const kind = MILK_KINDS.includes(input.kind) ? input.kind : 'other';
+ const one = Boolean(input.one) || kind === 'oneoff' || kind === 'original';
+ const qty = one ? 1 : Math.min(MILK_QTY_MAX, Math.max(1, Math.floor(Number(input.qty) || 1)));
+ const thumb = input.thumb && typeof input.thumb.src === 'string' && input.thumb.src ? { src: input.thumb.src, alt: text(input.thumb.alt) } : null;
+ const art = input.art && typeof input.art === 'object' ? { kind: text(input.art.kind, 20), tone: text(input.art.tone, 20), print: text(input.art.print, 40) } : null;
+ return {
+  key: text(input.key, 200) || [id, ...option.split(/\s*·\s*/).map(slug).filter(Boolean)].join('|'),
+  id,
+  name,
+  option,
+  qty,
+  price: Math.round(price * 100) / 100,
+  kind,
+  one,
+  digital: input.digital == null ? kind === 'beat' || kind === 'tape' : Boolean(input.digital),
+  thumb,
+  art,
+  to: text(input.to, 300),
+ };
+}
+
+const clean = (lines) => {
+ const seen = new Set();
+ return (Array.isArray(lines) ? lines : []).map(milkLine).filter((line) => line && !seen.has(line.key) && seen.add(line.key));
+};
+
+export const bagCount = (lines = []) => lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
+export const bagSubtotal = (lines = []) => Math.round(lines.reduce((sum, line) => sum + (Number(line.price) || 0) * (Number(line.qty) || 0), 0) * 100) / 100;
+// Nothing to ship: every line is a beat or a tape (and there is a line).
+export const bagDigitalOnly = (lines = []) => lines.length > 0 && lines.every((line) => line.digital);
+// Any one-of-a-kind piece: ordering it puts it on hold for 48 hours.
+export const bagHasOne = (lines = []) => lines.some((line) => line.one);
+
+// ── The reactive copy (one per browser tab) ──
+
+const state = reactive({ lines: [], count: 0, subtotal: 0 });
+let listening = false;
+
+function set(lines) {
+ state.lines = lines;
+ state.count = bagCount(lines);
+ state.subtotal = bagSubtotal(lines);
+}
+
+function listen() {
+ if (listening || typeof window === 'undefined') return;
+ listening = true;
+ window.addEventListener('milk:bag:changed', (event) => Array.isArray(event.detail?.lines) && set(clean(event.detail.lines)));
+ window.addEventListener('storage', (event) => {
+  if (event.key !== MILK_BAG_KEY && event.key !== null) return;
+  const lines = readBag();
+  set(lines);
+  send('milk:bag:changed', { lines, count: bagCount(lines), subtotal: bagSubtotal(lines) });
+ });
+}
+
+// The bag as a reactive object: `bag.lines`, `bag.count`, `bag.subtotal`
+// (read-only; change it with the functions below). Read them off the object,
+// don't destructure. Empty on the server and until the component mounts.
+export function useMilkBag() {
+ if (typeof window !== 'undefined') {
+  listen();
+  const sync = () => set(readBag());
+  if (getCurrentInstance()) onMounted(sync);
+  else sync();
+ }
+ return readonly(state);
+}
+
+// ── Reading and changing it ──
+
+export function readBag() {
+ const saved = load(MILK_BAG_KEY, null);
+ return saved && saved.v === 1 ? clean(saved.lines) : [];
+}
+
+function write(lines, added) {
+ // On the server the shared state stays empty: it's every request's.
+ if (!browser()) return lines;
+ keep(MILK_BAG_KEY, { v: 1, lines, at: new Date().toISOString() });
+ set(lines);
+ const detail = { lines, count: bagCount(lines), subtotal: bagSubtotal(lines) };
+ if (added) detail.added = added;
+ send('milk:bag:changed', detail);
+ return lines;
+}
+
+// Adds a line (or more of it, when its key is already in the bag: a one of a
+// kind stays at 1). Returns the bag's lines, or null when the line isn't one.
+export function addToBag(input, { open = true } = {}) {
+ const line = milkLine(input);
+ if (!line) return null;
+ const lines = readBag();
+ const at = lines.findIndex((other) => other.key === line.key);
+ let added = line;
+ if (at === -1) lines.push(line);
+ else {
+  const qty = lines[at].one ? 1 : Math.min(MILK_QTY_MAX, lines[at].qty + line.qty);
+  lines[at] = added = { ...lines[at], ...line, qty };
+ }
+ write(lines, added);
+ if (open) send('milk:bag:open', {});
+ return lines;
+}
+
+// 0 (or less) takes the line out.
+export function setQty(key, qty) {
+ const lines = readBag();
+ const at = lines.findIndex((line) => line.key === key);
+ if (at === -1) return lines;
+ const wanted = Math.floor(Number(qty) || 0);
+ if (wanted <= 0) lines.splice(at, 1);
+ else lines[at] = { ...lines[at], qty: lines[at].one ? 1 : Math.min(MILK_QTY_MAX, wanted) };
+ return write(lines);
+}
+
+export const removeLine = (key) => setQty(key, 0);
+export const clearBag = () => write([]);
+
+// ── Words and links ──
+
+// 65 → '$65', 1250 → '$1,250', 12.5 → '$12.50'.
+export function milkMoney(amount) {
+ const n = Number(amount);
+ if (!Number.isFinite(n)) return '';
+ const whole = Math.round(n * 100) % 100 === 0;
+ const sign = n < 0 ? '-' : '';
+ return `${sign}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
+
+// 'LUCI Hoodie · Black · Size L · qty 1 · $65', one line per item; the price
+// is the line's (price × qty).
+export const bagLinesText = (lines = []) =>
+ lines.map((line) => [line.name, ...String(line.option ?? '').split(/\s*·\s*/).filter(Boolean), `qty ${line.qty}`, milkMoney(line.price * line.qty)].join(' · ')).join('\n');
+
+// Venmo's pay link: opens the app (or the site) with the amount and note
+// filled in. A handle is written with or without its @.
+export function venmoLink({ handle, amount, note = '' } = {}) {
+ const who = text(handle, 60).replace(/^@+/, '');
+ const n = Number(amount);
+ const sum = Number.isFinite(n) && n > 0 ? (Math.round(n * 100) % 100 === 0 ? String(Math.round(n)) : n.toFixed(2)) : '';
+ return `https://venmo.com/?txn=pay&recipients=${encodeURIComponent(who)}&amount=${encodeURIComponent(sum)}&note=${encodeURIComponent(text(note, 280))}`;
+}
+
+// ── Orders ──
+
+// No 0/O or 1/I, so a number read out loud or off a screen can't be misread.
+export const MILK_ORDER_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function randomIndex(random) {
+ if (random) return Math.floor(random() * 32) % 32;
+ const bytes = new Uint8Array(1);
+ globalThis.crypto.getRandomValues(bytes);
+ return bytes[0] % 32;
+}
+
+// 'LUCI-' + 4 characters: two from the minute it's made (they turn over every
+// 17 hours or so) and two random, so two orders in a row read differently.
+// One already saved in this browser is never given again.
+export function newOrderNumber(prefix = 'LUCI', { now = Date.now(), random } = {}) {
+ const taken = new Set(readOrders().map((order) => order.number));
+ const minute = Math.floor(now / 60000) % 1024;
+ const head = MILK_ORDER_ALPHABET[minute >> 5] + MILK_ORDER_ALPHABET[minute & 31];
+ for (let tries = 0; ; tries += 1) {
+  const number = `${prefix}-${head}${MILK_ORDER_ALPHABET[randomIndex(random)]}${MILK_ORDER_ALPHABET[randomIndex(random)]}`;
+  if (!taken.has(number) || tries > 50) return number;
+ }
+}
+
+export const MILK_ORDER_PATTERN = /^[A-Z]{2,8}-[2-9A-HJ-NP-Z]{4}$/;
+
+// The time a one-of-a-kind piece is held until: 48 hours after the order.
+export function holdUntil(at) {
+ const start = new Date(at ?? Date.now()).getTime();
+ return Number.isFinite(start) ? new Date(start + MILK_HOLD_HOURS * 3600_000).toISOString() : null;
+}
+
+export function readOrders() {
+ const saved = load(MILK_ORDERS_KEY, []);
+ return Array.isArray(saved) ? saved.filter((order) => order && typeof order.number === 'string') : [];
+}
+
+// Saved newest first; the same number again replaces it. The last 10 kept.
+export function saveOrder(order) {
+ if (!order || typeof order.number !== 'string' || !order.number) return null;
+ const saved = { ...order, lines: clean(order.lines), at: order.at ?? new Date().toISOString() };
+ const orders = [saved, ...readOrders().filter((other) => other.number !== saved.number)].slice(0, MILK_ORDERS_KEPT);
+ keep(MILK_ORDERS_KEY, orders);
+ return saved;
+}
+
+export const readOrder = (number) => readOrders().find((order) => order.number === String(number ?? '').trim().toUpperCase()) ?? null;
+export const lastOrder = () => readOrders()[0] ?? null;
