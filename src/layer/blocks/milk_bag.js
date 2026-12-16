@@ -18,7 +18,7 @@ export default defineBlock({
  icon: 'form',
  owner: 'MILK',
  loads: ['turnstile'],
- keywords: ['bag', 'cart', 'checkout', 'order', 'send order', 'venmo', 'shipping', 'pickup', 'luci', 'milk'],
+ keywords: ['bag', 'stash', 'cart', 'checkout', 'order', 'send order', 'venmo', 'shipping', 'pickup', 'luci', 'milk'],
  schema: z.object({
   form: z.string().max(64).default(''),
   back_label: text(40, 'Keep digging'),

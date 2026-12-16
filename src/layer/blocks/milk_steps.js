@@ -31,7 +31,7 @@ export default defineBlock({
     room_above: true,
     background: 'soft',
     steps: [
-     { num: '01', title: 'Send the order', text: "Your bag, where it's going and your Venmo name. Takes a minute. 1-of-1 pieces go on hold for you for 48 hours." },
+     { num: '01', title: 'Send the order', text: "Your stash, where it's going and your Venmo name. Takes a minute. 1-of-1 pieces go on hold for you for 48 hours." },
      { num: '02', title: 'Pay me on Venmo', text: 'The next screen shows my Venmo, the exact total and your order number. Tap Open Venmo or scan the code.' },
      { num: '03', title: 'I confirm and send it', text: 'I email you within a day, then ship it (about 5 days), set it aside for pickup, or send your files.' },
     ],
@@ -51,7 +51,7 @@ export default defineBlock({
     aside_to: '',
     room_above: false,
     steps: [
-     { num: '01', title: 'Hit Get it', text: 'Pick Lease or Exclusive on the beat. It goes in your bag.' },
+     { num: '01', title: 'Hit Get it', text: 'Pick Lease or Exclusive on the beat. It goes in your stash.' },
      { num: '02', title: 'Send the order, Venmo me', text: 'No card forms. You get the total, my Venmo, and a note to paste.' },
      { num: '03', title: 'Files in your inbox', text: 'Same day, usually. WAV, MP3, and a one-page lease in plain English.' },
     ],
