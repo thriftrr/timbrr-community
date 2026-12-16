@@ -2,17 +2,24 @@
  // MILK (LUCI): "Good to know" (blocks/milk_faq.js). Every answer open, as
  // drawn: the head on the left, the rows on the right.
  const props = defineProps({ data: { type: Object, required: true } });
- const items = computed(() => (Array.isArray(props.data.items) ? props.data.items : []));
+
+ // From a collection (FAQ): its entries, in its order, read by key
+ // (app/utils/milk-collections.js). Not typed into on the canvas.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_FAQ_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, items: entries.value.map(milkFaqItem).slice(0, 20) } : props.data));
+ const items = computed(() => (Array.isArray(d.value.items) ? d.value.items : []));
 </script>
 
 <template>
  <MilkKitBlock class="milk-faq">
   <div class="milk-k-wrap milk-faq__grid">
-   <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title" align="stack" />
+   <MilkKitHead :data="d" eyebrow-field="eyebrow" title-field="title" align="stack" />
    <dl v-if="items.length" class="milk-faq__list">
     <div v-for="(item, index) in items" :key="index" data-motion-item class="milk-faq__row">
-     <dt><TbText :data="data" :field="`items.${index}.q`" class="milk-faq__q" /></dt>
-     <dd><TbRich :data="data" :field="`items.${index}.a`" class="milk-faq__a" /></dd>
+     <dt><TbText :data="d" :field="`items.${index}.q`" class="milk-faq__q" /></dt>
+     <dd><TbRich :data="d" :field="`items.${index}.a`" class="milk-faq__a" /></dd>
     </div>
    </dl>
   </div>

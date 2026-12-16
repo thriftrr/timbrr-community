@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock } from '../schema/define.js';
+import { MILK_BEAT_KEYS, MILK_FROM_OPTIONS, milkSourceDefault } from '../app/utils/milk-collections.js';
 
 // MILK (LUCI): a list of beats to play and lease (Doop "Track row"). Beats'
 // "Every beat" shelf and a tape's tracklist. A section head, an optional row
@@ -47,6 +48,18 @@ export default defineBlock({
  keywords: ['beats', 'tracks', 'tracklist', 'songs', 'instrumentals', 'lease', 'license', 'licence', 'audio', 'player', 'luci'],
  presets: [
   {
+   key: 'collection',
+   label: 'From the Beats collection',
+   description: 'Every beat in the Beats collection',
+   data: { from: 'collection', source: milkSourceDefault('beats', MILK_BEAT_KEYS), eyebrow: 'The shelf', title: 'Beats', price_style: 'lease' },
+  },
+  {
+   key: 'collection-release',
+   label: 'Tracklist (Releases page design)',
+   description: 'The beats on the release the page is for',
+   data: { from: 'collection', source: milkSourceDefault('beats', MILK_BEAT_KEYS), current: '{slug}', eyebrow: 'Tracklist', price_style: 'lease' },
+  },
+  {
    key: 'tracklist',
    label: 'Tape tracklist',
    description: 'A tape’s beats, each leasable, no chips',
@@ -62,6 +75,11 @@ export default defineBlock({
   },
  ],
  schema: z.object({
+  // Rows typed here, or the Beats collection; in the Releases page design
+  // `current` is {slug}: only the beats on that release.
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
+  current: z.string().max(200).default(''),
   eyebrow: z.string().max(80).default(''),
   title: z.string().max(160).default(''),
   aside: z.string().max(200).default(''),
@@ -71,7 +89,7 @@ export default defineBlock({
    .default([]),
   sort_label: z.string().max(40).default(''),
   show: z.int().min(1).max(60).default(8),
-  more_label: z.string().max(40).default('Show {n} more'),
+  more_label: z.string().max(40).default('Show [n] more'),
   price_style: z.enum(['from', 'lease']).default('from'),
   lease: z.int().min(0).max(10000).default(40),
   get_label: z.string().max(20).default('Get it'),
@@ -99,11 +117,15 @@ export default defineBlock({
    .default([]),
  }),
  fields: [
+  { key: 'from', label: 'Beats from', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Beats. Micah adds a beat there once and it shows on every list.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Beats, in their order. Up to 50.' },
+  { key: 'current', label: 'Only the release', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'In the Releases page design keep {slug}: only the beats on that release. Empty: every beat.' },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, placeholder: 'The shelf' },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'aside', label: 'Line beside the heading', widget: 'text', inline: true, placeholder: '14 beats · one player, it keeps going while you scroll' },
   {
    key: 'rows',
+   when: { from: { not: 'collection' } },
    label: 'Beats',
    widget: 'items',
    itemLabel: 'title',
@@ -134,7 +156,7 @@ export default defineBlock({
   },
   { key: 'sort_label', label: 'Sort label', widget: 'text', inline: true, placeholder: 'Newest ↓', help: 'Drawn as “Sort: Newest ↓” beside the chips. The rows stay in the order above.' },
   { key: 'show', label: 'Rows before Show more', widget: 'stepper', min: 1, max: 60 },
-  { key: 'more_label', label: 'Show more button', widget: 'text', inline: true, help: '{n} becomes how many more there are.' },
+  { key: 'more_label', label: 'Show more button', widget: 'text', inline: true, help: '[n] becomes how many more there are.' },
   {
    key: 'price_style',
    label: 'Price wording',
@@ -167,7 +189,7 @@ export default defineBlock({
   ],
   sort_label: 'Newest ↓',
   show: 8,
-  more_label: 'Show {n} more',
+  more_label: 'Show [n] more',
   price_style: 'from',
   lease: 40,
   get_label: 'Get it',

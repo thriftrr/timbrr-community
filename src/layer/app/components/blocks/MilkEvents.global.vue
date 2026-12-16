@@ -11,12 +11,35 @@
  const shows = useFieldShown();
  const canvas = useCanvas();
 
- const feature = computed(() => (props.data.feature?.on ? props.data.feature : null));
- const rows = computed(() => (props.data.items ?? []).map((item, index) => ({ item, index, href: safeHref(item.to) })).filter(({ item }) => canvas || hasWords(item.title) || hasWords(item.date)));
+ // From the Events collection: upcoming (or past) entries as the rows, the
+ // featured (or next) one as the flyer; with `current` (the Event page
+ // design's {slug}) the flyer is that event and its About follows.
+ const site = useTimbrrSite();
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_EVENT_KEYS);
+ useMilkReadOnly(fromCollection);
+ const today = milkToday(site?.value?.details?.timezone || 'America/Chicago');
+ const d = computed(() => {
+  const data = props.data;
+  if (!fromCollection.value || standIn.value) return data;
+  const off = { ...data.feature, on: false };
+  if (hasWords(data.current)) {
+   const one = milkCurrentEntry(entries.value, data.current, { canvas: Boolean(canvas) });
+   return { ...data, feature: one ? milkEventFeature(one, data.feature) : off, items: [], about: one ? milkRich(one, 'about') : null };
+  }
+  const list = milkEventsWhen(entries.value, today, data.past);
+  const lead = data.feature?.on && !data.past ? (list.find((entry) => milkSwitch(entry, 'featured')) ?? list[0] ?? null) : null;
+  const rest = list.filter((entry) => entry !== lead);
+  return { ...data, feature: lead ? milkEventFeature(lead, data.feature) : off, items: (data.max > 0 ? rest.slice(0, data.max) : rest).map((entry) => milkEventRow(entry, { action: data.action_label })) };
+ });
+
+ const feature = computed(() => (d.value.feature?.on ? d.value.feature : null));
+ const rows = computed(() => (d.value.items ?? []).map((item, index) => ({ item, index, href: safeHref(item.to) })).filter(({ item }) => canvas || hasWords(item.title) || hasWords(item.date)));
  const tags = computed(() => (feature.value?.tags ?? []).map((tag, index) => ({ tag, index })).filter(({ tag, index }) => shows(`feature.tags.${index}.text`, tag.text)));
  const facts = computed(() => (feature.value?.facts ?? []).map((fact, index) => ({ fact, index })).filter(({ fact }) => canvas || hasWords(fact.label) || hasWords(fact.value)));
- const hasHead = computed(() => shows('eyebrow', props.data.eyebrow) || shows('title', props.data.title));
- const asideLink = computed(() => hasWords(props.data.aside_label) || shows('aside_label', props.data.aside_label));
+ // An event's own page (`current`) is the flyer and its About: no head.
+ const hasHead = computed(() => !hasWords(d.value.current) && (shows('eyebrow', d.value.eyebrow) || shows('title', d.value.title)));
+ const asideLink = computed(() => hasWords(d.value.aside_label) || shows('aside_label', d.value.aside_label));
  const directions = computed(() => safeHref(feature.value?.directions_to));
  const canCalendar = computed(() => Boolean(feature.value?.date && /^\d{4}-\d{2}-\d{2}$/.test(feature.value.date)));
  const NuxtLink = resolveComponent('NuxtLink');
@@ -87,51 +110,52 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': data.past, 'milk-events--swipe': data.phone === 'swipe' }" :wall="data.wall">
+ <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': d.past, 'milk-events--swipe': d.phone === 'swipe' }" :wall="d.wall">
   <div class="milk-k-wrap">
    <MilkKitPaper v-if="feature" tag="article" :tilt="-0.6" tape="corners" class="milk-events__flyer">
     <MilkKitArt :image="feature.image" field="feature.image" :kind="feature.art_kind" tone="red" ratio="4x5" :caption="feature.art_caption" :alt="feature.title" sizes="(min-width: 1100px) 420px, 90vw" class="milk-events__poster" />
     <div class="milk-events__about">
      <div v-if="tags.length" class="milk-events__tags">
-      <MilkKitTag v-for="{ tag, index } in tags" :key="index" :tone="tag.tone === 'ink' ? 'ink' : 'brand'" :data="data" :field="`feature.tags.${index}.text`" />
+      <MilkKitTag v-for="{ tag, index } in tags" :key="index" :tone="tag.tone === 'ink' ? 'ink' : 'brand'" :data="d" :field="`feature.tags.${index}.text`" />
      </div>
-     <TbText v-if="shows('feature.when', feature.when)" :data="data" field="feature.when" tag="p" class="milk-events__when" />
-     <TbText v-if="shows('feature.title', feature.title)" :data="data" field="feature.title" tag="h2" class="milk-k-h milk-events__big" />
-     <TbText v-if="shows('feature.text', feature.text)" :data="data" field="feature.text" tag="p" class="milk-events__words" />
+     <TbText v-if="shows('feature.when', feature.when)" :data="d" field="feature.when" tag="p" class="milk-events__when" />
+     <TbText v-if="shows('feature.title', feature.title)" :data="d" field="feature.title" :tag="hasWords(d.current) ? 'h1' : 'h2'" class="milk-k-h milk-events__big" />
+     <TbText v-if="shows('feature.text', feature.text)" :data="d" field="feature.text" tag="p" class="milk-events__words" />
      <dl v-if="facts.length" class="milk-events__facts">
       <template v-for="{ index } in facts" :key="index">
-       <TbText :data="data" :field="`feature.facts.${index}.label`" tag="dt" />
-       <TbText :data="data" :field="`feature.facts.${index}.value`" tag="dd" />
+       <TbText :data="d" :field="`feature.facts.${index}.label`" tag="dt" />
+       <TbText :data="d" :field="`feature.facts.${index}.value`" tag="dd" />
       </template>
      </dl>
      <div class="milk-events__buttons">
-      <MilkKitButton v-if="shows('feature.calendar_label', feature.calendar_label)" tone="ink" type="button" :arrow="false" :disabled="!canvas && !canCalendar" :data="data" field="feature.calendar_label" @click="calendar" />
-      <MilkKitButton v-if="shows('feature.directions_label', feature.directions_label) && (directions || canvas)" tone="ink" :to="feature.directions_to" :new-tab="feature.directions_to_new_tab ?? null" :data="data" field="feature.directions_label" />
+      <MilkKitButton v-if="shows('feature.calendar_label', feature.calendar_label)" tone="ink" type="button" :arrow="false" :disabled="!canvas && !canCalendar" :data="d" field="feature.calendar_label" @click="calendar" />
+      <MilkKitButton v-if="shows('feature.directions_label', feature.directions_label) && (directions || canvas)" tone="ink" :to="feature.directions_to" :new-tab="feature.directions_to_new_tab ?? null" :data="d" field="feature.directions_label" />
      </div>
     </div>
    </MilkKitPaper>
+   <TbRich v-if="d.about" :data="d" field="about" class="milk-events__story" />
 
-   <MilkKitHead v-if="hasHead" :data="data" eyebrow-field="eyebrow" title-field="title" class="milk-events__head">
+   <MilkKitHead v-if="hasHead" :data="d" eyebrow-field="eyebrow" title-field="title" class="milk-events__head">
     <template v-if="asideLink" #aside>
-     <NuxtLink v-if="!canvas && safeHref(data.aside_to)?.startsWith('/')" :to="safeHref(data.aside_to)" class="milk-k-link"><TbText :data="data" field="aside_label" /></NuxtLink>
-     <a v-else-if="!canvas && safeHref(data.aside_to)" :href="safeHref(data.aside_to)" class="milk-k-link" v-bind="tabAttrs(safeHref(data.aside_to), data.aside_to_new_tab ?? null)"><TbText :data="data" field="aside_label" /></a>
-     <TbText v-else :data="data" field="aside_label" class="milk-k-link" />
+     <NuxtLink v-if="!canvas && safeHref(d.aside_to)?.startsWith('/')" :to="safeHref(d.aside_to)" class="milk-k-link"><TbText :data="d" field="aside_label" /></NuxtLink>
+     <a v-else-if="!canvas && safeHref(d.aside_to)" :href="safeHref(d.aside_to)" class="milk-k-link" v-bind="tabAttrs(safeHref(d.aside_to), d.aside_to_new_tab ?? null)"><TbText :data="d" field="aside_label" /></a>
+     <TbText v-else :data="d" field="aside_label" class="milk-k-link" />
     </template>
-    <template v-else-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" /></template>
+    <template v-else-if="shows('aside', d.aside)" #aside><TbText :data="d" field="aside" /></template>
    </MilkKitHead>
 
    <div v-if="rows.length" class="milk-events__rows">
     <component :is="rowIs(href)" v-for="{ item, index, href } in rows" :key="index" v-bind="rowAttrs(href, item)" data-motion-item class="milk-events__row" :class="{ 'milk-events__row--link': href }">
-     <TbText :data="data" :field="`items.${index}.date`" class="milk-events__date" />
+     <TbText :data="d" :field="`items.${index}.date`" class="milk-events__date" />
      <span class="milk-events__main">
-      <TbText :data="data" :field="`items.${index}.title`" class="milk-events__title" />
-      <TbText v-if="shows(`items.${index}.where`, item.where)" :data="data" :field="`items.${index}.where`" class="milk-events__where" :class="{ 'milk-events__where--wide': hasWords(item.where_phone) }" />
-      <TbText v-if="hasWords(item.where_phone)" :data="data" :field="`items.${index}.where_phone`" class="milk-events__where milk-events__where--phone" />
+      <TbText :data="d" :field="`items.${index}.title`" class="milk-events__title" />
+      <TbText v-if="shows(`items.${index}.where`, item.where)" :data="d" :field="`items.${index}.where`" class="milk-events__where" :class="{ 'milk-events__where--wide': hasWords(item.where_phone) }" />
+      <TbText v-if="hasWords(item.where_phone)" :data="d" :field="`items.${index}.where_phone`" class="milk-events__where milk-events__where--phone" />
      </span>
-     <TbText v-if="shows(`items.${index}.action`, item.action)" :data="data" :field="`items.${index}.action`" class="milk-events__go" />
+     <TbText v-if="shows(`items.${index}.action`, item.action)" :data="d" :field="`items.${index}.action`" class="milk-events__go" />
     </component>
    </div>
-   <p v-else-if="canvas" class="milk-k-hint milk-events__rows">Add the rows in the panel on the right.</p>
+   <p v-else-if="canvas && !hasWords(d.current)" class="milk-k-hint milk-events__rows">{{ fromCollection ? 'No events to show here yet.' : 'Add the rows in the panel on the right.' }}</p>
   </div>
  </MilkKitBlock>
 </template>
@@ -144,6 +168,11 @@
  .milk-k-block.milk-events--feature {
   padding-top: var(--site-space-above, 24px);
   padding-bottom: var(--site-space-below, 80px);
+ }
+
+ .milk-events__story {
+  max-width: 68ch;
+  margin: 56px auto 0;
  }
 
  .milk-events__flyer {

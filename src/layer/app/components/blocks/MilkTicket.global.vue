@@ -12,7 +12,7 @@
  // three next steps (the third by how it's delivered) and the help cards,
  // whose links are emails to Micah with the order number in the subject.
  //
- // Words fill in {order} {total} {handle} {email} {until} {name} on the site.
+ // Words fill in [order] [total] [handle] [email] [until] [name] on the site.
  // On the canvas they're typed into as they're kept, tokens and all, over the
  // design's sample order (LUCI-0142).
  import { milkSampleLines } from '../milk/BagLine.vue';
@@ -62,15 +62,17 @@
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?([AP])M$/i, (m, x) => `${x.toLowerCase()}m`);
   return `${day}, ${time}`;
  });
+ // [order] [total] [handle] [email] [until] [name] [countdown], or the older {order}… (milkFill).
  const fill = (value) =>
-  String(value ?? '')
-   .replaceAll('{order}', order.value?.number ?? '')
-   .replaceAll('{total}', milkMoney(order.value?.total ?? 0))
-   .replaceAll('{handle}', shownHandle.value)
-   .replaceAll('{email}', order.value?.email ?? '')
-   .replaceAll('{until}', until.value)
-   .replaceAll('{name}', milkShortName(oneLine.value) || 'piece')
-   .replaceAll('{countdown}', countdown.value);
+  milkFill(value, {
+   order: order.value?.number ?? '',
+   total: milkMoney(order.value?.total ?? 0),
+   handle: shownHandle.value,
+   email: order.value?.email ?? '',
+   until: until.value,
+   name: milkShortName(oneLine.value) || 'piece',
+   countdown: countdown.value,
+  });
 
  // A field's words: typed into on the canvas, filled in on the site.
  const Words = defineComponent({

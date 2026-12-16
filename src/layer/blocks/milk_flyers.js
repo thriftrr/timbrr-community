@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { defineBlock, imageSchema, richText, richTextSchema } from '../schema/define.js';
+import { collectionSourceSchema, defineBlock, imageSchema, richText, richTextSchema } from '../schema/define.js';
+import { MILK_FROM_OPTIONS, MILK_PRODUCT_CARD_KEYS, milkSourceDefault } from '../app/utils/milk-collections.js';
 import { MILK_ART_KINDS, MILK_ART_TONES } from '../app/utils/milk-art.js';
 
 // MILK (LUCI): product cards as photocopied flyers taped to the wall (Doop
@@ -68,6 +69,18 @@ export default defineBlock({
  has_items: true,
  keywords: ['products', 'shop', 'merch', 'flyers', 'cards', 'prints', 'originals', 'tees', 'hoodies', 'grid', 'row'],
  presets: [
+  {
+   key: 'wear-collection',
+   label: 'From the Wear collection',
+   description: 'Every piece in the Wear collection, in its order, filtered by the opener’s chips',
+   data: { layout: 'grid4', filterable: true, from: 'collection', source: milkSourceDefault('wear', MILK_PRODUCT_CARD_KEYS), cards: [] },
+  },
+  {
+   key: 'more-collection',
+   label: 'More like this (product page)',
+   description: 'On a Wear or Art page design: the others in the same category',
+   data: { eyebrow: 'More to wear', title: 'You might also like', layout: 'grid4', from: 'collection', source: milkSourceDefault('wear', MILK_PRODUCT_CARD_KEYS), current: '{slug}', match: 'category', max: 4, cards: [] },
+  },
   {
    key: 'home-merch',
    label: 'Merch row',
@@ -202,6 +215,15 @@ export default defineBlock({
    .regex(/^$|^[a-z][a-z0-9-]*$/)
    .default(''),
   filterable: z.boolean().default(false),
+  // Cards typed here, or a collection's entries (wear, art: docs in
+  // app/utils/milk-collections.js). On a product's page `current` is {slug}:
+  // that product is left out, and with `match` category only its category's
+  // others show, up to `max` (0: all).
+  from: z.enum(['typed', 'collection']).default('typed'),
+  source: collectionSourceSchema,
+  current: z.string().max(200).default(''),
+  match: z.enum(['none', 'category']).default('none'),
+  max: z.int().min(0).max(24).default(0),
   cards: z
    .array(
     z.object({
@@ -248,9 +270,15 @@ export default defineBlock({
   { key: 'aside_label', label: 'Link beside the title', widget: 'text', inline: true, placeholder: 'All art' },
   { key: 'aside_label_short', label: 'Link on phones', widget: 'text', inline: true, placeholder: 'All clothes', when: { aside_label: { filled: true } }, help: 'Shorter words for small screens. Empty: the link above.' },
   { key: 'aside_to', label: 'Link goes to', widget: 'text', link: true, placeholder: '/art', when: { aside_label: { filled: true } } },
+  { key: 'from', label: 'Cards from', widget: 'buttons', options: MILK_FROM_OPTIONS, help: 'A collection: Wear or Art. Micah edits the products there, and every wall that lists them follows.' },
+  { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'collection' }, help: 'Which collection, in what order, narrowed how (a Category, say). Up to 50.' },
+  { key: 'current', label: 'Leave out', widget: 'text', placeholder: '{slug}', when: { from: 'collection' }, help: 'On a product page design keep {slug}: that product is left out. Empty elsewhere.' },
+  { key: 'match', label: 'Only its category', widget: 'buttons', options: [{ label: 'All', value: 'none' }, { label: 'Same category', value: 'category' }], when: { from: 'collection', current: { filled: true } } },
+  { key: 'max', label: 'How many', widget: 'number', min: 0, max: 24, when: { from: 'collection' }, help: '0: all of them.' },
   {
    key: 'cards',
    label: 'Cards',
+   when: { from: { not: 'collection' } },
    widget: 'items',
    itemLabel: 'name',
    max: 24,
@@ -327,6 +355,7 @@ export default defineBlock({
   { key: 'filterable', label: 'Filtered by the opener’s chips', widget: 'switch' },
  ],
  defaults: {
+  source: milkSourceDefault('', MILK_PRODUCT_CARD_KEYS),
   eyebrow: '',
   title: '',
   aside: '',

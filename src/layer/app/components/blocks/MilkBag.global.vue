@@ -38,12 +38,13 @@
  const subtotal = computed(() => bagSubtotal(lines.value));
  const digitalOnly = computed(() => bagDigitalOnly(lines.value));
  const oneLine = computed(() => lines.value.find((line) => line.one));
- // {n} and the word after it: "1 thing", "2 things" (the word loses its s for one).
+ // [n] and the word after it: "1 thing", "2 things" (the word loses its s for one).
+ // [n] and [name], or the older {n} and {name} (utils/milk-collections.js milkFill).
  const fill = (value) =>
-  String(value ?? '')
-   .replace(/\{n\}(\s+)(\p{L}+?)s\b/gu, (all, space, word) => (count.value === 1 ? `1${space}${word}` : all))
-   .replaceAll('{n}', String(count.value))
-   .replaceAll('{name}', milkShortName(oneLine.value));
+  milkFill(
+   String(value ?? '').replace(/(?:\{n\}|\[n\])(\s+)(\p{L}+?)s\b/gu, (all, space, word) => (count.value === 1 ? `1${space}${word}` : all)),
+   { n: count.value, name: milkShortName(oneLine.value) },
+  );
 
  // ── How they want it ──
  const WAYS = { ship: 'Ship it', pickup: 'Pick up', digital: 'Digital' };

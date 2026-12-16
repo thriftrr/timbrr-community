@@ -11,10 +11,17 @@
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
+
+ // From a collection (Studio services): its entries, in its order, read by key
+ // (app/utils/milk-collections.js). Not typed into on the canvas.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_SERVICE_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, tiles: entries.value.map(milkServiceTile).slice(0, 9) } : props.data));
  const route = useRoute();
  const scope = useBlockScope();
 
- const tiles = computed(() => (props.data.tiles ?? []).map((tile, index) => ({ tile, index, need: (tile.need || tile.title || '').trim() })).filter(({ tile }) => canvas || hasWords(tile.title)));
+ const tiles = computed(() => (d.value.tiles ?? []).map((tile, index) => ({ tile, index, need: (tile.need || tile.title || '').trim() })).filter(({ tile }) => canvas || hasWords(tile.title)));
  const picked = ref([]);
  const on = (need) => Boolean(need) && picked.value.includes(need);
 
@@ -33,7 +40,7 @@
  const price = computed(() => {
   const { sum, ask } = typical.value;
   if (!sum) return 'ask';
-  const unit = (props.data.summary_unit ?? '').trim();
+  const unit = (d.value.summary_unit ?? '').trim();
   return `${milkMoney(sum)}${unit ? ` ${unit}` : ''}${ask ? ' + ask' : ''}`;
  });
 
@@ -69,8 +76,8 @@
 <template>
  <MilkKitBlock class="milk-services" anchor="pick">
   <div class="milk-k-wrap">
-   <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title">
-    <template v-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" class="milk-services__aside" /></template>
+   <MilkKitHead :data="d" eyebrow-field="eyebrow" title-field="title">
+    <template v-if="shows('aside', d.aside)" #aside><TbText :data="d" field="aside" class="milk-services__aside" /></template>
    </MilkKitHead>
 
    <div v-if="tiles.length" class="milk-services__grid">
@@ -90,10 +97,10 @@
       <span class="milk-services__check" aria-hidden="true">
        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"><path d="M5 12l5 5 9-10" /></svg>
       </span>
-      <TbText v-if="shows(`tiles.${index}.from`, tile.from)" :data="data" :field="`tiles.${index}.from`" class="milk-services__from" />
+      <TbText v-if="shows(`tiles.${index}.from`, tile.from)" :data="d" :field="`tiles.${index}.from`" class="milk-services__from" />
      </span>
-     <TbText :data="data" :field="`tiles.${index}.title`" class="milk-services__title" />
-     <TbText v-if="shows(`tiles.${index}.text`, tile.text)" :data="data" :field="`tiles.${index}.text`" class="milk-services__text" />
+     <TbText :data="d" :field="`tiles.${index}.title`" class="milk-services__title" />
+     <TbText v-if="shows(`tiles.${index}.text`, tile.text)" :data="d" :field="`tiles.${index}.text`" class="milk-services__text" />
     </component>
    </div>
    <p v-else-if="canvas" class="milk-k-hint milk-services__grid">Add the tiles in the panel on the right.</p>
@@ -103,9 +110,9 @@
      <template v-if="chosen.length">
       <b class="milk-services__count">{{ chosen.length }} picked:</b> {{ names }} · typically <b class="milk-services__price">{{ price }}</b>
      </template>
-     <TbText v-else :data="data" field="none_text" />
+     <TbText v-else :data="d" field="none_text" />
     </p>
-    <MilkKitButton v-if="shows('next_label', data.next_label)" tone="outline" size="sm" :to="data.next_to" :new-tab="data.next_to_new_tab ?? null" :data="data" field="next_label" />
+    <MilkKitButton v-if="shows('next_label', d.next_label)" tone="outline" size="sm" :to="d.next_to" :new-tab="d.next_to_new_tab ?? null" :data="d" field="next_label" />
    </div>
   </div>
  </MilkKitBlock>

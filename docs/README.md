@@ -263,7 +263,25 @@ the bag lives in the browser (`app/utils/milk-bag.js`, checked by
 `node layer/scripts/check-milk-bag.mjs`) and every bar and track row plays
 through one shared player (`app/utils/milk-audio.js`). The page's opener
 (LUCI title, Page opener, Item, Send order, Order ticket, Brief sent, and
-Beat tape's tape page) draws the page's one h1:
+Beat tape's tape page) draws the page's one h1.
+
+MILK's lists can come from the site's collections instead of typed rows
+(`from: 'collection'` and a `source`; `milk_item` `from: 'entry'`): Flyer
+wall and Item (wear, art), Events (events), Beat list (beats), Beat tape and
+Small cards' covers (releases), Pick what you need (services), Rate cards
+(rates) and Good to know (faq). Entries are read by fixed field keys
+(`app/utils/milk-collections.js`, checked by
+`node layer/scripts/check-milk-collections.mjs`); `useMilkEntries` asks for
+up to 24 of them (the studio sends twelve a list, so it asks twice), and the
+words drawn from a collection aren't editable on the canvas. In a
+collection's page design a text field holds `{slug}` (`current`, Item's
+`entry_slug`) and the block finds that entry: Item draws it, Flyer wall
+leaves it out (`match: 'category'`: its category's others), Events draws it
+as the flyer with its About, Beat list keeps the beats whose Release is it,
+Beat tape is it, Small cards leave it out. MILK's own placeholders are in
+square brackets (`[n]`, `[name]`, `[order]`), since a collection's pages drop
+a `{token}` that names nothing; the older curly ones still work elsewhere.
+Typed is the default, so saved pages draw as before:
 
 - `milk_header` LUCI header: LUCI's sticky bar (menu button, Wear · Art ·
   Sound, the — LUCI — wordmark, Start a project and the bag with its count)

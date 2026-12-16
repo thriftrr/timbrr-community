@@ -83,7 +83,7 @@
  const drawerCount = computed(() => bagCount(lines.value));
  const subtotal = computed(() => milkMoney(bagSubtotal(lines.value)));
  const oneLine = computed(() => lines.value.find((line) => line.one));
- const oneNote = computed(() => String(props.data.drawer_one_note ?? '').replaceAll('{name}', milkShortName(oneLine.value)));
+ const oneNote = computed(() => milkFill(props.data.drawer_one_note, { name: milkShortName(oneLine.value) }));
 
  const focusables = (el) => (el ? [...el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((node) => node.offsetParent !== null || node === document.activeElement) : []);
 

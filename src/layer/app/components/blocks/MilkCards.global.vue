@@ -10,10 +10,23 @@
  const shows = useFieldShown();
  const canvas = useCanvas();
 
- const look = computed(() => (props.data.look === 'covers' ? 'covers' : 'sketch'));
- const cards = computed(() => (props.data.cards ?? []).map((card, index) => ({ card, index, href: canvas ? undefined : safeHref(card.to) })).filter(({ card }) => canvas || hasWords(card.title) || hasWords(card.text)));
- const hasHead = computed(() => shows('eyebrow', props.data.eyebrow) || shows('title', props.data.title));
- const asideHref = computed(() => (canvas ? undefined : safeHref(props.data.aside_to)));
+ // From the Releases collection (covers): each release a cover card linking
+ // to its page; `current` (a Releases page design's {slug}) leaves that one
+ // out, and `max` keeps the first few.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_RELEASE_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => {
+  if (!fromCollection.value || standIn.value) return props.data;
+  const slug = milkCurrentSlug(props.data.current);
+  const list = entries.value.filter((entry) => !slug || entry.slug !== slug).map(milkReleaseCard);
+  return { ...props.data, cards: props.data.max > 0 ? list.slice(0, props.data.max) : list.slice(0, 8) };
+ });
+
+ const look = computed(() => (d.value.look === 'covers' ? 'covers' : 'sketch'));
+ const cards = computed(() => (d.value.cards ?? []).map((card, index) => ({ card, index, href: canvas ? undefined : safeHref(card.to) })).filter(({ card }) => canvas || hasWords(card.title) || hasWords(card.text)));
+ const hasHead = computed(() => shows('eyebrow', d.value.eyebrow) || shows('title', d.value.title));
+ const asideHref = computed(() => (canvas ? undefined : safeHref(d.value.aside_to)));
  const NuxtLink = resolveComponent('NuxtLink');
  const is = (href, fallback = 'div') => (!href ? fallback : href.startsWith('/') ? NuxtLink : 'a');
  const attrs = (href, choice) => (!href ? {} : href.startsWith('/') ? { to: href } : { href, ...tabAttrs(href, choice ?? null) });
@@ -22,9 +35,9 @@
 <template>
  <MilkKitBlock class="milk-cards" :class="`milk-cards--${look}`">
   <div class="milk-k-wrap">
-   <MilkKitHead v-if="hasHead" :data="data" eyebrow-field="eyebrow" title-field="title" class="milk-cards__head">
-    <template v-if="shows('aside_label', data.aside_label)" #aside>
-     <component :is="is(asideHref, 'span')" v-bind="attrs(asideHref, data.aside_to_new_tab)" class="milk-k-link"><TbText :data="data" field="aside_label" /></component>
+   <MilkKitHead v-if="hasHead" :data="d" eyebrow-field="eyebrow" title-field="title" class="milk-cards__head">
+    <template v-if="shows('aside_label', d.aside_label)" #aside>
+     <component :is="is(asideHref, 'span')" v-bind="attrs(asideHref, d.aside_to_new_tab)" class="milk-k-link"><TbText :data="d" field="aside_label" /></component>
     </template>
    </MilkKitHead>
 
@@ -51,17 +64,17 @@
        </span>
       </template>
      </div>
-     <TbText v-if="shows(`cards.${index}.label`, card.label)" :data="data" :field="`cards.${index}.label`" class="milk-cards__label" />
-     <TbText v-if="shows(`cards.${index}.title`, card.title)" :data="data" :field="`cards.${index}.title`" tag="h3" class="milk-cards__title" />
-     <TbText v-if="shows(`cards.${index}.text`, card.text)" :data="data" :field="`cards.${index}.text`" tag="p" class="milk-cards__text" />
+     <TbText v-if="shows(`cards.${index}.label`, card.label)" :data="d" :field="`cards.${index}.label`" class="milk-cards__label" />
+     <TbText v-if="shows(`cards.${index}.title`, card.title)" :data="d" :field="`cards.${index}.title`" tag="h3" class="milk-cards__title" />
+     <TbText v-if="shows(`cards.${index}.text`, card.text)" :data="d" :field="`cards.${index}.text`" tag="p" class="milk-cards__text" />
     </div>
    </div>
 
    <div v-else class="milk-cards__covers">
     <component :is="is(href)" v-for="{ card, index, href } in cards" :key="index" v-bind="attrs(href, card.to_new_tab)" data-motion-item class="milk-cards__item">
      <MilkKitArt :image="card.image" :field="`cards.${index}.image`" :kind="card.art_kind" :tone="card.art_tone" ratio="1x1" caption="Cover" :alt="card.title" sizes="(min-width: 1120px) 260px, 45vw" />
-     <TbText :data="data" :field="`cards.${index}.title`" tag="h3" class="milk-cards__name" />
-     <TbText v-if="shows(`cards.${index}.meta`, card.meta)" :data="data" :field="`cards.${index}.meta`" class="milk-cards__meta" />
+     <TbText :data="d" :field="`cards.${index}.title`" tag="h3" class="milk-cards__name" />
+     <TbText v-if="shows(`cards.${index}.meta`, card.meta)" :data="d" :field="`cards.${index}.meta`" class="milk-cards__meta" />
     </component>
    </div>
    <p v-if="!cards.length && canvas" class="milk-k-hint">Add the cards in the panel on the right.</p>

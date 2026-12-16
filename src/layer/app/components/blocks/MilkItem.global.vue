@@ -28,6 +28,15 @@
  const NuxtLink = resolveComponent('NuxtLink');
  const bag = useMilkBag();
 
+ // From an entry (the Wear or Art page design, `entry_slug` {slug}): the
+ // product is that entry's (app/utils/milk-collections.js milkProductItem),
+ // over this block's own words; on the canvas with no entry, the first.
+ const fromEntry = computed(() => props.data.from === 'entry');
+ const { entries, standIn } = await useMilkEntries(() => (fromEntry.value ? props.data.source : null), MILK_PRODUCT_ITEM_KEYS);
+ useMilkReadOnly(fromEntry);
+ const entry = computed(() => (fromEntry.value && !standIn.value ? milkCurrentEntry(entries.value, props.data.entry_slug, { canvas: Boolean(canvas) }) : null));
+ const d = computed(() => (entry.value ? milkProductItem(entry.value, props.data.source?.collection, props.data) : props.data));
+
  function linkTo(to, newTab) {
   const address = safeHref(to);
   if (!address) return { is: 'span', attrs: {} };
@@ -36,7 +45,7 @@
  }
 
  // ── Photos ──
- const gallery = computed(() => props.data.gallery ?? []);
+ const gallery = computed(() => d.value.gallery ?? []);
  // The thumbnails keep their order; the one in the big slot is marked.
  const shown = ref(0);
  const mainIndex = computed(() => (shown.value < gallery.value.length ? shown.value : 0));
@@ -55,7 +64,7 @@
   window.scrollTo({ top: Math.max(0, window.scrollY + top - room), behavior: reduced ? 'auto' : 'smooth' });
  };
  const photoOf = (index) => gallery.value[index] ?? {};
- const altOf = (index, where) => `${props.data.name || 'Photo'}${where ? `, ${where}` : ''}`;
+ const altOf = (index, where) => `${d.value.name || 'Photo'}${where ? `, ${where}` : ''}`;
 
  // The phone carousel's dots follow the swipe.
  const track = ref(null);
@@ -73,28 +82,28 @@
  };
 
  // ── Words ──
- const crumbs = computed(() => (props.data.crumbs ?? []).flatMap((crumb, index) => (canvas || hasWords(crumb.label) ? [{ crumb, index }] : [])));
- const tags = computed(() => (props.data.tags ?? []).flatMap((tag, index) => (canvas || hasWords(tag.text) ? [{ tag, index }] : [])));
- const specs = computed(() => (props.data.specs ?? []).flatMap((spec, index) => (canvas || hasWords(spec.value) ? [{ spec, index }] : [])));
- const delivery = computed(() => (props.data.delivery ?? []).flatMap((row, index) => (canvas || hasWords(row.text) ? [{ row, index }] : [])));
- const one = computed(() => Boolean(props.data.one));
- const sold = computed(() => Boolean(props.data.sold));
- const held = computed(() => !sold.value && Boolean(props.data.hold));
- const holdNote = computed(() => one.value && !sold.value && !held.value && shows('one_note', props.data.one_note));
- const heldNote = computed(() => held.value && shows('hold_text', props.data.hold_text));
- const hasStory = computed(() => shows('story_title', props.data.story_title) || shows('story', props.data.story) || shows('story_small', props.data.story_small));
- const back = computed(() => (shows('back_label', props.data.back_label) ? linkTo(props.data.back_to, props.data.back_to_new_tab) : null));
+ const crumbs = computed(() => (d.value.crumbs ?? []).flatMap((crumb, index) => (canvas || hasWords(crumb.label) ? [{ crumb, index }] : [])));
+ const tags = computed(() => (d.value.tags ?? []).flatMap((tag, index) => (canvas || hasWords(tag.text) ? [{ tag, index }] : [])));
+ const specs = computed(() => (d.value.specs ?? []).flatMap((spec, index) => (canvas || hasWords(spec.value) ? [{ spec, index }] : [])));
+ const delivery = computed(() => (d.value.delivery ?? []).flatMap((row, index) => (canvas || hasWords(row.text) ? [{ row, index }] : [])));
+ const one = computed(() => Boolean(d.value.one));
+ const sold = computed(() => Boolean(d.value.sold));
+ const held = computed(() => !sold.value && Boolean(d.value.hold));
+ const holdNote = computed(() => one.value && !sold.value && !held.value && shows('one_note', d.value.one_note));
+ const heldNote = computed(() => held.value && shows('hold_text', d.value.hold_text));
+ const hasStory = computed(() => shows('story_title', d.value.story_title) || shows('story', d.value.story) || shows('story_small', d.value.story_small));
+ const back = computed(() => (shows('back_label', d.value.back_label) ? linkTo(d.value.back_to, d.value.back_to_new_tab) : null));
 
  // ── Sizes and the bag ──
- const sizes = computed(() => (props.data.sizes ?? []).filter((size) => canvas || hasWords(size.label)));
+ const sizes = computed(() => (d.value.sizes ?? []).filter((size) => canvas || hasWords(size.label)));
  const size = ref('');
  const slug = (value) =>
   String(value ?? '')
    .toLowerCase()
    .replace(/[^a-z0-9]+/g, '-')
    .replace(/^-|-$/g, '');
- const id = computed(() => props.data.product_id || slug(props.data.name) || 'item');
- const kind = computed(() => (MILK_KINDS.includes(props.data.kind) ? props.data.kind : 'other'));
+ const id = computed(() => d.value.product_id || slug(d.value.name) || 'item');
+ const kind = computed(() => (MILK_KINDS.includes(d.value.kind) ? d.value.kind : 'other'));
  // A size can carry its own price (a print: 11×14 $35, 18×24 $60). Then the
  // picked size's price is shown and charged, and the bag line is the size's
  // label alone, as milk_flyers writes it, so a print added from its flyer and
@@ -102,13 +111,13 @@
  // (from $35), else the price.
  const sizedPrices = computed(() => sizes.value.some((item) => Number(item.price) > 0));
  const pickedPrice = computed(() => Number(sizes.value.find((item) => item.label === size.value)?.price) || 0);
- const unitPrice = computed(() => pickedPrice.value || Number(props.data.price) || 0);
- const price = computed(() => (pickedPrice.value ? milkMoney(pickedPrice.value) : hasWords(props.data.price_label) ? props.data.price_label : milkMoney(Number(props.data.price) || 0)));
- const priced = computed(() => Number(props.data.price) > 0 || sizes.value.some((item) => !item.out && Number(item.price) > 0));
+ const unitPrice = computed(() => pickedPrice.value || Number(d.value.price) || 0);
+ const price = computed(() => (pickedPrice.value ? milkMoney(pickedPrice.value) : hasWords(d.value.price_label) ? d.value.price_label : milkMoney(Number(d.value.price) || 0)));
+ const priced = computed(() => Number(d.value.price) > 0 || sizes.value.some((item) => !item.out && Number(item.price) > 0));
  const option = computed(() => {
-  if (one.value) return ['1 of 1', props.data.fit_short].filter(hasWords).join(' · ');
+  if (one.value) return ['1 of 1', d.value.fit_short].filter(hasWords).join(' · ');
   if (sizedPrices.value) return size.value;
-  return [props.data.color, size.value ? `Size ${size.value}` : ''].filter(hasWords).join(' · ');
+  return [d.value.color, size.value ? `Size ${size.value}` : ''].filter(hasWords).join(' · ');
  });
  const inBag = computed(() => one.value && bag.lines.some((line) => line.id === id.value));
  const needsSize = computed(() => sizes.value.length > 0 && !size.value);
@@ -126,8 +135,8 @@
   if (state.value === 'hold') return 'On hold';
   if (state.value === 'price') return 'No price yet. Soon.';
   if (state.value === 'in') return 'In the stash';
-  if (state.value === 'added') return props.data.added_label || 'Added ✓';
-  return props.data.add_label || (one.value ? 'Grab it' : 'Grab one');
+  if (state.value === 'added') return d.value.added_label || 'Added ✓';
+  return d.value.add_label || (one.value ? 'Grab it' : 'Grab one');
  });
 
  function add() {
@@ -141,15 +150,15 @@
   adding = true;
   const lines = addToBag({
    id: id.value,
-   name: props.data.name,
-   short: props.data.short_name,
+   name: d.value.name,
+   short: d.value.short_name,
    option: option.value,
    qty: 1,
    price: unitPrice.value,
    kind: kind.value,
    one: one.value,
    digital: false,
-   thumb: safeSrc(first.image?.src) ? { src: first.image.src, alt: first.image.alt || props.data.name } : null,
+   thumb: safeSrc(first.image?.src) ? { src: first.image.src, alt: first.image.alt || d.value.name } : null,
    art: { kind: first.art_kind, tone: first.art_tone, print: first.art_print },
    to: route.path,
   });
@@ -200,8 +209,8 @@
    <nav v-if="crumbs.length" class="milk-item__crumbs" aria-label="Breadcrumb">
     <template v-for="({ crumb, index }, at) in crumbs" :key="index">
      <span v-if="at > 0" class="milk-item__sep" :class="{ 'milk-item__last': at === crumbs.length - 1 }" aria-hidden="true"> / </span>
-     <b v-if="at === crumbs.length - 1" class="milk-item__last" aria-current="page"><TbText :data="data" :field="`crumbs.${index}.label`" /></b>
-     <component :is="linkTo(crumb.to, crumb.to_new_tab).is" v-else v-bind="linkTo(crumb.to, crumb.to_new_tab).attrs" class="milk-item__crumb"><TbText :data="data" :field="`crumbs.${index}.label`" /></component>
+     <b v-if="at === crumbs.length - 1" class="milk-item__last" aria-current="page"><TbText :data="d" :field="`crumbs.${index}.label`" /></b>
+     <component :is="linkTo(crumb.to, crumb.to_new_tab).is" v-else v-bind="linkTo(crumb.to, crumb.to_new_tab).attrs" class="milk-item__crumb"><TbText :data="d" :field="`crumbs.${index}.label`" /></component>
     </template>
    </nav>
 
@@ -252,34 +261,34 @@
 
     <div class="milk-item__buy">
      <div v-if="tags.length" class="milk-item__tags">
-      <MilkKitTag v-for="{ tag, index } in tags" :key="index" :tone="tag.tone" :data="data" :field="`tags.${index}.text`" />
+      <MilkKitTag v-for="{ tag, index } in tags" :key="index" :tone="tag.tone" :data="d" :field="`tags.${index}.text`" />
      </div>
      <div class="milk-item__head">
-      <TbText :data="data" field="name" :tag="heading" class="milk-k-h milk-item__name" />
+      <TbText :data="d" field="name" :tag="heading" class="milk-k-h milk-item__name" />
       <p class="milk-item__price">{{ price }}</p>
      </div>
 
      <dl v-if="specs.length" class="milk-item__specs">
       <template v-for="{ spec, index } in specs" :key="index">
        <dt>
-        <TbText :data="data" :field="`specs.${index}.label`" :class="{ 'milk-item__wideonly': hasWords(spec.label_short) }" />
-        <TbText v-if="hasWords(spec.label_short)" :data="data" :field="`specs.${index}.label_short`" class="milk-item__phoneonly" />
+        <TbText :data="d" :field="`specs.${index}.label`" :class="{ 'milk-item__wideonly': hasWords(spec.label_short) }" />
+        <TbText v-if="hasWords(spec.label_short)" :data="d" :field="`specs.${index}.label_short`" class="milk-item__phoneonly" />
        </dt>
        <dd>
-        <TbText :data="data" :field="`specs.${index}.value`" :class="{ 'milk-item__wideonly': hasWords(spec.value_short) }" />
-        <TbText v-if="hasWords(spec.value_short)" :data="data" :field="`specs.${index}.value_short`" class="milk-item__phoneonly" />
+        <TbText :data="d" :field="`specs.${index}.value`" :class="{ 'milk-item__wideonly': hasWords(spec.value_short) }" />
+        <TbText v-if="hasWords(spec.value_short)" :data="d" :field="`specs.${index}.value_short`" class="milk-item__phoneonly" />
        </dd>
       </template>
      </dl>
 
      <div v-if="holdNote" class="milk-item__hold">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-      <TbRich :data="data" field="one_note" class="milk-item__hold-text" />
+      <TbRich :data="d" field="one_note" class="milk-item__hold-text" />
      </div>
 
      <div v-if="heldNote" class="milk-item__hold">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-      <TbText :data="data" field="hold_text" tag="p" class="milk-item__hold-text" />
+      <TbText :data="d" field="hold_text" tag="p" class="milk-item__hold-text" />
      </div>
 
      <div v-if="sizes.length && !sold && !held" class="milk-item__sizes">
@@ -301,13 +310,13 @@
        :aria-live="'polite'"
        @click="add"
       >{{ label }}</MilkKitButton>
-      <TbText v-if="shows('small', data.small)" :data="data" field="small" tag="p" class="milk-item__small" />
+      <TbText v-if="shows('small', d.small)" :data="d" field="small" tag="p" class="milk-item__small" />
      </div>
 
      <div v-if="delivery.length" class="milk-item__how">
       <div v-for="{ row, index } in delivery" :key="index" class="milk-item__how-row">
-       <TbText :data="data" :field="`delivery.${index}.label`" tag="b" />
-       <TbText :data="data" :field="`delivery.${index}.text`" />
+       <TbText :data="d" :field="`delivery.${index}.label`" tag="b" />
+       <TbText :data="d" :field="`delivery.${index}.text`" />
       </div>
      </div>
     </div>
@@ -315,13 +324,13 @@
 
    <div v-if="hasStory" class="milk-item__story">
     <div class="milk-item__story-head">
-     <MilkKitEyebrow :data="data" field="story_eyebrow" />
-     <TbText v-if="shows('story_title', data.story_title)" :data="data" field="story_title" tag="h2" class="milk-k-h milk-item__story-title" />
+     <MilkKitEyebrow :data="d" field="story_eyebrow" />
+     <TbText v-if="shows('story_title', d.story_title)" :data="d" field="story_title" tag="h2" class="milk-k-h milk-item__story-title" />
     </div>
     <div class="milk-item__story-body">
-     <TbRich v-if="shows('story', data.story)" :data="data" field="story" class="milk-item__story-text" />
-     <TbText v-if="shows('story_small', data.story_small)" :data="data" field="story_small" tag="p" class="milk-item__story-small" />
-     <component :is="back.is" v-if="back" v-bind="back.attrs" class="milk-k-link milk-item__back"><span aria-hidden="true">← </span><TbText :data="data" field="back_label" /></component>
+     <TbRich v-if="shows('story', d.story)" :data="d" field="story" class="milk-item__story-text" />
+     <TbText v-if="shows('story_small', d.story_small)" :data="d" field="story_small" tag="p" class="milk-item__story-small" />
+     <component :is="back.is" v-if="back" v-bind="back.attrs" class="milk-k-link milk-item__back"><span aria-hidden="true">← </span><TbText :data="d" field="back_label" /></component>
     </div>
    </div>
   </div>
@@ -329,7 +338,7 @@
   <!-- Phone: the sticky buy bar -->
   <div v-if="!canvas" class="milk-item__bar" :class="{ 'milk-item__bar--on': barShown }" :aria-hidden="barShown ? undefined : 'true'">
    <div class="milk-item__bar-words">
-    <span class="milk-item__bar-note">{{ held ? 'On hold' : one ? '1 of 1' : size ? `Size ${size}` : data.color }}</span>
+    <span class="milk-item__bar-note">{{ held ? 'On hold' : one ? '1 of 1' : size ? `Size ${size}` : d.color }}</span>
     <span class="milk-item__bar-price">{{ price }}</span>
    </div>
    <MilkKitButton

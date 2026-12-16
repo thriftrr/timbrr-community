@@ -2,27 +2,34 @@
  // MILK (LUCI): rate cards (blocks/milk_rates.js), a port of Doop's
  // "Rate card": three or four across under a section head.
  const props = defineProps({ data: { type: Object, required: true } });
+
+ // From a collection (Studio rates): its entries, in its order, read by key
+ // (app/utils/milk-collections.js). Not typed into on the canvas.
+ const fromCollection = computed(() => props.data.from === 'collection');
+ const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_RATE_KEYS);
+ useMilkReadOnly(fromCollection);
+ const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, cards: entries.value.map(milkRateCard).slice(0, 4) } : props.data));
  const shows = useFieldShown();
- const cards = computed(() => (Array.isArray(props.data.cards) ? props.data.cards : []));
+ const cards = computed(() => (Array.isArray(d.value.cards) ? d.value.cards : []));
 </script>
 
 <template>
  <MilkKitBlock class="milk-rates">
   <div class="milk-k-wrap">
-   <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title">
-    <template v-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" /></template>
+   <MilkKitHead :data="d" eyebrow-field="eyebrow" title-field="title">
+    <template v-if="shows('aside', d.aside)" #aside><TbText :data="d" field="aside" /></template>
    </MilkKitHead>
    <div v-if="cards.length" class="milk-rates__row" :class="`milk-rates__row--${Math.min(Math.max(cards.length, 2), 4)}`">
     <article v-for="(card, index) in cards" :key="index" data-motion-item class="milk-rates__card" :class="{ 'milk-rates__card--featured': card.featured }">
-     <TbText :data="data" :field="`cards.${index}.service`" tag="h3" class="milk-rates__service" />
+     <TbText :data="d" :field="`cards.${index}.service`" tag="h3" class="milk-rates__service" />
      <p v-if="shows(`cards.${index}.price`, card.price) || shows(`cards.${index}.unit`, card.unit)" class="milk-rates__price">
-      <TbText v-if="shows(`cards.${index}.price`, card.price)" :data="data" :field="`cards.${index}.price`" tag="b" />
-      <TbText v-if="shows(`cards.${index}.unit`, card.unit)" :data="data" :field="`cards.${index}.unit`" />
+      <TbText v-if="shows(`cards.${index}.price`, card.price)" :data="d" :field="`cards.${index}.price`" tag="b" />
+      <TbText v-if="shows(`cards.${index}.unit`, card.unit)" :data="d" :field="`cards.${index}.unit`" />
      </p>
-     <TbText v-if="shows(`cards.${index}.text`, card.text)" :data="data" :field="`cards.${index}.text`" tag="p" class="milk-rates__text" />
+     <TbText v-if="shows(`cards.${index}.text`, card.text)" :data="d" :field="`cards.${index}.text`" tag="p" class="milk-rates__text" />
      <p v-if="shows(`cards.${index}.policy`, card.policy)" class="milk-rates__policy">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5" /></svg>
-      <TbText :data="data" :field="`cards.${index}.policy`" />
+      <TbText :data="d" :field="`cards.${index}.policy`" />
      </p>
     </article>
    </div>

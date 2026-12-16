@@ -61,7 +61,7 @@ export default defineBlock({
   { key: 'deadline_label', label: 'Deadline row', widget: 'text', section: 'The ticket' },
   { key: 'references_label', label: 'References row', widget: 'text', section: 'The ticket' },
   { key: 'details_label', label: 'About it row', widget: 'text', section: 'The ticket' },
-  { key: 'copy_line', label: 'Copy line', widget: 'text', section: 'The ticket', help: '{email} is the address they gave.' },
+  { key: 'copy_line', label: 'Copy line', widget: 'text', section: 'The ticket', help: '[email] is the address they gave.' },
  ],
  defaults: {
   eyebrow: 'Brief sent',
@@ -80,7 +80,7 @@ export default defineBlock({
   deadline_label: 'Need it by',
   references_label: 'Sounds like',
   details_label: 'Project',
-  copy_line: 'A copy went to {email}.',
+  copy_line: 'A copy went to [email].',
  },
  wys: { eyebrow: [], title: [], lead: [], 'facts.*.label': [], 'facts.*.title': [], 'facts.*.text': [], button_label: [], note: [], ticket_eyebrow: [] },
 });
