@@ -67,7 +67,7 @@ export default defineBlock({
      eyebrow: 'Next opening',
      title: 'Week of Jan 12',
      text: "Mixes turn around in about a week. Tell me what you're making and I'll come back with a price and a date.",
-     button_label: 'Start a project',
+     button_label: "Let's make something",
      button_to: '#brief',
      small: '↕ Sticks to the right edge as you scroll · No account needed',
     }),
@@ -213,7 +213,7 @@ export default defineBlock({
    { label: 'One-off Clothing', count: '5', to: '/wear/one-offs' },
    { label: 'Stickers', count: '4', to: '/wear/stickers' },
   ],
-  strip: 'How buying works: add to bag → send the order → pay me on Venmo. No card forms.',
+  strip: 'How buying works: grab it → send the order → pay me on Venmo. No card forms.',
   chips: [
    { label: 'All', value: 'all' },
    { label: 'Tees', value: 'tees' },

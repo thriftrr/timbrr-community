@@ -132,7 +132,7 @@
        <MilkKitOption :state="added === entry.index ? 'on' : 'off'" @pick="lease(entry)">{{ data.lease_label }} · {{ milkMoney(entry.price) }}</MilkKitOption>
        <component :is="exclusive.is" v-bind="exclusive.attrs" class="milk-k-option milk-tracks__exclusive">{{ data.exclusive_label }}</component>
       </div>
-      <p v-if="added === entry.index" class="milk-tracks__added" role="status">In your bag.</p>
+      <p v-if="added === entry.index" class="milk-tracks__added" role="status">In the bag.</p>
       <TbText v-if="shows('licence_note', data.licence_note)" :data="data" field="licence_note" tag="p" class="milk-tracks__note" />
      </div>
     </template>

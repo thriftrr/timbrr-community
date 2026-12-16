@@ -22,6 +22,8 @@
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
  const shows = useFieldShown();
+ // The menu's foot button has its own words; empty, it borrows the header link's.
+ const menuCta = computed(() => (canvas || hasWords(props.data.menu_cta_label) ? 'menu_cta_label' : 'cta_label'));
  const route = useRoute();
  const bag = useMilkBag();
  const NuxtLink = resolveComponent('NuxtLink');
@@ -205,7 +207,7 @@
     <component :is="linkTo(data.cta_to, data.cta_to_new_tab).is" v-if="shows('cta_label', data.cta_label)" v-bind="linkTo(data.cta_to, data.cta_to_new_tab)" class="milk-header__cta">
      <TbText :data="data" field="cta_label" />
     </component>
-    <a :href="safeHref(data.bag_to) || '#'" class="milk-header__bag" :aria-label="`${data.bag_label || 'Bag'}${count ? `, ${count} ${count === 1 ? 'thing' : 'things'}` : ', empty'}`" aria-haspopup="dialog" @click="bagClick">
+    <a :href="safeHref(data.bag_to) || '#'" class="milk-header__bag" :aria-label="`${data.bag_label || 'Stash'}${count ? `, ${count} ${count === 1 ? 'thing' : 'things'}` : ', empty'}`" aria-haspopup="dialog" @click="bagClick">
      <span class="milk-header__word"><TbText :data="data" field="bag_label" /></span>
      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 8h16l-1.5 13h-13z" /><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2" /></svg>
      <b v-if="count" class="milk-header__count" aria-hidden="true">{{ count }}</b>
@@ -256,8 +258,8 @@
      <div v-if="data.social?.length" class="milk-header__social">
       <component :is="linkTo(row.to, row.to_new_tab).is" v-for="(row, index) in data.social" :key="index" v-bind="linkTo(row.to, row.to_new_tab)"><TbText :data="data" :field="`social.${index}.label`" /> →</component>
      </div>
-     <div v-if="shows('cta_label', data.cta_label)" class="milk-header__go">
-      <MilkKitButton :to="data.cta_to" :new-tab="data.cta_to_new_tab ?? null" :data="data" field="cta_label" />
+     <div v-if="shows(menuCta, data[menuCta])" class="milk-header__go">
+      <MilkKitButton :to="data.cta_to" :new-tab="data.cta_to_new_tab ?? null" :data="data" :field="menuCta" />
      </div>
      <p class="milk-header__phone">
       <span v-if="data.pay?.handle"><b>Venmo</b> {{ data.pay.handle }}</span>

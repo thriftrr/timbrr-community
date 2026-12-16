@@ -5,9 +5,9 @@ import { MILK_ART_KINDS, MILK_ART_TONES } from '../app/utils/milk-art.js';
 // MILK (LUCI): a product's page. The photos (a big one and four thumbnails
 // that swap into it; a swipe carousel on a phone), the tags, name and price,
 // a typed spec table, the 1-of-1 hold note, sizes when it comes in sizes,
-// Add to bag (through the kit's bag; off while it's sold, on hold, or has
+// Grab one (through the kit's bag; off while it's sold, on hold, or has
 // no price yet), how it gets to you, and under a rule
-// the story of the piece. On a phone a bar with the price and Add to bag
+// the story of the piece. On a phone a bar with the price and Grab one
 // sticks to the bottom once the main button is out of view.
 const ART_KINDS = MILK_ART_KINDS.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }));
 const ART_TONES = [
@@ -37,16 +37,16 @@ const plain = (text) => ({ type: 'text', text });
 export default defineBlock({
  type: 'milk_item',
  label: 'Item',
- description: 'A product page: photos, price, details, sizes and Add to bag',
+ description: 'A product page: photos, price, details, sizes and Grab one',
  category: 'common',
  icon: 'gallery',
  owner: 'MILK',
- keywords: ['product', 'item', 'shop', 'buy', 'add to bag', 'one of one', 'jacket', 'hoodie', 'sizes', 'gallery'],
+ keywords: ['product', 'item', 'shop', 'buy', 'add to bag', 'grab one', 'one of one', 'jacket', 'hoodie', 'sizes', 'gallery'],
  presets: [
   {
    key: 'tee',
    label: 'Tee or hoodie',
-   description: 'A printed piece in sizes: Add to bag waits for a size',
+   description: 'A printed piece in sizes: Grab one waits for a size',
    data: {
     product_id: 'luci-hoodie',
     crumbs: [
@@ -66,6 +66,7 @@ export default defineBlock({
     price: 65,
     price_label: '',
     kind: 'hoodie',
+    add_label: 'Grab one',
     one: false,
     sold: false,
     hold: false,
@@ -136,7 +137,7 @@ export default defineBlock({
    .array(z.object({ label: z.string().max(12).default(''), out: z.boolean().default(false) }))
    .max(8)
    .default([]),
-  add_label: z.string().max(30).default('Add to bag'),
+  add_label: z.string().max(30).default('Grab one'),
   added_label: z.string().max(30).default('Added ✓'),
   small: z.string().max(160).default(''),
   delivery: z
@@ -157,7 +158,7 @@ export default defineBlock({
   { key: 'product_id', label: 'Product id', widget: 'text', placeholder: 'bleach-drip-work-jacket', help: 'What the bag and the order call it. Lowercase letters, numbers and dashes.' },
   { key: 'kind', label: 'What it is', widget: 'select', options: KINDS },
   { key: 'one', label: 'One of one', widget: 'switch', help: 'Only one: it goes in the bag once, and goes on hold for 48 hours when it’s ordered.' },
-  { key: 'sold', label: 'Sold', widget: 'switch', help: 'The button says Sold and can’t be pressed.' },
+  { key: 'sold', label: 'Sold', widget: 'switch', help: 'The button says All gone (Sold for a 1 of 1) and can’t be pressed.' },
   { key: 'hold', label: 'On hold', widget: 'switch', when: { sold: false }, help: 'Someone ordered it and hasn’t paid yet: the button says On hold and can’t be pressed, and the hold words show.' },
   { key: 'hold_text', label: 'Hold words', widget: 'text', inline: true, when: { hold: true, sold: false } },
   { key: 'short_name', label: 'Short name', widget: 'text', placeholder: 'jacket', help: 'What the bag and order words call it: “The jacket goes on hold…”. Empty: the name.' },
@@ -220,13 +221,13 @@ export default defineBlock({
    widget: 'items',
    itemLabel: 'label',
    max: 8,
-   help: 'With sizes, Add to bag waits until one is picked.',
+   help: 'With sizes, the button waits until one is picked.',
    subfields: [
     { key: 'label', label: 'Size', widget: 'text', placeholder: 'L' },
     { key: 'out', label: 'Out', widget: 'switch' },
    ],
   },
-  { key: 'add_label', label: 'Button', widget: 'text', inline: true, placeholder: 'Add to bag' },
+  { key: 'add_label', label: 'Button', widget: 'text', inline: true, placeholder: 'Grab one', help: 'Grab one for tees and prints, Grab it for a 1 of 1.' },
   { key: 'added_label', label: 'Button once added', widget: 'text', placeholder: 'Added ✓' },
   { key: 'small', label: 'Small print', widget: 'text', inline: true },
   {
@@ -287,7 +288,7 @@ export default defineBlock({
    content: [{ type: 'paragraph', content: [bold('Only one.'), plain(" When it's ordered it goes "), bold('ON HOLD for 48 hours'), plain(" while you pay. If the Venmo doesn't come through, it goes back up.")] }],
   },
   sizes: [],
-  add_label: 'Add to bag',
+  add_label: 'Grab it',
   added_label: 'Added ✓',
   small: 'No card forms. You pay me on Venmo after you order.',
   delivery: [

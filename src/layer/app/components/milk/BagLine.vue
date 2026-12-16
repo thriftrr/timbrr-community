@@ -22,7 +22,7 @@
   line: { type: Object, required: true },
   tone: { type: String, default: 'dark' }, // dark | paper
   removable: { type: Boolean, default: false },
-  removeLabel: { type: String, default: 'Remove' },
+  removeLabel: { type: String, default: 'Put it back' },
   oneLabel: { type: String, default: 'Only one' },
   qtyLabel: { type: String, default: 'Qty' },
  });
@@ -47,7 +47,7 @@
    <b class="milk-bagline__name">{{ line.name }}</b>
    <span v-if="line.option" class="milk-bagline__note">{{ line.option }}</span>
    <span class="milk-bagline__note">{{ qty }}</span>
-   <button v-if="removable" type="button" class="milk-bagline__remove" :aria-label="`${removeLabel} ${line.name}`" @click="$emit('remove', line)">{{ removeLabel }}</button>
+   <button v-if="removable" type="button" class="milk-bagline__remove" :aria-label="`${removeLabel}: ${line.name}`" @click="$emit('remove', line)">{{ removeLabel }}</button>
   </div>
   <span class="milk-bagline__price">{{ price }}</span>
  </div>

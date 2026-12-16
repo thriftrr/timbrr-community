@@ -4,13 +4,13 @@ import { defineBlock, imageSchema } from '../schema/define.js';
 // MILK (LUCI): a beat tape. Two layouts:
 //  feature  Beats' "Latest tape" box: a framed surface box, the cover on the
 //           left with a row of tags under it; on the right the eyebrow, the
-//           title, a mono by-line, the player bar, BUY THE TAPE with the
+//           title, a mono by-line, the player bar, GRAB THE TAPE with the
 //           price beside it, small print and "Open the tape page →"
 //  page     the top of the tape's own page: "← All beats", the cover with
 //           its date line and SHARE ↗, and beside it the eyebrow, the page's
 //           h1, the by-line, the player bar and the taped paper "Digital
 //           tape" panel: a price the visitor picks (whole dollars, at least
-//           the minimum) and ADD TAPE TO BAG
+//           the minimum) and GRAB THE TAPE
 // The bar plays the block's `now` track through the page's one shared
 // player (utils/milk-audio.js); when another track on the same page is
 // playing (a row of the tape's track list) it shows that one instead.
@@ -65,7 +65,7 @@ export default defineBlock({
   price_default: z.int().min(0).max(10000).default(12),
   price_label: z.string().max(20).default('$8'),
   price_note: z.string().max(60).default(''),
-  buy_label: z.string().max(40).default('Buy the tape'),
+  buy_label: z.string().max(40).default('Grab the tape'),
   tape_to: z.string().max(2000).default(''),
   small: z.string().max(300).default(''),
   link_label: z.string().max(60).default(''),
@@ -73,7 +73,7 @@ export default defineBlock({
   panel_title: z.string().max(60).default('Digital tape'),
   panel_note: z.string().max(40).default('or more'),
   panel_text: z.string().max(400).default(''),
-  add_label: z.string().max(40).default('Add tape to bag'),
+  add_label: z.string().max(40).default('Grab the tape'),
   panel_small: z.string().max(200).default(''),
   back_label: z.string().max(40).default('← All beats'),
   back_to: z.string().max(2000).default('/beats'),
@@ -170,7 +170,7 @@ export default defineBlock({
   price_default: 12,
   price_label: '$8',
   price_note: 'or more · you pick',
-  buy_label: 'Buy the tape',
+  buy_label: 'Grab the tape',
   tape_to: '/beats/basement-hymns',
   small: 'MP3 + WAV of all 8, emailed once your Venmo lands. Listening only; to put one on your song, lease it below.',
   link_label: 'Open the tape page →',
@@ -178,7 +178,7 @@ export default defineBlock({
   panel_title: 'Digital tape',
   panel_note: 'or more',
   panel_text: 'All 8 beats as MP3 + WAV, for listening. Emailed once your Venmo lands, same day usually. Want to rap on one? Lease it from the list below.',
-  add_label: 'Add tape to bag',
+  add_label: 'Grab the tape',
   panel_small: 'You pick the price · $8 minimum · No card forms, pay on Venmo after you order',
   back_label: '← All beats',
   back_to: '/beats',

@@ -94,7 +94,7 @@ export default defineBlock({
     links: [
      { label: 'Beats & Instrumentals', to: '/beats' },
      { label: 'Recording, Mixing & Mastering', to: '/studio' },
-     { label: 'Start a project', to: '/studio#brief' },
+     { label: "Let's make something", to: '/studio#brief' },
     ],
    },
    {
