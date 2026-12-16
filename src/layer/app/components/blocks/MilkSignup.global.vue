@@ -78,8 +78,8 @@
 
  .milk-signup__box {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 48px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.29fr);
+  gap: 76px;
   align-items: center;
   padding: 36px 40px;
   border: 2px solid var(--site-border);
@@ -113,9 +113,14 @@
   margin: 0;
  }
 
+ /* The design: a 57px box, the button 49px and level with its bottom. */
+ .milk-signup__form .milk-k-field__control {
+  min-height: 57px;
+ }
+
  .milk-signup__button {
-  margin-top: 27px;
-  min-height: 52px;
+  height: 49px;
+  margin-top: 34px;
  }
 
  .milk-signup__failed,

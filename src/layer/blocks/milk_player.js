@@ -58,6 +58,7 @@ export default defineBlock({
      red: z.boolean().default(false),
      title: z.string().max(120).default('New track'),
      meta: z.string().max(160).default(''),
+     meta_phone: z.string().max(80).default(''),
      src: z.string().max(2000).default(''),
      elapsed: z.string().max(12).default('0:00'),
      length: z.string().max(12).default(''),
@@ -104,6 +105,7 @@ export default defineBlock({
     { key: 'red', label: 'Red label', widget: 'switch', when: { '^layout': 'compare' }, help: 'For the one that’s Micah’s work.' },
     { key: 'title', label: 'Song title', widget: 'text', inline: true },
     { key: 'meta', label: 'Who and what', widget: 'text', inline: true, placeholder: 'Dae Moreno · produced, mixed & mastered by LUCI' },
+    { key: 'meta_phone', label: 'Who and what, on phones', widget: 'text', inline: true, placeholder: 'Dae Moreno · mixed by LUCI', help: 'A shorter line for small screens. Empty: the line above.' },
     { key: 'src', label: 'Audio file (MP3 address)', widget: 'text', placeholder: 'https://…/cold-water.mp3', help: AUDIO_HELP },
     { key: 'elapsed', label: 'Time shown before it plays', widget: 'text', placeholder: '1:12', help: 'Where the progress line sits until the file plays.' },
     { key: 'length', label: 'Length', widget: 'text', placeholder: '3:08' },
@@ -133,7 +135,7 @@ export default defineBlock({
   sub: '↓ Example track ↓',
   aside: '',
   wall: true,
-  tracks: [{ label: '', red: false, title: 'Cold water', meta: 'Dae Moreno · produced, mixed & mastered by LUCI', src: '', elapsed: '1:12', length: '3:08' }],
+  tracks: [{ label: '', red: false, title: 'Cold water', meta: 'Dae Moreno · produced, mixed & mastered by LUCI', meta_phone: 'Dae Moreno · mixed by LUCI', src: '', elapsed: '1:12', length: '3:08' }],
   links: [
    { label: 'More beats →', to: '/beats', red: false, phone: false },
    { label: 'Want your song to sound like this? →', to: '/studio', red: true, phone: true },
@@ -141,5 +143,5 @@ export default defineBlock({
   note: '',
   background: 'soft',
  },
- wys: { eyebrow: [], title: [], sub: [], aside: [], note: [], 'tracks.*.label': [], 'tracks.*.title': [], 'tracks.*.meta': [], 'links.*.label': [] },
+ wys: { eyebrow: [], title: [], sub: [], aside: [], note: [], 'tracks.*.label': [], 'tracks.*.title': [], 'tracks.*.meta': [], 'tracks.*.meta_phone': [], 'links.*.label': [] },
 });

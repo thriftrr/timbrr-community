@@ -87,7 +87,7 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': data.past }" :wall="data.wall">
+ <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': data.past, 'milk-events--swipe': data.phone === 'swipe' }" :wall="data.wall">
   <div class="milk-k-wrap">
    <MilkKitPaper v-if="feature" tag="article" :tilt="-0.6" tape="corners" class="milk-events__flyer">
     <MilkKitArt :image="feature.image" field="feature.image" :kind="feature.art_kind" tone="red" ratio="4x5" :caption="feature.art_caption" :alt="feature.title" sizes="(min-width: 1100px) 420px, 90vw" class="milk-events__poster" />
@@ -125,7 +125,8 @@
      <TbText :data="data" :field="`items.${index}.date`" class="milk-events__date" />
      <span class="milk-events__main">
       <TbText :data="data" :field="`items.${index}.title`" class="milk-events__title" />
-      <TbText v-if="shows(`items.${index}.where`, item.where)" :data="data" :field="`items.${index}.where`" class="milk-events__where" />
+      <TbText v-if="shows(`items.${index}.where`, item.where)" :data="data" :field="`items.${index}.where`" class="milk-events__where" :class="{ 'milk-events__where--wide': hasWords(item.where_phone) }" />
+      <TbText v-if="hasWords(item.where_phone)" :data="data" :field="`items.${index}.where_phone`" class="milk-events__where milk-events__where--phone" />
      </span>
      <TbText v-if="shows(`items.${index}.action`, item.action)" :data="data" :field="`items.${index}.action`" class="milk-events__go" />
     </component>
@@ -298,6 +299,10 @@
   color: var(--site-heading);
  }
 
+ .milk-events__where--phone {
+  display: none;
+ }
+
  .milk-events--past .milk-events__row {
   opacity: 0.5;
  }
@@ -364,6 +369,36 @@
 
   .milk-events__go {
    display: none;
+  }
+
+  .milk-events__where--wide {
+   display: none;
+  }
+
+  .milk-events__where--phone {
+   display: block;
+  }
+
+  /* One row at a time, side by side, swiped (Home at 390). */
+  .milk-events--swipe .milk-events__head .milk-k-head__aside {
+   display: none;
+  }
+
+  .milk-events--swipe .milk-events__rows {
+   display: flex;
+   overflow-x: auto;
+   overscroll-behavior-x: contain;
+   scroll-snap-type: x mandatory;
+   scrollbar-width: none;
+  }
+
+  .milk-events--swipe .milk-events__rows::-webkit-scrollbar {
+   display: none;
+  }
+
+  .milk-events--swipe .milk-events__row {
+   flex: 0 0 100%;
+   scroll-snap-align: start;
   }
  }
 </style>

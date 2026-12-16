@@ -9,6 +9,7 @@
  const shows = useFieldShown();
  const canvas = useCanvas();
 
+ const gap = computed(() => (['tight', 'wide'].includes(props.data.gap) ? props.data.gap : 'normal'));
  const look = computed(() => (['boxed', 'band'].includes(props.data.look) ? props.data.look : 'plain'));
  const steps = computed(() => (props.data.steps ?? []).map((step, index) => ({ step, index })).filter(({ step }) => canvas || hasWords(step.title) || hasWords(step.text)));
  const hasHead = computed(() => shows('eyebrow', props.data.eyebrow) || shows('title', props.data.title));
@@ -20,12 +21,12 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-steps" :class="[`milk-steps--${look}`, { 'milk-steps--room': data.room_above, 'milk-steps--headless': !hasHead }]">
+ <MilkKitBlock class="milk-steps" :class="[`milk-steps--${look}`, `milk-steps--gap-${gap}`, { 'milk-steps--room': data.room_above, 'milk-steps--headless': !hasHead }]">
   <div class="milk-k-wrap">
    <div class="milk-steps__frame">
     <MilkKitHead v-if="hasHead" :data="data" eyebrow-field="eyebrow" title-field="title">
      <template v-if="link" #aside>
-      <component :is="linkIs" v-bind="linkAttrs" class="milk-steps__link"><TbText :data="data" field="aside_label" /></component>
+      <component :is="linkIs" v-bind="linkAttrs" class="milk-k-link milk-steps__link"><TbText :data="data" field="aside_label" /></component>
      </template>
      <template v-else-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" class="milk-steps__aside" /></template>
     </MilkKitHead>
@@ -67,10 +68,12 @@
   max-width: 34ch;
  }
 
+ /* The design's "Questions? Email me →": the kit link (mono caps, a rule
+    under it) with the head-aside underline above that rule. */
  .milk-steps__link {
-  color: var(--site-heading);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
  }
 
  a.milk-steps__link:hover {
@@ -86,6 +89,14 @@
 
  .milk-steps__grid--4 {
   gap: 28px;
+ }
+
+ .milk-steps--gap-tight .milk-steps__grid {
+  gap: 24px;
+ }
+
+ .milk-steps--gap-wide .milk-steps__grid {
+  gap: 40px;
  }
 
  .milk-steps--boxed .milk-steps__grid {
@@ -111,7 +122,7 @@
    padding: 28px 20px;
   }
 
-  .milk-steps__grid {
+  .milk-k-block.milk-steps .milk-steps__grid {
    grid-template-columns: 1fr;
    gap: 28px;
    margin-top: 32px;

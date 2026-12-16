@@ -72,7 +72,7 @@ export default defineBlock({
   { key: 'have_placeholder', label: 'What they have: before a pick', widget: 'text', section: 'Questions', help: 'Empty starts on the first option.' },
   { key: 'have_options', label: 'What they have: options', widget: 'tags', max: 12, section: 'Questions', help: 'Exactly the options of the form’s “have” question.' },
   { key: 'songs_label', label: 'Songs: label', widget: 'text', section: 'Questions' },
-  { key: 'songs_placeholder', label: 'Songs: starts at', widget: 'text', section: 'Questions' },
+  { key: 'songs_placeholder', label: 'Songs: placeholder', widget: 'text', section: 'Questions', help: 'Shown greyed in the empty box; the visitor types the number.' },
   { key: 'details_label', label: 'About it: label', widget: 'text', section: 'Questions' },
   { key: 'details_placeholder', label: 'About it: example', widget: 'textarea', section: 'Questions' },
   { key: 'references_label', label: 'References: label', widget: 'text', section: 'Questions' },

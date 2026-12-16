@@ -49,7 +49,6 @@
  onMounted(() => {
   opened = Date.now();
   if (!props.data.have_placeholder && haveOptions.value.length) values.have = haveOptions.value[0];
-  if (props.data.songs_placeholder && /^\d+$/.test(props.data.songs_placeholder.trim())) values.songs = props.data.songs_placeholder.trim();
   if (canvas) return;
   needs.value = fit([...new Set([...readNeeds(), ...needsFromQuery(route.query.need)])]);
   window.addEventListener(MILK_NEEDS_EVENT, heard);

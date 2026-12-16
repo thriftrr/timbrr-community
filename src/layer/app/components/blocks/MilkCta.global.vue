@@ -30,7 +30,8 @@
      <TbText v-if="shows('title', data.title)" :data="data" field="title" tag="h2" class="milk-k-h milk-cta__title" />
     </div>
     <div class="milk-cta__right">
-     <TbText v-if="shows('text', data.text)" :data="data" field="text" tag="p" class="milk-cta__text" />
+     <TbText v-if="shows('text', data.text)" :data="data" field="text" tag="p" class="milk-cta__text" :class="{ 'milk-cta__wideonly': hasWords(data.text_phone) }" />
+     <TbText v-if="hasWords(data.text_phone)" :data="data" field="text_phone" tag="p" class="milk-cta__text milk-cta__phoneonly" />
      <MilkKitButton v-for="{ button, index } in buttons" :key="index" :tone="button.tone === 'outline' ? 'ink' : 'primary'" :to="button.to" :new-tab="button.to_new_tab ?? null" :data="data" :field="`buttons.${index}.label`" />
     </div>
    </MilkKitPaper>
@@ -49,7 +50,8 @@
     <div class="milk-cta__words">
      <MilkKitEyebrow :data="data" field="eyebrow" />
      <TbText v-if="shows('title', data.title)" :data="data" field="title" tag="h2" class="milk-k-h milk-cta__huge" />
-     <TbText v-if="shows('text', data.text)" :data="data" field="text" tag="p" class="milk-cta__lead" />
+     <TbText v-if="shows('text', data.text)" :data="data" field="text" tag="p" class="milk-cta__lead" :class="{ 'milk-cta__wideonly': hasWords(data.text_phone) }" />
+     <TbText v-if="hasWords(data.text_phone)" :data="data" field="text_phone" tag="p" class="milk-cta__lead milk-cta__phoneonly" />
      <div v-if="buttons.length" class="milk-cta__buttons">
       <MilkKitButton v-for="{ button, index } in buttons" :key="index" :tone="button.tone === 'outline' ? 'outline' : 'primary'" :arrow="button.tone !== 'outline'" :to="button.to" :new-tab="button.to_new_tab ?? null" :data="data" :field="`buttons.${index}.label`" />
      </div>
@@ -228,6 +230,10 @@
   color: var(--milk-red-text);
  }
 
+ .milk-cta .milk-cta__phoneonly {
+  display: none;
+ }
+
  @media (max-width: 900px) {
   .milk-cta__flyer,
   .milk-cta__dark {
@@ -238,6 +244,14 @@
  }
 
  @media (max-width: 600px) {
+  .milk-cta .milk-cta__wideonly {
+   display: none;
+  }
+
+  .milk-cta .milk-cta__phoneonly {
+   display: block;
+  }
+
   .milk-k-block.milk-cta--paper {
    padding-bottom: var(--site-space-below, 56px);
   }

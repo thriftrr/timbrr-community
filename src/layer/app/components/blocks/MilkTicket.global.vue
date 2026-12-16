@@ -147,14 +147,16 @@
     <MilkKitEyebrow v-if="canvas" :data="data" field="eyebrow" />
     <MilkKitEyebrow v-else-if="order" :text="fill(data.eyebrow)" />
     <component :is="headingTag" class="milk-k-h milk-ticket__title"><TbText :data="data" field="title" /></component>
-    <TbText v-if="shows('lead', data.lead)" class="milk-ticket__lead" tag="p" :data="data" field="lead" />
+    <TbText v-if="shows('lead', data.lead)" class="milk-ticket__lead" :class="{ 'milk-ticket__wideonly': hasWords(data.lead_short) }" tag="p" :data="data" field="lead" />
+    <TbText v-if="hasWords(data.lead_short)" class="milk-ticket__lead milk-ticket__short" tag="p" :data="data" field="lead_short" />
    </div>
 
    <template v-if="ready && order">
     <div class="milk-k-wrap milk-ticket__paperwrap">
      <MilkKitPaper :tilt="-0.5" tape="corners" tag="article" class="milk-ticket__paper">
       <header class="milk-ticket__top">
-       <Words class="milk-ticket__lbl" field="ticket_label" />
+       <Words class="milk-ticket__lbl" :class="{ 'milk-ticket__wideonly': hasWords(data.ticket_label_short) }" field="ticket_label" />
+       <Words v-if="hasWords(data.ticket_label_short)" class="milk-ticket__lbl milk-ticket__short" field="ticket_label_short" />
        <span class="milk-ticket__num">#{{ order.number }}</span>
       </header>
       <div class="milk-ticket__perf"></div>
@@ -168,7 +170,8 @@
         </div>
         <div class="milk-ticket__open">
          <MilkKitButton :to="payLink" :new-tab="true" class="milk-ticket__venmo" :data="canvas ? data : null" :field="canvas ? 'open_label' : ''" :label="data.open_label" />
-         <Words v-if="shows('open_note', data.open_note)" class="milk-ticket__small" tag="p" field="open_note" />
+         <Words v-if="shows('open_note', data.open_note)" class="milk-ticket__small" :class="{ 'milk-ticket__wideonly': hasWords(data.open_note_short) }" tag="p" field="open_note" />
+         <Words v-if="hasWords(data.open_note_short)" class="milk-ticket__small milk-ticket__short" tag="p" field="open_note_short" />
         </div>
         <div class="milk-ticket__copier">
          <Words class="milk-ticket__lbl milk-ticket__cell" field="note_label" />
@@ -238,7 +241,9 @@
      <div class="milk-ticket__steps">
       <template v-for="{ row, path } in steps" :key="path">
        <MilkKitStep v-if="canvas" :data="data" :num-field="`${path}.num`" :title-field="`${path}.title`" :text-field="`${path}.text`" />
-       <MilkKitStep v-else :num="fill(row.num)" :title="fill(row.title)" :text="fill(row.text)" />
+       <MilkKitStep v-else :num="fill(row.num)" :title="fill(row.title)" :text="fill(row.text)" :class="{ 'milk-ticket__step--short': hasWords(row.text_short) }">
+        <p v-if="hasWords(row.text_short)" class="milk-k-step__text milk-ticket__steptext">{{ fill(row.text_short) }}</p>
+       </MilkKitStep>
       </template>
      </div>
     </div>
@@ -283,7 +288,7 @@
  }
 
  .milk-ticket__lead {
-  max-width: 46ch;
+  max-width: 560px;
   margin: 0;
   font-size: var(--milk-t-lead);
   line-height: 1.5;
@@ -561,7 +566,9 @@
 
  .milk-ticket__hold--phone,
  .milk-ticket__phoneonly,
- .milk-ticket__helpline {
+ .milk-ticket__helpline,
+ .milk-ticket .milk-ticket__short,
+ .milk-ticket .milk-ticket__steptext {
   display: none;
  }
 
@@ -777,6 +784,21 @@
   .milk-ticket__phoneonly {
    display: block;
    font-size: 11px;
+  }
+
+  /* The phone copy, where it's filled in, replaces the desktop words. */
+  .milk-ticket .milk-ticket__wideonly,
+  .milk-ticket .milk-ticket__step--short > .milk-k-step__text:not(.milk-ticket__steptext) {
+   display: none;
+  }
+
+  .milk-ticket .milk-ticket__short,
+  .milk-ticket .milk-ticket__steptext {
+   display: block;
+  }
+
+  .milk-ticket span.milk-ticket__short {
+   display: inline;
   }
 
   .milk-ticket__shipline {

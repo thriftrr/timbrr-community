@@ -161,7 +161,10 @@
    gap: 14px;
   }
 
+  /* A narrower measure, so "Hear what I do" breaks as the design's
+     "Hear what / I do" does. */
   .milk-player__center .milk-k-head__title {
+   max-width: 270px;
    font-size: 40px;
   }
 
