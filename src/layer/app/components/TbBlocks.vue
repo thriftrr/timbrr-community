@@ -39,8 +39,22 @@
  // placed Library item, like a header placed on the page, doesn't count).
  const site = useTimbrrSite();
  const drawn = (block) => canvas || (!block.hidden && shownNow(block));
- const first = computed(() => props.blocks.find((block) => drawn(block) && isOpeningBlock(block))?.id);
- const motionOf = (block) => (nested ? null : motionAttrs(blockMotion(block, { brand: site?.value?.brand, first: block.id === first.value })));
+ // A site never sees `ref`: the studio expands a placed item into its blocks
+ // first (expandBlocks), each with the id `<placement>.<block>` (a stored id
+ // never holds a dot) and, in the builder, `lock`. That's what marks one here.
+ const placed = (block) => Boolean(block.ref || block.lock) || String(block.id ?? '').includes('.');
+ const first = computed(() => props.blocks.find((block) => drawn(block) && isOpeningBlock(block) && !placed(block))?.id);
+ // Placed items above the opening block (a header) stay put, as the page's first block always has.
+ const above = computed(() => {
+  const ids = new Set();
+  for (const block of props.blocks) {
+   if (block.id === first.value) break;
+   if (drawn(block)) ids.add(block.id);
+  }
+  return ids;
+ });
+ // Edit on a dev or staging address (TbLiveEditHost, canvas `onPage`) draws the blocks still, like the builder.
+ const motionOf = (block) => (nested || canvas?.onPage ? null : motionAttrs(blockMotion(block, { brand: site?.value?.brand, first: block.id === first.value || above.value.has(block.id) })));
 </script>
 
 <template>

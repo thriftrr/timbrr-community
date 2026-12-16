@@ -56,6 +56,19 @@
   --m-y: calc(var(--milk-fl-y) * -0.75);
  }
 
+ /* A block Timbrr moves as one (its words pass Timbrr's long-text limit, so
+    "One after another" falls back to one fade; or a preset that isn't a
+    stagger): its marked items still come in one after another inside that
+    arrival, 40ms apart. Flyers drop onto the wall, rows and tiles rise.
+    (The /wear, /art, /beats and /studio walls and lists are such blocks.) */
+ html.m-js .milk-k-block.m:not(.m-st).m-in:not(.m-now) [data-motion-item] {
+  animation: milk-m-rise 0.44s var(--milk-ease) calc(var(--m-delay, 0ms) + 0.06s + var(--milk-i, 0) * 40ms) backwards;
+ }
+
+ html.m-js .milk-flyers.m:not(.m-st).m-in:not(.m-now) [data-motion-item] {
+  animation-name: milk-m-drop;
+ }
+
  /* Flyers settle onto the wall: each sheet swings from a deeper tilt into
     its own and presses flat (the stagger moves the card; this is the paper),
     then its tape lands a beat later. The CTA's taped card does the same. */
@@ -235,6 +248,13 @@
  from {
   opacity: 0;
   translate: 0 16px;
+ }
+}
+
+@keyframes milk-m-drop {
+ from {
+  opacity: 0;
+  translate: 0 -16px;
  }
 }
 

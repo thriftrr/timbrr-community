@@ -108,9 +108,10 @@
    </div>
 
    <div class="milk-tracks__list" :class="{ 'milk-tracks__list--gap': !chips.length && !shows('sort_label', data.sort_label) }">
-    <template v-for="entry in visible" :key="entry.index">
+    <template v-for="(entry, at) in visible" :key="entry.index">
      <MilkTrackRow
       data-motion-item
+      :style="{ '--milk-i': at }"
       :track="entry.track"
       :num="entry.num"
       :meta="entry.meta"
