@@ -1,0 +1,784 @@
+<script setup>
+ // MILK (LUCI): a product's page (Doop j5TKMMFNSE, 503QVWlGDa). The name is
+ // the page's h1 when this block opens the page.
+ //
+ // Wide: the breadcrumb, then the big photo with four thumbnails under it
+ // (a click swaps one into the big slot) beside the buying column, which
+ // sticks while the photos scroll: tags, name, price, the spec table, the
+ // 1-of-1 hold note, sizes, Add to bag, the small print and how it gets to
+ // you. Under a rule, the story of the piece and a back link.
+ //
+ // Phone: the photos are a swipe carousel from edge to edge with dots, the
+ // breadcrumb comes after it, and a bar with the price and Add to bag sticks
+ // to the bottom of the window while the main button is out of view.
+ //
+ // Add to bag goes through the kit's bag (addToBag). With sizes, it waits
+ // for one; a one-of-one already in the bag says "In your bag" (pressing it
+ // opens the bag); just added, it says the added label until the bag changes
+ // again; sold, it says Sold and can't be pressed. Nothing is added on the
+ // canvas.
+ const props = defineProps({ data: { type: Object, required: true } });
+ const shows = useFieldShown();
+ const canvas = useCanvas();
+ const heading = useHeadingTag();
+ const route = useRoute();
+ const NuxtLink = resolveComponent('NuxtLink');
+ const bag = useMilkBag();
+
+ function linkTo(to, newTab) {
+  const address = safeHref(to);
+  if (!address) return { is: 'span', attrs: {} };
+  if (/^\/(?![/\\])/.test(address)) return { is: NuxtLink, attrs: { to: address } };
+  return { is: 'a', attrs: { href: address, ...tabAttrs(address, newTab) } };
+ }
+
+ // ── Photos ──
+ const gallery = computed(() => props.data.gallery ?? []);
+ const order = ref([]);
+ watch(
+  () => gallery.value.length,
+  (count) => (order.value = Array.from({ length: count }, (_, index) => index)),
+  { immediate: true },
+ );
+ const mainIndex = computed(() => order.value[0] ?? 0);
+ const thumbs = computed(() => order.value.slice(1, 5));
+ const swap = (at) => {
+  const next = [...order.value];
+  [next[0], next[at + 1]] = [next[at + 1], next[0]];
+  order.value = next;
+ };
+ const photoOf = (index) => gallery.value[index] ?? {};
+ const altOf = (index, where) => `${props.data.name || 'Photo'}${where ? `, ${where}` : ''}`;
+
+ // The phone carousel's dots follow the swipe.
+ const track = ref(null);
+ const slide = ref(0);
+ const onTrack = () => {
+  const el = track.value;
+  if (!el || !el.clientWidth) return;
+  slide.value = Math.round(el.scrollLeft / el.clientWidth);
+ };
+ const goSlide = (index) => {
+  const el = track.value;
+  if (!el) return;
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.scrollTo({ left: index * el.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
+ };
+
+ // ── Words ──
+ const crumbs = computed(() => (props.data.crumbs ?? []).flatMap((crumb, index) => (canvas || hasWords(crumb.label) ? [{ crumb, index }] : [])));
+ const tags = computed(() => (props.data.tags ?? []).flatMap((tag, index) => (canvas || hasWords(tag.text) ? [{ tag, index }] : [])));
+ const specs = computed(() => (props.data.specs ?? []).flatMap((spec, index) => (canvas || hasWords(spec.value) ? [{ spec, index }] : [])));
+ const delivery = computed(() => (props.data.delivery ?? []).flatMap((row, index) => (canvas || hasWords(row.text) ? [{ row, index }] : [])));
+ const price = computed(() => (hasWords(props.data.price_label) ? props.data.price_label : milkMoney(Number(props.data.price) || 0)));
+ const one = computed(() => Boolean(props.data.one));
+ const sold = computed(() => Boolean(props.data.sold));
+ const holdNote = computed(() => one.value && !sold.value && shows('one_note', props.data.one_note));
+ const hasStory = computed(() => shows('story_title', props.data.story_title) || shows('story', props.data.story) || shows('story_small', props.data.story_small));
+ const back = computed(() => (shows('back_label', props.data.back_label) ? linkTo(props.data.back_to, props.data.back_to_new_tab) : null));
+
+ // ── Sizes and the bag ──
+ const sizes = computed(() => (props.data.sizes ?? []).filter((size) => canvas || hasWords(size.label)));
+ const size = ref('');
+ const slug = (value) =>
+  String(value ?? '')
+   .toLowerCase()
+   .replace(/[^a-z0-9]+/g, '-')
+   .replace(/^-|-$/g, '');
+ const id = computed(() => props.data.product_id || slug(props.data.name) || 'item');
+ const kind = computed(() => (MILK_KINDS.includes(props.data.kind) ? props.data.kind : 'other'));
+ const option = computed(() => (one.value ? ['1 of 1', props.data.fit_short].filter(hasWords).join(' · ') : [props.data.color, size.value ? `Size ${size.value}` : ''].filter(hasWords).join(' · ')));
+ const inBag = computed(() => one.value && bag.lines.some((line) => line.id === id.value));
+ const needsSize = computed(() => sizes.value.length > 0 && !size.value);
+ const added = ref(false);
+ let adding = false;
+ const onChanged = () => {
+  if (!adding) added.value = false;
+ };
+
+ const state = computed(() => (sold.value ? 'sold' : added.value ? 'added' : inBag.value ? 'in' : needsSize.value ? 'size' : 'add'));
+ const label = computed(() => {
+  if (state.value === 'sold') return 'Sold';
+  if (state.value === 'in') return 'In your bag';
+  if (state.value === 'added') return props.data.added_label || 'Added ✓';
+  return props.data.add_label || 'Add to bag';
+ });
+
+ function add() {
+  if (canvas || sold.value) return;
+  if (inBag.value) {
+   window.dispatchEvent(new CustomEvent('milk:bag:open', { detail: {} }));
+   return;
+  }
+  if (needsSize.value) return;
+  const first = gallery.value[0] ?? {};
+  adding = true;
+  const lines = addToBag({
+   id: id.value,
+   name: props.data.name,
+   option: option.value,
+   qty: 1,
+   price: Number(props.data.price) || 0,
+   kind: kind.value,
+   one: one.value,
+   digital: false,
+   thumb: safeSrc(first.image?.src) ? { src: first.image.src, alt: first.image.alt || props.data.name } : null,
+   art: { kind: first.art_kind, tone: first.art_tone, print: first.art_print },
+   to: route.path,
+  });
+  adding = false;
+  if (lines) added.value = true;
+ }
+
+ // ── The phone's sticky bar: shown while the main button is out of view ──
+ const buy = ref(null);
+ const barShown = ref(false);
+ let observer = null;
+ onMounted(() => {
+  window.addEventListener('milk:bag:changed', onChanged);
+  if (canvas || !buy.value || !('IntersectionObserver' in window)) return;
+  observer = new IntersectionObserver(([entry]) => (barShown.value = !entry.isIntersecting));
+  observer.observe(buy.value);
+ });
+ onBeforeUnmount(() => {
+  window.removeEventListener('milk:bag:changed', onChanged);
+  observer?.disconnect();
+ });
+</script>
+
+<template>
+ <MilkKitBlock class="milk-item" :class="{ 'milk-item--sold': sold }">
+  <!-- Phone: the swipe carousel, edge to edge -->
+  <div v-if="gallery.length" class="milk-item__carousel">
+   <div ref="track" class="milk-item__track" @scroll.passive="onTrack">
+    <div v-for="(item, index) in gallery" :key="index" class="milk-item__slide">
+     <MilkKitArt :image="item.image" :kind="item.art_kind" :tone="item.art_tone" ratio="1x1" :caption="item.art_caption" :print="item.art_print" :field="`gallery.${index}.image`" :alt="altOf(index)" sizes="100vw" :eager="index === 0" />
+    </div>
+   </div>
+   <div v-if="gallery.length > 1" class="milk-item__dots">
+    <button
+     v-for="(item, index) in gallery"
+     :key="index"
+     type="button"
+     class="milk-item__dot"
+     :class="{ 'milk-item__dot--on': index === slide }"
+     :aria-label="`Photo ${index + 1} of ${gallery.length}`"
+     :aria-current="index === slide ? 'true' : undefined"
+     @click="goSlide(index)"
+    ></button>
+   </div>
+  </div>
+
+  <div class="milk-k-wrap">
+   <nav v-if="crumbs.length" class="milk-item__crumbs" aria-label="Breadcrumb">
+    <template v-for="({ crumb, index }, at) in crumbs" :key="index">
+     <span v-if="at > 0" class="milk-item__sep" :class="{ 'milk-item__last': at === crumbs.length - 1 }" aria-hidden="true"> / </span>
+     <b v-if="at === crumbs.length - 1" class="milk-item__last" aria-current="page"><TbText :data="data" :field="`crumbs.${index}.label`" /></b>
+     <component :is="linkTo(crumb.to, crumb.to_new_tab).is" v-else v-bind="linkTo(crumb.to, crumb.to_new_tab).attrs" class="milk-item__crumb"><TbText :data="data" :field="`crumbs.${index}.label`" /></component>
+    </template>
+   </nav>
+
+   <div class="milk-item__grid">
+    <!-- Wide: the big photo and the thumbnails -->
+    <div v-if="gallery.length" class="milk-item__gallery">
+     <MilkKitArt
+      :key="`main-${mainIndex}`"
+      class="milk-item__main"
+      :image="photoOf(mainIndex).image"
+      :kind="photoOf(mainIndex).art_kind"
+      :tone="photoOf(mainIndex).art_tone"
+      ratio="4x5"
+      :caption="photoOf(mainIndex).art_caption"
+      :print="photoOf(mainIndex).art_print"
+      :field="`gallery.${mainIndex}.image`"
+      :alt="altOf(mainIndex)"
+      sizes="(min-width: 1120px) 580px, 55vw"
+      eager
+     />
+     <div v-if="thumbs.length" class="milk-item__thumbs">
+      <button v-for="(index, at) in thumbs" :key="index" type="button" class="milk-item__thumb" :aria-label="`Show photo ${index + 1}`" @click="swap(at)">
+       <MilkKitArt
+        :image="photoOf(index).image"
+        :kind="photoOf(index).art_kind"
+        :tone="photoOf(index).art_tone"
+        ratio="1x1"
+        :caption="photoOf(index).art_caption"
+        :print="photoOf(index).art_print"
+        :field="`gallery.${index}.image`"
+        :alt="altOf(index)"
+        sizes="(min-width: 1120px) 282px, 27vw"
+       />
+      </button>
+     </div>
+    </div>
+
+    <div class="milk-item__buy">
+     <div v-if="tags.length" class="milk-item__tags">
+      <MilkKitTag v-for="{ tag, index } in tags" :key="index" :tone="tag.tone" :data="data" :field="`tags.${index}.text`" />
+     </div>
+     <div class="milk-item__head">
+      <TbText :data="data" field="name" :tag="heading" class="milk-k-h milk-item__name" />
+      <p class="milk-item__price">{{ price }}</p>
+     </div>
+
+     <dl v-if="specs.length" class="milk-item__specs">
+      <template v-for="{ spec, index } in specs" :key="index">
+       <dt><TbText :data="data" :field="`specs.${index}.label`" /></dt>
+       <dd><TbText :data="data" :field="`specs.${index}.value`" /></dd>
+      </template>
+     </dl>
+
+     <div v-if="holdNote" class="milk-item__hold">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+      <TbRich :data="data" field="one_note" class="milk-item__hold-text" />
+     </div>
+
+     <div v-if="sizes.length && !sold" class="milk-item__sizes">
+      <p :id="`${id}-size`" class="milk-item__sizes-label">Size<span v-if="size">: {{ size }}</span></p>
+      <div class="milk-k-options" role="group" :aria-labelledby="`${id}-size`">
+       <MilkKitOption v-for="(item, index) in sizes" :key="index" :state="item.out ? 'disabled' : size === item.label ? 'on' : 'off'" :text="item.label" @pick="size = item.label" />
+      </div>
+     </div>
+
+     <div ref="buy" class="milk-item__add">
+      <MilkKitButton
+       type="button"
+       block
+       :tone="state === 'sold' ? 'outline' : 'primary'"
+       :disabled="state === 'sold' || state === 'size'"
+       :arrow="state === 'add' || state === 'size'"
+       class="milk-item__button"
+       :class="`milk-item__button--${state}`"
+       :aria-live="'polite'"
+       @click="add"
+      >{{ label }}</MilkKitButton>
+      <TbText v-if="shows('small', data.small)" :data="data" field="small" tag="p" class="milk-item__small" />
+     </div>
+
+     <div v-if="delivery.length" class="milk-item__how">
+      <div v-for="{ row, index } in delivery" :key="index" class="milk-item__how-row">
+       <TbText :data="data" :field="`delivery.${index}.label`" tag="b" />
+       <TbText :data="data" :field="`delivery.${index}.text`" />
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <div v-if="hasStory" class="milk-item__story">
+    <div class="milk-item__story-head">
+     <MilkKitEyebrow :data="data" field="story_eyebrow" />
+     <TbText v-if="shows('story_title', data.story_title)" :data="data" field="story_title" tag="h2" class="milk-k-h milk-item__story-title" />
+    </div>
+    <div class="milk-item__story-body">
+     <TbRich v-if="shows('story', data.story)" :data="data" field="story" class="milk-item__story-text" />
+     <TbText v-if="shows('story_small', data.story_small)" :data="data" field="story_small" tag="p" class="milk-item__story-small" />
+     <component :is="back.is" v-if="back" v-bind="back.attrs" class="milk-k-link milk-item__back"><span aria-hidden="true">← </span><TbText :data="data" field="back_label" /></component>
+    </div>
+   </div>
+  </div>
+
+  <!-- Phone: the sticky buy bar -->
+  <div v-if="!canvas" class="milk-item__bar" :class="{ 'milk-item__bar--on': barShown }" :aria-hidden="barShown ? undefined : 'true'">
+   <div class="milk-item__bar-words">
+    <span class="milk-item__bar-note">{{ one ? '1 of 1' : size ? `Size ${size}` : data.color }}</span>
+    <span class="milk-item__bar-price">{{ price }}</span>
+   </div>
+   <MilkKitButton
+    type="button"
+    block
+    :tone="state === 'sold' ? 'outline' : 'primary'"
+    :disabled="state === 'sold'"
+    :tabindex="barShown ? undefined : -1"
+    class="milk-item__button"
+    :class="`milk-item__button--${state}`"
+    @click="state === 'size' ? buy?.scrollIntoView({ block: 'center' }) : add()"
+   >{{ state === 'size' ? 'Pick a size' : label }}</MilkKitButton>
+  </div>
+ </MilkKitBlock>
+</template>
+
+<style>
+ .milk-item {
+  padding-top: var(--site-space-above, 40px);
+  padding-bottom: var(--site-space-below, clamp(56px, 7.5vw, 96px));
+ }
+
+ /* ── Breadcrumb ── */
+ .milk-item__crumbs {
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+ }
+
+ .milk-item__crumb {
+  color: var(--site-muted);
+  text-decoration: none;
+ }
+
+ .milk-item__crumb:hover {
+  color: var(--site-heading);
+ }
+
+ .milk-item__crumbs b {
+  font-weight: 700;
+  color: var(--site-heading);
+ }
+
+ /* ── The two columns ── */
+ .milk-item__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 64px;
+  align-items: start;
+  margin-top: 32px;
+ }
+
+ .milk-item__gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+ }
+
+ .milk-item__thumbs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+ }
+
+ .milk-item__thumb {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+ }
+
+ .milk-item__thumb:hover {
+  opacity: 0.85;
+ }
+
+ .milk-item__carousel {
+  display: none;
+ }
+
+ .milk-item__buy {
+  position: sticky;
+  top: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+ }
+
+ .milk-item__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+ }
+
+ .milk-item__head {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+ }
+
+ .milk-item .milk-item__name {
+  font-size: 56px;
+  line-height: 0.9;
+ }
+
+ .milk-item__price {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.2;
+  color: var(--site-heading);
+ }
+
+ .milk-item--sold .milk-item__price {
+  text-decoration: line-through;
+  color: var(--site-muted);
+ }
+
+ .milk-item__specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 24px;
+  margin: 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--site-border);
+  border-bottom: 1px solid var(--site-border);
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-small);
+  line-height: 1.5;
+ }
+
+ .milk-item__specs dt {
+  padding-top: 2px;
+  font-size: var(--milk-t-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+ }
+
+ .milk-item__specs dd {
+  margin: 0;
+  color: var(--site-ink);
+ }
+
+ .milk-item__hold {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--milk-red);
+  background: var(--site-surface);
+  color: var(--milk-red-text);
+ }
+
+ .milk-item__hold svg {
+  flex: none;
+  margin-top: 2px;
+ }
+
+ .milk-item__hold-text {
+  font-size: var(--milk-t-small);
+  line-height: 1.5;
+  color: var(--site-ink);
+ }
+
+ .milk-item__hold-text p {
+  margin: 0;
+ }
+
+ .milk-item__sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+ }
+
+ .milk-item__sizes-label {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-weight: 700;
+  font-size: var(--milk-t-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+ }
+
+ .milk-item__add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+ }
+
+ .milk-item .milk-item__button--added,
+ .milk-item .milk-item__button--in {
+  background: var(--milk-red-hover);
+  border-color: var(--milk-red-hover);
+ }
+
+ .milk-item__small {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-label);
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--site-muted);
+ }
+
+ .milk-item__how {
+  display: flex;
+  flex-direction: column;
+ }
+
+ .milk-item__how-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--site-border);
+  font-size: var(--milk-t-small);
+  line-height: 1.5;
+  color: var(--site-body);
+ }
+
+ .milk-item__how-row b {
+  padding-top: 3px;
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--milk-red-text);
+ }
+
+ /* ── The story ── */
+ .milk-item__story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 64px;
+  margin-top: clamp(64px, 8.75vw, 112px);
+  padding-top: 56px;
+  border-top: 2px solid var(--site-heading);
+ }
+
+ .milk-item__story-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+ }
+
+ .milk-item__story-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+ }
+
+ .milk-item__story-text {
+  font-size: var(--milk-t-lead);
+  line-height: 1.5;
+  color: var(--site-body);
+ }
+
+ .milk-item__story-text p {
+  margin: 0 0 18px;
+ }
+
+ .milk-item__story-text p:last-child {
+  margin-bottom: 0;
+ }
+
+ .milk-item__story-small {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-small);
+  line-height: 1.6;
+  color: var(--site-muted);
+ }
+
+ .milk-item__back {
+  margin-top: 8px;
+ }
+
+ .milk-item__bar {
+  display: none;
+ }
+
+ @media (max-width: 900px) {
+  .milk-item__grid,
+  .milk-item__story {
+   grid-template-columns: minmax(0, 1fr);
+   gap: 40px;
+  }
+
+  .milk-item__buy {
+   position: static;
+  }
+ }
+
+ /* ── Phone ── */
+ @media (max-width: 600px) {
+  .milk-item {
+   padding-top: 0;
+  }
+
+  .milk-item__carousel {
+   position: relative;
+   display: block;
+  }
+
+  .milk-item__track {
+   display: flex;
+   overflow-x: auto;
+   overscroll-behavior-x: contain;
+   scroll-snap-type: x mandatory;
+   scrollbar-width: none;
+  }
+
+  .milk-item__track::-webkit-scrollbar {
+   display: none;
+  }
+
+  .milk-item__slide {
+   flex: none;
+   width: 100%;
+   scroll-snap-align: start;
+  }
+
+  .milk-item__slide:first-child .milk-k-art__caption::after {
+   content: ' (swipe for more)';
+  }
+
+  .milk-item__dots {
+   position: absolute;
+   right: 0;
+   bottom: 44px;
+   left: 0;
+   display: flex;
+   justify-content: center;
+   gap: 6px;
+  }
+
+  .milk-item__dot {
+   position: relative;
+   width: 6px;
+   height: 6px;
+   margin: 0;
+   padding: 0;
+   border: 0;
+   border-radius: 0;
+   background: var(--milk-paper);
+   opacity: 0.5;
+   cursor: pointer;
+  }
+
+  .milk-item__dot::before {
+   content: '';
+   position: absolute;
+   inset: -19px -3px;
+  }
+
+  .milk-item__dot--on {
+   width: 22px;
+   opacity: 1;
+  }
+
+  .milk-item__gallery {
+   display: none;
+  }
+
+  .milk-item__crumbs {
+   margin-top: 24px;
+   font-size: 11px;
+  }
+
+  .milk-item__last {
+   display: none;
+  }
+
+  .milk-item__grid {
+   gap: 18px;
+   margin-top: 18px;
+  }
+
+  .milk-item__buy {
+   gap: 18px;
+  }
+
+  .milk-item__head {
+   flex-direction: row;
+   align-items: flex-end;
+   justify-content: space-between;
+   gap: 16px;
+  }
+
+  .milk-item .milk-item__name {
+   font-size: 40px;
+   line-height: 0.92;
+  }
+
+  .milk-item__price {
+   flex: none;
+   font-size: 22px;
+  }
+
+  .milk-item__specs {
+   gap: 8px 18px;
+   padding: 16px 0;
+   font-size: 13px;
+  }
+
+  .milk-item__specs dt {
+   font-size: 11px;
+  }
+
+  .milk-item__hold {
+   gap: 12px;
+   padding: 14px 16px;
+  }
+
+  .milk-item__hold svg {
+   display: none;
+  }
+
+  .milk-item__how-row {
+   grid-template-columns: 76px 1fr;
+   gap: 12px;
+   padding: 12px 0;
+  }
+
+  .milk-item__how-row b {
+   font-size: 11px;
+  }
+
+  .milk-item__story {
+   margin-top: 56px;
+   padding-top: 40px;
+  }
+
+  .milk-item__story-text {
+   font-size: var(--milk-t-body);
+  }
+
+  .milk-item__bar {
+   position: fixed;
+   right: 0;
+   bottom: 0;
+   left: 0;
+   z-index: 40;
+   display: flex;
+   align-items: center;
+   gap: 14px;
+   padding: 14px 20px 22px;
+   border-top: 1px solid var(--site-border);
+   background: var(--site-bg);
+   box-shadow: 0 -12px 24px rgba(0, 0, 0, 0.6);
+   transform: translateY(110%);
+   visibility: hidden;
+   transition: transform 0.2s ease, visibility 0.2s;
+  }
+
+  .milk-item__bar--on {
+   transform: none;
+   visibility: visible;
+  }
+
+  .milk-item__bar-words {
+   display: flex;
+   flex-direction: column;
+   flex: none;
+  }
+
+  .milk-item__bar-note {
+   font-family: var(--site-font-mono);
+   font-size: 11px;
+   letter-spacing: 0.08em;
+   text-transform: uppercase;
+   color: var(--site-muted);
+  }
+
+  .milk-item__bar-price {
+   font-family: var(--site-font-mono);
+   font-weight: 700;
+   font-size: 18px;
+   color: var(--site-heading);
+  }
+
+  .milk-item__bar .milk-item__button {
+   flex: 1;
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .milk-item__bar {
+   transition: none;
+  }
+ }
+</style>

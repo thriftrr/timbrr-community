@@ -1,0 +1,276 @@
+<script setup>
+ // MILK (LUCI): the flyer wall. Product flyers (<MilkFlyerCard>) under a
+ // section head, in a row that scrolls sideways (Home: four in view at 1280,
+ // 1.5 on a phone, swiped) or a grid of four or three (Wear, Art). Under the
+ // cards, optional facts in three typed columns (Art: framing, shipping, on
+ // hold) and a typed line ("Sold out? Tell me you want it…").
+ //
+ // Filterable: the Page opener's chips (milk_intro) send `milk:filter`
+ // { value } on the window, and the cards whose filter tags don't include it
+ // hide. '' or 'all' shows them all. The canvas always shows every card.
+ const props = defineProps({ data: { type: Object, required: true } });
+ const shows = useFieldShown();
+ const canvas = useCanvas();
+
+ const layout = computed(() => (['row', 'grid3'].includes(props.data.layout) ? props.data.layout : 'grid4'));
+ const cards = computed(() => (props.data.cards ?? []).flatMap((card, index) => (canvas || hasWords(card.name) || safeSrc(card.image?.src) ? [{ card, index }] : [])));
+ const hasHead = computed(() => shows('eyebrow', props.data.eyebrow) || shows('title', props.data.title));
+ const asideLink = computed(() => shows('aside_label', props.data.aside_label));
+ const asideText = computed(() => !hasWords(props.data.aside_label) && shows('aside', props.data.aside));
+ const facts = computed(() => (props.data.facts ?? []).flatMap((fact, index) => (canvas || hasWords(fact.title) || hasWords(fact.text) ? [{ fact, index }] : [])));
+ const foot = computed(() => shows('foot', props.data.foot));
+ const anchor = computed(() => (/^[a-z][a-z0-9-]*$/.test(props.data.anchor ?? '') ? props.data.anchor : ''));
+ const sizes = computed(() => (layout.value === 'grid3' ? '(min-width: 1120px) 340px, (min-width: 700px) 30vw, 45vw' : '(min-width: 1120px) 260px, (min-width: 700px) 30vw, 60vw'));
+
+ // ── Filter (milk_intro's chips) ──
+ const filter = ref('');
+ const hidden = (card) => {
+  if (canvas || !props.data.filterable) return false;
+  const value = filter.value.trim().toLowerCase();
+  if (!value || value === 'all') return false;
+  return !(card.filter ?? []).some((tag) => String(tag).trim().toLowerCase() === value);
+ };
+ const onFilter = (event) => (filter.value = String(event?.detail?.value ?? ''));
+ onMounted(() => window.addEventListener('milk:filter', onFilter));
+ onBeforeUnmount(() => window.removeEventListener('milk:filter', onFilter));
+
+ // ── The row's arrows on a wide screen are the section head's (none drawn
+ // here: the design has none on the flyer rows); it scrolls by swipe, wheel
+ // and keyboard (it's focusable when it overflows).
+ const track = ref(null);
+ const overflows = ref(false);
+ let observer = null;
+ const measure = () => {
+  const el = track.value;
+  overflows.value = Boolean(el && el.scrollWidth > el.clientWidth + 2);
+ };
+ onMounted(() => {
+  if (layout.value !== 'row' || !track.value) return;
+  measure();
+  if ('ResizeObserver' in window) {
+   observer = new ResizeObserver(measure);
+   observer.observe(track.value);
+  }
+ });
+ onBeforeUnmount(() => observer?.disconnect());
+
+ const asideHref = computed(() => safeHref(props.data.aside_to));
+ const NuxtLink = resolveComponent('NuxtLink');
+ const asideIs = computed(() => (!asideHref.value ? 'span' : /^\/(?![/\\])/.test(asideHref.value) ? NuxtLink : 'a'));
+ const asideAttrs = computed(() => {
+  if (!asideHref.value) return {};
+  return asideIs.value === 'a' ? { href: asideHref.value, ...tabAttrs(asideHref.value, props.data.aside_to_new_tab) } : { to: asideHref.value };
+ });
+</script>
+
+<template>
+ <MilkKitBlock :wall="data.wall" :anchor="anchor" class="milk-flyers" :class="[`milk-flyers--${layout}`, { 'milk-flyers--head': hasHead }]">
+  <div class="milk-k-wrap">
+   <MilkKitHead v-if="hasHead || asideLink || asideText" :data="data" eyebrow-field="eyebrow" title-field="title" class="milk-flyers__head">
+    <template v-if="asideLink || asideText" #aside>
+     <component :is="asideIs" v-if="asideLink" v-bind="asideAttrs" class="milk-k-link"><TbText :data="data" field="aside_label" /><span aria-hidden="true"> →</span></component>
+     <TbText v-else :data="data" field="aside" tag="p" class="milk-flyers__aside" />
+    </template>
+   </MilkKitHead>
+
+   <p v-if="!cards.length && canvas" class="milk-k-hint">Add a card: a name and a price, or a photo.</p>
+   <div
+    v-else-if="cards.length"
+    ref="track"
+    class="milk-flyers__cards"
+    :tabindex="layout === 'row' && overflows ? 0 : undefined"
+    :role="layout === 'row' && overflows ? 'region' : undefined"
+    :aria-label="layout === 'row' && overflows ? data.title || 'Products' : undefined"
+   >
+    <MilkFlyerCard
+     v-for="{ card, index } in cards"
+     v-show="!hidden(card)"
+     :key="index"
+     class="milk-flyers__card"
+     :card="card"
+     :data="data"
+     :path="`cards.${index}`"
+     :index="index"
+     :sizes="sizes"
+    />
+   </div>
+
+   <div v-if="facts.length" class="milk-flyers__facts">
+    <p v-for="{ fact, index } in facts" :key="index" class="milk-flyers__fact">
+     <TbText v-if="shows(`facts.${index}.title`, fact.title)" :data="data" :field="`facts.${index}.title`" tag="b" />
+     <TbText :data="data" :field="`facts.${index}.text`" />
+    </p>
+   </div>
+
+   <TbRich v-if="foot" :data="data" field="foot" class="milk-flyers__foot" />
+  </div>
+ </MilkKitBlock>
+</template>
+
+<style>
+ .milk-flyers__head {
+  margin-bottom: 56px;
+ }
+
+ .milk-flyers__aside {
+  margin: 0;
+ }
+
+ .milk-flyers__cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 64px 28px;
+  align-items: start;
+ }
+
+ .milk-flyers--grid3 .milk-flyers__cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 64px 36px;
+ }
+
+ /* A row: four in view, the rest scroll sideways. Room above and to the
+    sides so the tape and the tilt aren't clipped. */
+ .milk-flyers--row .milk-flyers__cards {
+  display: flex;
+  gap: 28px;
+  margin: -16px -10px;
+  padding: 16px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 10px;
+  scrollbar-width: none;
+ }
+
+ .milk-flyers--row .milk-flyers__cards::-webkit-scrollbar {
+  display: none;
+ }
+
+ .milk-flyers--row .milk-flyers__card {
+  flex: none;
+  width: calc((100% - 3 * 28px) / 4);
+  scroll-snap-align: start;
+ }
+
+ .milk-flyers__facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 64px;
+  padding-top: 28px;
+  border-top: 1px solid var(--site-border);
+ }
+
+ .milk-flyers__fact {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-small);
+  line-height: 1.5;
+  color: var(--site-body);
+ }
+
+ .milk-flyers__fact b {
+  display: block;
+  margin-bottom: 6px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--site-heading);
+ }
+
+ .milk-flyers__foot {
+  margin-top: 56px;
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-small);
+  color: var(--site-muted);
+ }
+
+ .milk-flyers__foot p {
+  margin: 0;
+ }
+
+ .milk-flyers__foot a {
+  color: var(--site-heading);
+ }
+
+ /* The room around it, as the frames: unset look fields only (Timbrr's Space
+    above / below still win). Two rows in a row share less room (Home); a
+    wall under a page opener starts closer (Wear, Art); under an item, the
+    item's story sets the room (j5TKMMFNSE). */
+ .milk-intro + .milk-flyers,
+ [data-block-id]:has(> .milk-intro) + [data-block-id] > .milk-flyers {
+  padding-top: var(--site-space-above, 64px);
+ }
+
+ .milk-intro + .milk-flyers--head,
+ [data-block-id]:has(> .milk-intro) + [data-block-id] > .milk-flyers--head {
+  padding-top: var(--site-space-above, 72px);
+ }
+
+ .milk-flyers--row + .milk-flyers--row,
+ [data-block-id]:has(> .milk-flyers--row) + [data-block-id] > .milk-flyers--row {
+  padding-top: var(--site-space-above, clamp(28px, 5.625vw, 72px));
+ }
+
+ .milk-flyers--row:has(+ .milk-flyers--row),
+ [data-block-id]:has(+ [data-block-id] > .milk-flyers--row) > .milk-flyers--row {
+  padding-bottom: var(--site-space-below, clamp(28px, 5.625vw, 72px));
+ }
+
+ .milk-item + .milk-flyers,
+ [data-block-id]:has(> .milk-item) + [data-block-id] > .milk-flyers {
+  padding-top: var(--site-space-above, 0px);
+ }
+
+ @media (max-width: 1000px) {
+  .milk-flyers__cards,
+  .milk-flyers--grid3 .milk-flyers__cards {
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: 48px 24px;
+  }
+
+  .milk-flyers--row .milk-flyers__card {
+   width: calc((100% - 2 * 24px) / 2.6);
+  }
+ }
+
+ @media (max-width: 700px) {
+  .milk-flyers__cards,
+  .milk-flyers--grid3 .milk-flyers__cards {
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 40px 16px;
+  }
+
+  .milk-flyers__facts {
+   grid-template-columns: minmax(0, 1fr);
+   gap: 20px;
+  }
+ }
+
+ @media (max-width: 600px) {
+  .milk-flyers__head {
+   margin-bottom: 36px;
+  }
+
+  /* Swiped: 228px cards from screen edge to screen edge. */
+  .milk-flyers--row .milk-flyers__cards {
+   gap: 16px;
+   margin: -12px calc(-1 * var(--milk-gutter));
+   padding: 12px var(--milk-gutter);
+   scroll-padding-inline: var(--milk-gutter);
+  }
+
+  .milk-flyers--row .milk-flyers__card {
+   width: 228px;
+  }
+
+  .milk-flyers__foot {
+   margin-top: 40px;
+  }
+ }
+
+ @media (prefers-reduced-motion: no-preference) {
+  .milk-flyers--row .milk-flyers__cards {
+   scroll-behavior: smooth;
+  }
+ }
+</style>
