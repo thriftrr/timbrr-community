@@ -7,8 +7,11 @@
  // button and following a link shut it; Tab stays inside it while it's open,
  // and the page under it doesn't scroll. Wide, it's a framed panel with the
  // groups in two columns and a side column (Next up, Pay me direct, the
- // social links, Start a project). Narrow, it fills the screen: the groups
- // stacked, the button and the handle at the bottom.
+ // social links, Start a project). Narrow, it fills the screen as one dark
+ // surface, no boxes or rules: the groups stacked, then the button and the
+ // handle. Narrow, it also arrives the way the page's sections do on scroll:
+ // the screen wipes down, then each label and link rises in turn, the button
+ // last; it wipes back up on close. With reduced motion it just appears.
  //
  // The drawer opens on `milk:bag:open` (sent by addToBag and by the bag
  // button) and lists the visitor's bag (useMilkBag). Without JavaScript the
@@ -162,6 +165,24 @@
  const columns = computed(() => [groups.value.filter(({ group }) => group.column !== '2'), groups.value.filter(({ group }) => group.column === '2')]);
  const nextShown = computed(() => shows('next.title', props.data.next?.title));
  const payShown = computed(() => shows('pay.handle', props.data.pay?.handle) || shows('pay.text', props.data.pay?.text));
+ // The narrow menu's arrival order: each group's label, then its links, in
+ // reading order (`--milk-rise` delays each by one step; capped, so a long
+ // menu doesn't keep the last links waiting). `end` is the button's turn,
+ // always after the last link.
+ const rise = computed(() => {
+  const at = {};
+  let step = 0;
+  const next = () => Math.min(step++, 11);
+  for (const column of columns.value) {
+   for (const { group, index } of column) {
+    if (!group.inline) at[index] = next();
+    (group.links ?? []).forEach((_, l) => (at[`${index}.${l}`] = next()));
+   }
+  }
+  at.end = Math.min(step, 11) + 1;
+  return at;
+ });
+ const riseStyle = (step) => ({ '--milk-rise': step ?? 0 });
 
  // ── The wall art, for every wall block on the page ──
  const wallCss = computed(() => {
@@ -222,17 +243,18 @@
   </div>
 
   <!-- The menu -->
+  <Transition name="milk-header-menu">
   <div v-if="showMenu" :id="`${uid}-menu`" ref="menuPanel" class="milk-header__overlay" role="dialog" aria-modal="true" :aria-label="data.menu_label || 'Menu'">
    <div class="milk-header__panel">
     <nav v-for="(column, c) in columns" :key="c" class="milk-header__col" :aria-label="c === 0 ? 'Menu' : 'More of the menu'">
      <div v-for="{ group, index } in column" :key="index" class="milk-header__grp" :class="{ 'milk-header__grp--inline': group.inline }">
-      <p class="milk-header__gl">
+      <p class="milk-header__gl milk-header__rise" :style="riseStyle(rise[index])">
        <i aria-hidden="true"></i>
        <TbText :data="data" :field="`groups.${index}.eyebrow`" />
        <em v-if="shows(`groups.${index}.note`, group.note)"><TbText :data="data" :field="`groups.${index}.note`" /></em>
       </p>
       <div class="milk-header__links">
-       <component :is="linkTo(link.to, link.to_new_tab).is" v-for="(link, l) in group.links" :key="l" v-bind="linkTo(link.to, link.to_new_tab)" class="milk-header__lk" :class="{ 'milk-header__lk--on': menuCurrent(link.to) }" :aria-current="menuCurrent(link.to) ? 'page' : undefined">
+       <component :is="linkTo(link.to, link.to_new_tab).is" v-for="(link, l) in group.links" :key="l" v-bind="linkTo(link.to, link.to_new_tab)" class="milk-header__lk milk-header__rise" :class="{ 'milk-header__lk--on': menuCurrent(link.to) }" :style="riseStyle(rise[`${index}.${l}`])" :aria-current="menuCurrent(link.to) ? 'page' : undefined">
         <TbText :data="data" :field="`groups.${index}.links.${l}.label`" class="milk-header__lab" :class="{ 'milk-header__wideonly': hasWords(link.label_short) }" multiline />
         <TbText v-if="hasWords(link.label_short)" :data="data" :field="`groups.${index}.links.${l}.label_short`" class="milk-header__lab milk-header__phoneonly" />
        </component>
@@ -258,10 +280,10 @@
      <div v-if="data.social?.length" class="milk-header__social">
       <component :is="linkTo(row.to, row.to_new_tab).is" v-for="(row, index) in data.social" :key="index" v-bind="linkTo(row.to, row.to_new_tab)"><TbText :data="data" :field="`social.${index}.label`" /> →</component>
      </div>
-     <div v-if="shows(menuCta, data[menuCta])" class="milk-header__go">
+     <div v-if="shows(menuCta, data[menuCta])" class="milk-header__go milk-header__rise" :style="riseStyle(rise.end)">
       <MilkKitButton :to="data.cta_to" :new-tab="data.cta_to_new_tab ?? null" :data="data" :field="menuCta" />
      </div>
-     <p class="milk-header__phone">
+     <p class="milk-header__phone milk-header__rise" :style="riseStyle(rise.end + 1)">
       <span v-if="data.pay?.handle"><b>Venmo</b> {{ data.pay.handle }}</span>
       <span v-if="data.social?.length">
        <template v-for="(row, index) in data.social" :key="index"><template v-if="index"> · </template><component :is="linkTo(row.to, row.to_new_tab).is" v-bind="linkTo(row.to, row.to_new_tab)">{{ hasWords(row.label_short) ? row.label_short : row.label }}</component></template>
@@ -270,6 +292,7 @@
     </aside>
    </div>
   </div>
+  </Transition>
 
   <!-- The bag drawer -->
   <template v-if="showDrawer">
@@ -886,10 +909,14 @@
    background: var(--site-bg);
   }
 
+  /* One dark surface: no frame, no rules between the groups, no box round
+     the foot; space does the grouping. */
   .milk-header__panel {
    display: flex;
    flex-direction: column;
+   gap: 34px;
    min-height: 100%;
+   padding-top: 30px;
    border: 0;
    box-shadow: none;
   }
@@ -901,12 +928,7 @@
   .milk-header__grp {
    gap: 10px;
    margin: 0 20px;
-   padding: 16px 0;
-   border-bottom: 1px solid var(--site-border);
-  }
-
-  .milk-header__col:first-child .milk-header__grp:first-child {
-   margin-top: 6px;
+   padding: 0;
   }
 
   .milk-header__gl {
@@ -929,11 +951,15 @@
    font-size: 27px;
    line-height: 1.08;
    letter-spacing: -0.01em;
+   transition:
+    color 0.12s ease-out,
+    transform 0.12s ease-out;
   }
 
-  .milk-header__grp--inline {
-   padding: 14px 0;
-   border-bottom: 0;
+  /* A tap: red words that lean in. */
+  .milk-header .milk-header__lk:active {
+   color: var(--milk-red-text);
+   transform: translateX(6px);
   }
 
   .milk-header__grp--inline .milk-header__gl {
@@ -947,12 +973,10 @@
   }
 
   .milk-header__side {
-   position: sticky;
-   bottom: 0;
    margin-top: auto;
-   gap: 12px;
-   padding: 16px 20px 26px;
-   border-top: 1px solid var(--site-border);
+   gap: 18px;
+   padding: 22px 20px 32px;
+   background: none;
   }
 
   .milk-header__side > :not(.milk-header__go, .milk-header__phone) {
@@ -976,6 +1000,48 @@
 
   .milk-header__phone b {
    color: var(--site-heading);
+  }
+ }
+
+ /* The narrow menu's arrival, like a section revealed on scroll: the screen
+    wipes down (0.26s), then each label and link fades up 16px, one step
+    (40ms) after the last, the button and the handle last. Closing wipes it
+    back up (0.15s). Not on the canvas, where its words are being typed. */
+ @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  .milk-header:not(.milk-header--canvas) .milk-header-menu-enter-active {
+   animation: milk-header-wipe 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .milk-header:not(.milk-header--canvas) .milk-header-menu-leave-active {
+   animation: milk-header-wipe 0.15s cubic-bezier(0.4, 0, 1, 1) reverse both;
+  }
+
+  .milk-header:not(.milk-header--canvas) .milk-header__rise {
+   animation: milk-header-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+   animation-delay: calc(0.1s + var(--milk-rise, 0) * 40ms);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .milk-header .milk-header__lk:active {
+   transform: none;
+  }
+ }
+
+ @keyframes milk-header-wipe {
+  from {
+   clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+   clip-path: inset(0 0 0 0);
+  }
+ }
+
+ @keyframes milk-header-rise {
+  from {
+   opacity: 0;
+   transform: translateY(16px);
   }
  }
 
