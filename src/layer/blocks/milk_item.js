@@ -106,6 +106,9 @@ export default defineBlock({
   // entry's. The buttons, delivery rows and hold words stay typed here.
   from: z.enum(['typed', 'entry']).default('typed'),
   entry_slug: z.string().max(200).default(''),
+  // From an entry, the button's words follow its Status (Grab it, Grab one);
+  // off, the Button words typed here win.
+  add_label_from_state: z.boolean().default(true),
   source: collectionSourceSchema,
   product_id: z
    .string()
@@ -171,6 +174,7 @@ export default defineBlock({
   { key: 'from', label: 'The product', widget: 'buttons', options: [{ label: 'Typed here', value: 'typed' }, { label: 'From an entry', value: 'entry' }], help: 'From an entry: in the Wear or Art page design. The product’s own words come from its entry; the fields below are only for a typed product.' },
   { key: 'entry_slug', label: 'Entry', widget: 'text', placeholder: '{slug}', when: { from: 'entry' }, help: 'In a page design keep {slug}. Elsewhere, an entry’s slug, like luci-hoodie.' },
   { key: 'source', label: 'Collection', widget: 'collection', when: { from: 'entry' }, help: 'Wear or Art.' },
+  { key: 'add_label_from_state', label: 'Button words from the status', widget: 'switch', when: { from: 'entry' }, help: 'On: Grab it for a 1 of 1, Grab one for the rest. Off: the Button words below.' },
   { key: 'name', label: 'Name', widget: 'text', inline: true },
   { key: 'price', label: 'Price', widget: 'number', min: 0, unit: '$', help: 'Whole dollars, for one. It goes in the bag.' },
   { key: 'price_label', label: 'Price as shown', widget: 'text', placeholder: '$140', help: 'Empty: the price above, as $140.' },

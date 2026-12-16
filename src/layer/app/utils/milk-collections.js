@@ -114,7 +114,8 @@ export function milkCurrentEntry(entries, current, { canvas = false } = {}) {
 // ── Products (wear, art) ──
 const STATES = ['available', 'new', 'oneofone', 'hold', 'sold'];
 const TONES = ['brand', 'line', 'ink', 'paper'];
-const SHORT = { tee: 'tee', hoodie: 'hoodie', original: 'painting', print: 'print', sticker: 'sticker' };
+// What the bag and the hold words call one ("The piece is a 1 of 1").
+const SHORT = { tee: 'tee', hoodie: 'hoodie', original: 'painting', print: 'print', sticker: 'sticker', oneoff: 'piece', other: 'piece' };
 const STATE_TAG = { new: { text: 'New', tone: 'brand' }, oneofone: { text: '1 of 1', tone: 'brand' }, hold: { text: 'On hold', tone: 'ink' }, sold: { text: 'Sold', tone: 'ink' } };
 
 // Where a product's list lives, by its collection and category: the
@@ -209,7 +210,10 @@ export function milkProductItem(entry, collection, data = {}) {
   gallery,
   tags,
   name,
-  short_name: SHORT[kind] || name.toLowerCase().slice(0, 40),
+  short_name: SHORT[kind] || 'piece',
+  // The button says what the state says (Grab it for a 1 of 1, Grab one
+  // otherwise), unless the design turns that off and types its own.
+  add_label: data.add_label_from_state === false && String(data.add_label ?? '').trim() ? data.add_label : one ? 'Grab it' : 'Grab one',
   price: milkNumber(entry, 'price'),
   price_label: milkText(entry, 'price_label'),
   kind,
