@@ -432,7 +432,10 @@ export function brandStyle(accent, brand) {
 
 // The brand in the page's head: its variables on :root (the body's own
 // background and type read them), its fonts, and its icon. Every value has
-// passed normalizeBrand, so none can close the rule or add another.
+// passed normalizeBrand, so none can close the rule or add another. The rule
+// is :root:root so it outranks site.css's :root defaults: the head's inline
+// <style> comes before the bundled stylesheet, so at equal specificity the
+// defaults would win on html and body.
 export function useBrandHead(style, brand) {
  useHead({
   style: () => {
@@ -440,7 +443,7 @@ export function useBrandHead(style, brand) {
     .map(([name, value]) => `${name}:${value}`)
     .join(';');
    const faces = brandFontFaces(toValue(brand));
-   return [...(css ? [{ key: 'timbrr-brand', innerHTML: `:root{${css}}` }] : []), ...(faces ? [{ key: 'timbrr-brand-faces', innerHTML: faces }] : [])];
+   return [...(css ? [{ key: 'timbrr-brand', innerHTML: `:root:root{${css}}` }] : []), ...(faces ? [{ key: 'timbrr-brand-faces', innerHTML: faces }] : [])];
   },
   link: () => {
    const value = normalizeBrand(toValue(brand));
