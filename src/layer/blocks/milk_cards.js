@@ -16,6 +16,7 @@ export default defineBlock({
  category: 'common',
  icon: 'cards',
  owner: 'MILK',
+ has_items: true,
  keywords: ['cards', 'options', 'covers', 'releases', 'more', 'grid', 'sketch'],
  presets: [
   {

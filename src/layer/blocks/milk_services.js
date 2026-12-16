@@ -22,6 +22,7 @@ export default defineBlock({
  category: 'cta',
  icon: 'checks',
  owner: 'MILK',
+ has_items: true,
  keywords: ['services', 'studio', 'pick', 'tiles', 'hire', 'mixing', 'mastering', 'recording', 'brief', 'quote'],
  schema: z.object({
   eyebrow: z.string().max(60).default(''),

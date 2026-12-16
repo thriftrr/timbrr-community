@@ -41,6 +41,7 @@ export default defineBlock({
  category: 'common',
  icon: 'gallery',
  owner: 'MILK',
+ has_items: true,
  keywords: ['product', 'item', 'shop', 'buy', 'add to bag', 'grab one', 'one of one', 'jacket', 'hoodie', 'sizes', 'gallery'],
  presets: [
   {

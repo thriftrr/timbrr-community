@@ -12,6 +12,7 @@ export default defineBlock({
  category: 'content',
  icon: 'faq',
  owner: 'MILK',
+ has_items: true,
  keywords: ['faq', 'questions', 'answers', 'good to know', 'help', 'luci'],
  schema: z.object({
   eyebrow: z.string().max(80).default(''),

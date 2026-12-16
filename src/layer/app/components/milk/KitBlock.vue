@@ -35,6 +35,9 @@
  </component>
 </template>
 
+<!-- How MILK blocks arrive and answer a pointer: inside Timbrr's block motion. -->
+<style src="../../assets/milk-motion.css"></style>
+
 <style>
  /* ── The .milk scope: tokens (SPEC §2.2) ──
     Brand colors are kept here, on the block's root, before a Dark or Brand

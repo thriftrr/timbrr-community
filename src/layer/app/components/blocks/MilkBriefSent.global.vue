@@ -66,7 +66,7 @@
     <TbText v-if="shows('title', data.title)" :data="data" field="title" :tag="heading" multiline class="milk-k-h milk-sent__title" />
     <TbText v-if="shows('lead', data.lead)" :data="data" field="lead" tag="p" class="milk-sent__lead" />
     <div v-if="facts.length" class="milk-sent__facts">
-     <MilkKitStep v-for="{ index } in facts" :key="index" :data="data" :num-field="`facts.${index}.label`" :title-field="`facts.${index}.title`" :text-field="`facts.${index}.text`" />
+     <MilkKitStep v-for="{ index } in facts" :key="index" data-motion-item :data="data" :num-field="`facts.${index}.label`" :title-field="`facts.${index}.title`" :text-field="`facts.${index}.text`" />
     </div>
     <div v-if="shows('button_label', data.button_label) || shows('note', data.note)" class="milk-sent__actions">
      <MilkKitButton v-if="shows('button_label', data.button_label)" tone="outline" :to="data.button_to" :new-tab="data.button_to_new_tab ?? null" :data="data" field="button_label" />

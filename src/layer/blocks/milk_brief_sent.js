@@ -15,6 +15,7 @@ export default defineBlock({
  category: 'cta',
  icon: 'check',
  owner: 'MILK',
+ has_items: true,
  keywords: ['thanks', 'thank you', 'sent', 'brief', 'confirmation', 'studio'],
  schema: z.object({
   eyebrow: text(60),

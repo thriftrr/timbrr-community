@@ -7,7 +7,7 @@
  // outside it.
  import { definitions } from '#timbrr/blocks';
  import { checkOwnBlock, ownBlockDef } from '../../schema/own-block.js';
- import { blockMotion, motionAttrs } from '../../schema/motion.js';
+ import { blockMotion, isOpeningBlock, motionAttrs } from '../../schema/motion.js';
  import { shownNow } from '../../schema/show.js';
 
  const props = defineProps({
@@ -35,10 +35,11 @@
  });
  const defOf = (type) => byType.get(type) ?? ownDefs.value.get(type) ?? null;
  // How each block arrives (docs/motion.md): only a page's own blocks, never
- // a column's or a repeat's; the first shown block defaults to None.
+ // a column's or a repeat's; the first shown block defaults to None (a
+ // placed Library item, like a header placed on the page, doesn't count).
  const site = useTimbrrSite();
  const drawn = (block) => canvas || (!block.hidden && shownNow(block));
- const first = computed(() => props.blocks.find((block) => drawn(block))?.id);
+ const first = computed(() => props.blocks.find((block) => drawn(block) && isOpeningBlock(block))?.id);
  const motionOf = (block) => (nested ? null : motionAttrs(blockMotion(block, { brand: site?.value?.brand, first: block.id === first.value })));
 </script>
 

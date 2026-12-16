@@ -10,7 +10,7 @@
   <div class="milk-k-wrap milk-faq__grid">
    <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title" align="stack" />
    <dl v-if="items.length" class="milk-faq__list">
-    <div v-for="(item, index) in items" :key="index" class="milk-faq__row">
+    <div v-for="(item, index) in items" :key="index" data-motion-item class="milk-faq__row">
      <dt><TbText :data="data" :field="`items.${index}.q`" class="milk-faq__q" /></dt>
      <dd><TbRich :data="data" :field="`items.${index}.a`" class="milk-faq__a" /></dd>
     </div>

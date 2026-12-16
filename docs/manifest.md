@@ -119,6 +119,13 @@ refuses a frame or retired block with `inside`, or an `insideWithout` naming a
 field it doesn't have. A `buttons` option may carry `bars`, a list of shares
 (`[35, 65]`), which the studio draws as little bars (the Split's ratio).
 
+**Items that arrive one after another** (motion's stagger, the studio's
+docs/motion.md). A block that marks its list items with `data-motion-item`
+says `has_items: true`; the manifest carries it, left out unless set, and the
+studio's `hasMotionItems` (`schema/motion.js`) reads it for the Motion tab and
+get_block_type's `has_items`. Built-in blocks are listed in `MOTION_ITEM_TYPES`
+instead. A build refuses anything but `true`.
+
 **An image** is `{ src, alt }` at least: `src` is an https address or a
 path on the site, `alt` what it shows. One picked from the studio's media
 library also carries, all optional (`imageSchema` in `schema/define.js`):
@@ -334,7 +341,7 @@ same-site paths). Nothing a page holds becomes markup.
    "component": "BlocksHours", "label": "Hours", "description": "From settings, open-now indicator",
    "category": "dynamic", "icon": "hours",
    // "frame": true on a site_header or site_footer; "advanced": true, "retired": true, "needs": "locations", "builtin": true,
-   // "presets": [ ... ], "keywords": [ ... ], "loads": ["youtube", ...], "inside": true | "wide" and "insideWithout": [ ... ] the same way: left out unless set
+   // "presets": [ ... ], "keywords": [ ... ], "loads": ["youtube", ...], "inside": true | "wide", "insideWithout": [ ... ] and "has_items": true the same way: left out unless set
    "fields": [ /* as defined */ ],
    "defaults": { /* parsed through the schema: every key present */ },
    "wys": { "headline": [], "items.*.title": [], "items.*.body": [], "note": ["italic"] },

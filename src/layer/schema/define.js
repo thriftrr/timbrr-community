@@ -196,6 +196,9 @@ const lookFields = [
 //              'wide' only in a column that is half the page or more. Missing is no.
 //  insideWithout  field keys not offered in a column (['layout'], one that needs the
 //              page's width); the look fields are never offered there
+//  has_items   true: the block marks its list items with data-motion-item, so
+//              motion's "One after another" (stagger) has something to move
+//              (schema/motion.js hasMotionItems, get_block_type's has_items)
 export function defineBlock(definition) {
  if (definition.frame || definition.retired) return definition;
  const { schema, fields } = withNewTabs(definition.schema, definition.fields);

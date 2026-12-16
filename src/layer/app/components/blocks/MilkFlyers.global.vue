@@ -90,6 +90,8 @@
      v-show="!hidden(card)"
      :key="index"
      class="milk-flyers__card"
+     data-motion-item
+     :style="{ '--milk-i': index }"
      :card="card"
      :data="data"
      :path="`cards.${index}`"

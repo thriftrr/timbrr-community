@@ -19,6 +19,7 @@ export default defineBlock({
  category: 'content',
  icon: 'story',
  owner: 'MILK',
+ has_items: true,
  keywords: ['about', 'bio', 'who i am', 'artist', 'liner notes', 'credits', 'story', 'portrait', 'luci'],
  presets: [
   {

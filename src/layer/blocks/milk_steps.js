@@ -15,6 +15,7 @@ export default defineBlock({
  category: 'common',
  icon: 'steps',
  owner: 'MILK',
+ has_items: true,
  keywords: ['steps', 'how it works', 'process', 'numbered', 'how to buy', 'values'],
  presets: [
   {

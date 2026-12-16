@@ -72,7 +72,7 @@
 
   <p v-if="!total && canvas" class="milk-k-wrap milk-k-hint milk-offers__hint">Add a panel: an offer and where its button goes.</p>
   <div v-else-if="total" ref="track" class="milk-offers__track" @scroll.passive="measure">
-   <article v-for="({ offer, index }, at) in offers" :key="index" class="milk-offers__panel" :aria-label="`${pad(at + 1)} of ${pad(total)}`">
+   <article v-for="({ offer, index }, at) in offers" :key="index" data-motion-item class="milk-offers__panel" :aria-label="`${pad(at + 1)} of ${pad(total)}`">
     <div class="milk-offers__art">
      <MilkKitArt
       :image="offer.image"

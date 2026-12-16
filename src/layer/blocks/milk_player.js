@@ -21,6 +21,7 @@ export default defineBlock({
  category: 'common',
  icon: 'media',
  owner: 'MILK',
+ has_items: true,
  keywords: ['audio', 'music', 'song', 'track', 'player', 'mp3', 'play', 'before after', 'mix', 'featured production', 'luci'],
  presets: [
   {

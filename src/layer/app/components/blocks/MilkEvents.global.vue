@@ -121,7 +121,7 @@
    </MilkKitHead>
 
    <div v-if="rows.length" class="milk-events__rows">
-    <component :is="rowIs(href)" v-for="{ item, index, href } in rows" :key="index" v-bind="rowAttrs(href, item)" class="milk-events__row" :class="{ 'milk-events__row--link': href }">
+    <component :is="rowIs(href)" v-for="{ item, index, href } in rows" :key="index" v-bind="rowAttrs(href, item)" data-motion-item class="milk-events__row" :class="{ 'milk-events__row--link': href }">
      <TbText :data="data" :field="`items.${index}.date`" class="milk-events__date" />
      <span class="milk-events__main">
       <TbText :data="data" :field="`items.${index}.title`" class="milk-events__title" />

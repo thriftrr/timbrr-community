@@ -43,6 +43,7 @@ export default defineBlock({
  category: 'common',
  icon: 'list',
  owner: 'MILK',
+ has_items: true,
  keywords: ['beats', 'tracks', 'tracklist', 'songs', 'instrumentals', 'lease', 'license', 'licence', 'audio', 'player', 'luci'],
  presets: [
   {

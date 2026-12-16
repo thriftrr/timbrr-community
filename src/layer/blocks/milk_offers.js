@@ -22,6 +22,7 @@ export default defineBlock({
  category: 'common',
  icon: 'carousel',
  owner: 'MILK',
+ has_items: true,
  keywords: ['offers', 'services', 'carousel', 'slider', 'scroller', 'panels', 'three ways in', 'what i do'],
  schema: z.object({
   eyebrow: z.string().max(80).default(''),

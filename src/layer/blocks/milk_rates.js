@@ -18,6 +18,7 @@ export default defineBlock({
  category: 'common',
  icon: 'pricing',
  owner: 'MILK',
+ has_items: true,
  keywords: ['rates', 'prices', 'pricing', 'cost', 'licence', 'license', 'lease', 'mixing', 'mastering', 'recording', 'luci'],
  presets: [
   {
