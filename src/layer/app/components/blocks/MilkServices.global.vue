@@ -79,6 +79,7 @@
      v-for="{ tile, index, need } in tiles"
      :key="index"
      data-motion-item
+     :style="{ '--milk-i': index }"
      class="milk-services__tile"
      :class="{ 'milk-services__tile--on': on(need) }"
      :type="canvas ? undefined : 'button'"
