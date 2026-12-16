@@ -1,0 +1,305 @@
+import { z } from 'zod';
+import { defineBlock, imageSchema, richText, richTextSchema } from '../schema/define.js';
+import { MILK_ART_KINDS, MILK_ART_TONES } from '../app/utils/milk-art.js';
+
+// MILK (LUCI): a product's page. The photos (a big one and four thumbnails
+// that swap into it; a swipe carousel on a phone), the tags, name and price,
+// a typed spec table, the 1-of-1 hold note, sizes when it comes in sizes,
+// Add to bag (through the kit's bag), how it gets to you, and under a rule
+// the story of the piece. On a phone a bar with the price and Add to bag
+// sticks to the bottom once the main button is out of view.
+const ART_KINDS = MILK_ART_KINDS.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }));
+const ART_TONES = [
+ { label: 'Dark', value: 'wall' },
+ { label: 'Paper', value: 'paper' },
+ { label: 'Red', value: 'red' },
+];
+const KINDS = [
+ { label: 'One-off clothing', value: 'oneoff' },
+ { label: 'Tee', value: 'tee' },
+ { label: 'Hoodie', value: 'hoodie' },
+ { label: 'Original painting', value: 'original' },
+ { label: 'Print', value: 'print' },
+ { label: 'Sticker', value: 'sticker' },
+ { label: 'Other', value: 'other' },
+];
+const TAG_TONES = [
+ { label: 'Red', value: 'brand' },
+ { label: 'Outline', value: 'line' },
+ { label: 'Ink', value: 'ink' },
+ { label: 'Paper', value: 'paper' },
+];
+const photo = (art_kind, art_tone, art_caption, art_print = '') => ({ image: { src: '', alt: '' }, art_kind, art_tone, art_caption, art_print });
+const bold = (text) => ({ type: 'text', text, marks: [{ type: 'bold' }] });
+const plain = (text) => ({ type: 'text', text });
+
+export default defineBlock({
+ type: 'milk_item',
+ label: 'Item',
+ description: 'A product page: photos, price, details, sizes and Add to bag',
+ category: 'common',
+ icon: 'gallery',
+ owner: 'MILK',
+ keywords: ['product', 'item', 'shop', 'buy', 'add to bag', 'one of one', 'jacket', 'hoodie', 'sizes', 'gallery'],
+ presets: [
+  {
+   key: 'tee',
+   label: 'Tee or hoodie',
+   description: 'A printed piece in sizes: Add to bag waits for a size',
+   data: {
+    product_id: 'luci-hoodie',
+    crumbs: [
+     { label: 'Wear', to: '/wear' },
+     { label: 'T-shirts & Hoodies', to: '/wear' },
+     { label: 'LUCI Hoodie', to: '' },
+    ],
+    gallery: [
+     photo('hoodie', 'paper', 'PHOTO · hoodie, front', 'LUCI'),
+     photo('hoodie', 'paper', 'PHOTO · hoodie, back'),
+     photo('painting', 'wall', 'PHOTO · print, close'),
+     photo('portrait', 'wall', 'PHOTO · on a person, for fit'),
+     photo('studio', 'paper', 'PHOTO · inside label + tag'),
+    ],
+    tags: [{ text: 'Heavyweight', tone: 'line' }],
+    name: 'LUCI Hoodie',
+    price: 65,
+    price_label: '',
+    kind: 'hoodie',
+    one: false,
+    sold: false,
+    fit_short: '',
+    color: 'Black',
+    specs: [
+     { label: 'Fit', value: '[Micah: how it fits, true to size or roomy]' },
+     { label: 'Base', value: '[Blank brand], heavyweight, black' },
+     { label: 'Print', value: '[How it’s printed] · Wash cold, inside out.' },
+    ],
+    one_note: richText(''),
+    sizes: ['S', 'M', 'L', 'XL', '2XL'].map((label) => ({ label, out: false })),
+    story_eyebrow: 'The story',
+    story_title: 'Why this one exists',
+    story: richText('[Micah: what LUCI on a hoodie means to you, in a line or two.]', '[Where the design came from. What you were listening to when you drew it.]'),
+    story_small: '[How many in this run, and whether it comes back.]',
+    back_label: 'Back to T-shirts & Hoodies',
+    back_to: '/wear',
+   },
+  },
+ ],
+ schema: z.object({
+  product_id: z
+   .string()
+   .max(80)
+   .regex(/^$|^[a-z0-9][a-z0-9-]*$/)
+   .default(''),
+  crumbs: z
+   .array(z.object({ label: z.string().max(60).default(''), to: z.string().max(2000).default('') }))
+   .max(5)
+   .default([]),
+  gallery: z
+   .array(
+    z.object({
+     image: imageSchema.default({ src: '', alt: '' }),
+     art_kind: z.enum(MILK_ART_KINDS).default('hoodie'),
+     art_tone: z.enum(MILK_ART_TONES).default('paper'),
+     art_caption: z.string().max(120).default(''),
+     art_print: z.string().max(40).default(''),
+    }),
+   )
+   .max(5)
+   .default([]),
+  tags: z
+   .array(z.object({ text: z.string().max(30).default(''), tone: z.enum(['brand', 'line', 'ink', 'paper']).default('line') }))
+   .max(4)
+   .default([]),
+  name: z.string().max(80).default(''),
+  price: z.number().min(0).max(100000).default(0),
+  price_label: z.string().max(30).default(''),
+  kind: z.enum(['oneoff', 'tee', 'hoodie', 'original', 'print', 'sticker', 'other']).default('oneoff'),
+  one: z.boolean().default(false),
+  sold: z.boolean().default(false),
+  fit_short: z.string().max(30).default(''),
+  color: z.string().max(30).default(''),
+  specs: z
+   .array(z.object({ label: z.string().max(20).default(''), value: z.string().max(160).default('') }))
+   .max(8)
+   .default([]),
+  one_note: richTextSchema.default(richText('')),
+  sizes: z
+   .array(z.object({ label: z.string().max(12).default(''), out: z.boolean().default(false) }))
+   .max(8)
+   .default([]),
+  add_label: z.string().max(30).default('Add to bag'),
+  added_label: z.string().max(30).default('Added ✓'),
+  small: z.string().max(160).default(''),
+  delivery: z
+   .array(z.object({ label: z.string().max(20).default(''), text: z.string().max(200).default('') }))
+   .max(4)
+   .default([]),
+  story_eyebrow: z.string().max(60).default(''),
+  story_title: z.string().max(120).default(''),
+  story: richTextSchema.default(richText('')),
+  story_small: z.string().max(300).default(''),
+  back_label: z.string().max(60).default(''),
+  back_to: z.string().max(2000).default(''),
+ }),
+ fields: [
+  { key: 'name', label: 'Name', widget: 'text', inline: true },
+  { key: 'price', label: 'Price', widget: 'number', min: 0, unit: '$', help: 'Whole dollars, for one. It goes in the bag.' },
+  { key: 'price_label', label: 'Price as shown', widget: 'text', placeholder: '$140', help: 'Empty: the price above, as $140.' },
+  { key: 'product_id', label: 'Product id', widget: 'text', placeholder: 'bleach-drip-work-jacket', help: 'What the bag and the order call it. Lowercase letters, numbers and dashes.' },
+  { key: 'kind', label: 'What it is', widget: 'select', options: KINDS },
+  { key: 'one', label: 'One of one', widget: 'switch', help: 'Only one: it goes in the bag once, and goes on hold for 48 hours when it’s ordered.' },
+  { key: 'sold', label: 'Sold', widget: 'switch', help: 'The button says Sold and can’t be pressed.' },
+  { key: 'fit_short', label: 'Fit, short', widget: 'text', placeholder: 'fits L', when: { one: true }, help: 'In the bag after “1 of 1”.' },
+  { key: 'color', label: 'Color', widget: 'text', placeholder: 'Black', when: { one: false }, help: 'In the bag before the size.' },
+  {
+   key: 'crumbs',
+   label: 'Breadcrumb',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 5,
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', inline: true },
+    { key: 'to', label: 'Goes to', widget: 'text', link: true },
+   ],
+  },
+  {
+   key: 'gallery',
+   label: 'Photos',
+   widget: 'items',
+   max: 5,
+   help: 'The first is the big one; the others are thumbnails that swap into it.',
+   subfields: [
+    { key: 'image', label: 'Photo', widget: 'image' },
+    { key: 'art_kind', label: 'Stand-in drawing', widget: 'select', options: ART_KINDS, when: { image: { filled: false } } },
+    { key: 'art_tone', label: 'Stand-in ground', widget: 'buttons', options: ART_TONES, when: { image: { filled: false } } },
+    { key: 'art_caption', label: 'Stand-in caption', widget: 'text', when: { image: { filled: false } } },
+    { key: 'art_print', label: 'Words on the garment', widget: 'text', when: { image: { filled: false } } },
+   ],
+  },
+  {
+   key: 'tags',
+   label: 'Tags',
+   widget: 'items',
+   itemLabel: 'text',
+   max: 4,
+   subfields: [
+    { key: 'text', label: 'Words', widget: 'text', inline: true },
+    { key: 'tone', label: 'Look', widget: 'buttons', options: TAG_TONES },
+   ],
+  },
+  {
+   key: 'specs',
+   label: 'Details',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 8,
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', inline: true, placeholder: 'Fit' },
+    { key: 'value', label: 'Value', widget: 'text', inline: true },
+   ],
+  },
+  { key: 'one_note', label: 'Hold note', widget: 'html', inline: true, when: { one: true, sold: false } },
+  {
+   key: 'sizes',
+   label: 'Sizes',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 8,
+   help: 'With sizes, Add to bag waits until one is picked.',
+   subfields: [
+    { key: 'label', label: 'Size', widget: 'text', placeholder: 'L' },
+    { key: 'out', label: 'Out', widget: 'switch' },
+   ],
+  },
+  { key: 'add_label', label: 'Button', widget: 'text', inline: true, placeholder: 'Add to bag' },
+  { key: 'added_label', label: 'Button once added', widget: 'text', placeholder: 'Added ✓' },
+  { key: 'small', label: 'Small print', widget: 'text', inline: true },
+  {
+   key: 'delivery',
+   label: 'How it gets to you',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 4,
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', inline: true, placeholder: 'Ship' },
+    { key: 'text', label: 'Text', widget: 'text', inline: true },
+   ],
+  },
+  { key: 'story_eyebrow', label: 'Story eyebrow', widget: 'text', inline: true },
+  { key: 'story_title', label: 'Story heading', widget: 'text', inline: true },
+  { key: 'story', label: 'Story', widget: 'html', inline: true },
+  { key: 'story_small', label: 'Story small print', widget: 'textarea', inline: true },
+  { key: 'back_label', label: 'Back link', widget: 'text', inline: true },
+  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, when: { back_label: { filled: true } } },
+ ],
+ defaults: {
+  product_id: 'bleach-drip-work-jacket',
+  crumbs: [
+   { label: 'Wear', to: '/wear' },
+   { label: 'One-off clothing', to: '/wear/one-offs' },
+   { label: 'Bleach-drip work jacket', to: '' },
+  ],
+  gallery: [
+   photo('hoodie', 'red', 'PHOTO · jacket, back panel, straight on'),
+   photo('hoodie', 'paper', 'PHOTO · front, buttoned'),
+   photo('painting', 'wall', 'PHOTO · detail of the drips, close'),
+   photo('portrait', 'wall', 'PHOTO · on a person, for fit'),
+   photo('studio', 'paper', 'PHOTO · inside label + tag'),
+  ],
+  tags: [
+   { text: '1 of 1', tone: 'brand' },
+   { text: 'Painted by hand', tone: 'line' },
+  ],
+  name: 'Bleach-drip work jacket',
+  price: 140,
+  price_label: '',
+  kind: 'oneoff',
+  one: true,
+  sold: false,
+  fit_short: 'fits L',
+  color: '',
+  specs: [
+   { label: 'Fit', value: 'Fits like L · pit to pit 24 in · length 29 in' },
+   { label: 'Base', value: '[Brand] canvas work jacket, thrifted' },
+   { label: 'Paint', value: 'Bleach + fabric paint, heat set. Wash cold, inside out.' },
+   { label: 'Made', value: 'Dec 2026' },
+  ],
+  one_note: {
+   type: 'doc',
+   content: [{ type: 'paragraph', content: [bold('Only one.'), plain(" When it's ordered it goes "), bold('ON HOLD for 48 hours'), plain(" while you pay. If the Venmo doesn't come through, it goes back up.")] }],
+  },
+  sizes: [],
+  add_label: 'Add to bag',
+  added_label: 'Added ✓',
+  small: 'No card forms. You pay me on Venmo after you order.',
+  delivery: [
+   { label: 'Ship', text: 'About 5 days, packed by me, USPS with tracking. Added to your Venmo total.' },
+   { label: 'Pick up', text: "Free in [neighborhood]. I'll message you a time." },
+   { label: 'Pay', text: 'Send the order, then Venmo the total with your order number in the note.' },
+  ],
+  story_eyebrow: 'The story',
+  story_title: 'Why this one exists',
+  story: richText("[Micah: where the jacket came from. Thrift run, a friend's closet, the back of your own?]", '[What you were going for with the drips, in a line or two. What you were listening to while you painted it, if you remember.]'),
+  story_small: '[How you make sure a one-off holds up: washed first? heat set? tested?]',
+  back_label: 'Back to One-off Clothing',
+  back_to: '/wear/one-offs',
+ },
+ wys: {
+  name: [],
+  'crumbs.*.label': [],
+  'tags.*.text': [],
+  'specs.*.label': [],
+  'specs.*.value': [],
+  one_note: ['bold', 'italic', 'link', 'clear'],
+  add_label: [],
+  small: [],
+  'delivery.*.label': [],
+  'delivery.*.text': [],
+  story_eyebrow: [],
+  story_title: [],
+  story: ['bold', 'italic', 'link', 'clear'],
+  story_small: [],
+  back_label: [],
+ },
+});

@@ -241,6 +241,22 @@ export const THIRD_PARTIES = [
   source: 'https://support.rockgympro.com/hc/en-us/articles/43190083914765 (found 2026-11-19, not read)',
  },
  {
+  id: 'venmo',
+  name: 'Venmo',
+  kind: 'link',
+  // MILK's Order ticket (milk_ticket): a pay link and its QR code, built by
+  // venmoLink (app/utils/milk-bag.js) on venmo.com.
+  origins: ['venmo.com'],
+  via: ['venmoLink'],
+  what: 'A “Pay on Venmo” link and QR code with the amount and order number. The page loads nothing from Venmo; the visitor goes there only by following it.',
+  collects: 'Nothing from this page until it’s followed; then the amount, note and recipient in the link and whatever Venmo collects from any visit.',
+  processor: 'Venmo (PayPal)',
+  // As for Google Maps: our page sets nothing for a link, and what Venmo sets
+  // once the visitor is there we have not looked up.
+  cookies: TO_BE_VERIFIED,
+  source: 'no Venmo page looked up yet (2026-12-16)',
+ },
+ {
   id: 'pasted_embed',
   name: 'An address pasted into an Embed block',
   kind: 'load',
