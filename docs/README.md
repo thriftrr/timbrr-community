@@ -257,6 +257,94 @@ North Wall, a climbing gym:
   two by two (four are two by two, three are one large and two, fewer show
   the words alone); Strip runs up to five tall photos edge to edge.
 
+MILK (LUCI, an artist and musician; Micah's site). Every block is drawn
+inside `<MilkKitBlock>` (the `.milk` token scope, `components/milk/Kit*.vue`);
+the bag lives in the browser (`app/utils/milk-bag.js`, checked by
+`node layer/scripts/check-milk-bag.mjs`) and every bar and track row plays
+through one shared player (`app/utils/milk-audio.js`). The page's opener
+(LUCI title, Page opener, Item, Send order, Order ticket, Brief sent, and
+Beat tape's tape page) draws the page's one h1:
+
+- `milk_header` LUCI header: LUCI's sticky bar (menu button, Wear · Art ·
+  Sound, the — LUCI — wordmark, Start a project and the bag with its count)
+  with an optional red strip on chosen paths, a full-screen grouped menu with
+  a Next up and Pay me direct column, and the bag drawer, which lists the
+  visitor's bag and goes on to Send order. Saved once in the Library and
+  placed first on every page.
+- `milk_footer` LUCI footer: four columns of links, a framed Pay me direct
+  box, a huge LUCI and the small print, on the Dark background. Saved once in
+  the Library and placed last on every page.
+- `milk_bag` Send order: the bag page. Who it's for, Ship it / Pick up /
+  Digital, their Venmo and notes, beside a paper order ticket with the total.
+  Sends the Order request form by field key, keeps the order in the browser
+  and goes on to the order page.
+- `milk_ticket` Order ticket: the order page. The exact amount and handle,
+  Open Venmo and a QR code of the same pay link (`loads: ['venmo']`; the
+  encoder is vendored in `app/utils/milk-qr.js`), the note to copy, what was
+  ordered, a live countdown for a 1 of 1 on hold, the next steps and help
+  cards. Another device sees "Find your order in your email".
+- `milk_hero` LUCI title: the home page's opener, the name huge over a
+  painting (or its drawn stand-in) with a caption, and a tagline (a shorter
+  one on a phone).
+- `milk_intro` Page opener: the top of an inner page. Split, Stack, Hero,
+  Giant or Quote, with an eyebrow, a title, a lead, tabs to the page's
+  sections, a strip, filter chips (they filter a Flyer wall on the same
+  page) and a note card with a button.
+- `milk_offers` Offer scroller: big offer panels in a row that scrolls
+  sideways past the edge of the page, each a picture, a title, a line and a
+  button, with a "01 / 03" counter.
+- `milk_flyers` Flyer wall: taped paper flyers in a row or a grid of three
+  or four, each a picture, a state tag, a name, a note and a price; prints
+  carry size buttons that put that size in the bag. Optional filter chips
+  (from a Page opener), facts under the wall and a rich-text foot.
+- `milk_item` Item: one product's page. Photos, the name, price, colour and
+  size (or a 1 of 1 with its fit), Add to bag, the story and the specs, and
+  a sticky add bar on a phone.
+- `milk_player` Player: a featured song, or a before/after. Featured centres
+  an eyebrow, a big heading and a mono line over the player bar, with
+  underlined links under it; Compare labels each track over its bar. Every
+  bar and track row on a page plays through one shared player, so starting
+  one pauses the rest. A track with no MP3 address still lights up, silently.
+- `milk_tape` Beat tape: a tape's cover, player and a way to buy it. The
+  feature box sits on another page with a Buy button to the tape's page; the
+  tape page has the taped "Digital tape" panel where the visitor picks a
+  price (at least the minimum) and puts it in the bag. Share uses the phone's
+  share sheet or copies the link.
+- `milk_tracks` Track list: beats to play, filter and lease, one row each.
+  Mood chips filter the rows, the playing row turns red, rows past a number
+  wait behind "Show n more", and Get it opens a small panel to lease (into
+  the bag) or ask about an exclusive. A sold-out beat says Gone.
+- `milk_rates` Rate cards: three or four prices side by side under a section
+  head, each with what's included and a red policy line; one can be featured
+  with a red top edge.
+- `milk_about` About: who's behind it. Portrait puts a taped photo beside the
+  words and three big numbers; Liner notes sets the words, credits and tags
+  beside the artist's card.
+- `milk_faq` Good to know: a few questions, each answered beside it, all
+  open.
+- `milk_steps` Steps: two to four numbered steps under a heading with a line
+  or link beside it, plain, boxed in a framed panel, or as a band for the
+  Soft background.
+- `milk_services` Pick what you need: service tiles to tick, each with a
+  "from" price; a bar adds up the typical price of what's ticked and links
+  down to the brief. Picks are shared with the Studio brief and can be set
+  with `?need=`.
+- `milk_brief` Studio brief: the project brief: what was picked, what they
+  have, how many songs, the details, references, deadline, files and
+  contact, sent to the site's Hire form, then on to the Brief sent page.
+- `milk_brief_sent` Brief sent: the thank-you page for a brief, with what was
+  sent read back on a taped paper ticket in the tab it was sent from.
+- `milk_events` Events: dated rows of shows and drops (greyed for past
+  ones), with an optional big paper flyer for the next one that adds itself
+  to a calendar and links to directions.
+- `milk_signup` Drops list: a framed email signup sent to one of the site's
+  forms.
+- `milk_cta` Flyer band: a taped paper flyer asking people to get in touch,
+  a big quote card with red brackets, or a dark band with two buttons and
+  ways to reach him.
+- `milk_cards` Small cards: a row of dashed cards with little drawn
+  wireframes, or square covers that link.
+
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
 

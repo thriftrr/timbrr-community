@@ -61,11 +61,11 @@
   min-width: 0;
  }
 
- .milk-k-head__title--h1 {
+ .milk-k-head .milk-k-head__title--h1 {
   font-size: var(--milk-t-h1);
  }
 
- .milk-k-head__title--h3 {
+ .milk-k-head .milk-k-head__title--h3 {
   font-size: var(--milk-t-h3);
   line-height: 1;
  }

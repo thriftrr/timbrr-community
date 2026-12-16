@@ -62,8 +62,10 @@ export function useTimbrrSite() {
 // the rest, and every block inside a repeat's cells, draw an h2 that looks
 // the same. TbBlocks decides; a block drawn outside one keeps its h1.
 export const H1_KEY = Symbol('timbrr-h1');
+// MILK (LUCI) blocks that draw the page's main heading with useHeadingTag().
+const MILK_OPENERS = new Set(['milk_hero', 'milk_intro', 'milk_item', 'milk_bag', 'milk_ticket', 'milk_brief_sent']);
 export function wantsH1(block) {
- return block?.type === 'hero' || block?.type === 'northwall_video_hero' || (block?.type === 'collection_field' && block.data?.show === 'heading') || block?.type === 'location_page';
+ return block?.type === 'hero' || block?.type === 'northwall_video_hero' || (block?.type === 'collection_field' && block.data?.show === 'heading') || block?.type === 'location_page' || MILK_OPENERS.has(block?.type) || (block?.type === 'milk_tape' && block.data?.layout === 'page');
 }
 export function useHeadingTag() {
  const owner = inject(H1_KEY, null);
