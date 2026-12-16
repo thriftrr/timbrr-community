@@ -9,7 +9,9 @@
  // canvas types into them. With `card.to` the whole card is a link (the name
  // carries it, stretched over the card). A print card (`card.sizes`) has its
  // sizes under it as option buttons: a click puts that size in the bag at its
- // price and opens the drawer. One size is always drawn picked, as in frame
+ // price and opens the drawer (not with `card.to`: then the card opens its
+ // page, where the size is picked, and only the sizes line shows). One size
+ // is always drawn picked, as in frame
  // sb0ge86GeP: the first in stock to start with, then the last one clicked.
  const props = defineProps({
   card: { type: Object, required: true },
@@ -106,7 +108,7 @@
    </div>
   </MilkKitPaper>
 
-  <template v-if="sizesList.length">
+  <template v-if="sizesList.length && !href">
    <div class="milk-k-options milk-flyer__sizes" role="group" :aria-label="`Grab one: ${card.name || 'this print'}`">
     <MilkKitOption
      v-for="(size, at) in sizesList"
@@ -118,6 +120,8 @@
    </div>
    <TbText v-if="shows(`${path}.sizes_note`, card.sizes_note)" :data="data" :field="`${path}.sizes_note`" tag="p" class="milk-flyer__sizes-note" />
   </template>
+
+  <TbText v-if="sizesList.length && href && shows(`${path}.sizes_note`, card.sizes_note)" :data="data" :field="`${path}.sizes_note`" tag="p" class="milk-flyer__sizes-note" />
 
   <component :is="afterLink.is" v-if="after" v-bind="afterLink.attrs" class="milk-k-link milk-flyer__after"><TbText :data="data" :field="`${path}.after_label`" /><span aria-hidden="true"> →</span></component>
  </div>

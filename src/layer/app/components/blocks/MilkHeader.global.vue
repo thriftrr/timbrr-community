@@ -46,9 +46,16 @@
   if (/^\/(?![/\\])/.test(href)) return { is: NuxtLink, to: href };
   return { is: 'a', href, ...tabAttrs(href, newTab) };
  }
- const quickCurrent = (row) => (row.match?.length ? row.match : [row.to]).some((prefix) => {
-  const p = tidy(prefix);
-  return p !== '/' && (here.value === p || here.value.startsWith(`${p}/`));
+ // A quick link is underlined on its own page (or a "Current on" path) only,
+ // not on the pages under it: Wear isn't current on /wear/sticker-pack-01
+ // (Jon, 16 Dec). A "Current on" path ending in /* takes the pages under it too.
+ const quickCurrent = (row) => (row.match?.length ? row.match : [row.to]).some((entry) => {
+  const raw = String(entry ?? '').trim();
+  if (!raw) return false;
+  const under = raw.endsWith('/*');
+  const p = tidy(under ? raw.slice(0, -2) : raw);
+  if (!p || !p.startsWith('/')) return false;
+  return here.value === p || (under && p !== '/' && here.value.startsWith(`${p}/`));
  });
  const menuCurrent = (to) => Boolean(to) && /^\//.test(to) && tidy(to) === here.value;
 
@@ -296,9 +303,9 @@
   </Transition>
 
   <!-- The bag drawer -->
-  <template v-if="showDrawer">
-   <div class="milk-header__scrim" aria-hidden="true" @click="close"></div>
-   <aside ref="drawer" class="milk-header__drawer" role="dialog" aria-modal="true" :aria-labelledby="`${uid}-bag`">
+  <Transition name="milk-header-scrim"><div v-if="showDrawer" class="milk-header__scrim" aria-hidden="true" @click="close"></div></Transition>
+  <Transition name="milk-header-drawer">
+   <aside v-if="showDrawer" ref="drawer" class="milk-header__drawer" role="dialog" aria-modal="true" :aria-labelledby="`${uid}-bag`">
     <div class="milk-header__dhead">
      <h2 :id="`${uid}-bag`" class="milk-k-h milk-header__dtitle">
       <TbText :data="data" field="drawer_title" />
@@ -335,7 +342,7 @@
      </div>
     </div>
    </aside>
-  </template>
+  </Transition>
  </MilkKitBlock>
 </template>
 
@@ -1067,6 +1074,35 @@
   .milk-header:not(.milk-header--canvas) .milk-header__rise {
    animation: milk-header-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
    animation-delay: calc(0.1s + var(--milk-rise, 0) * 40ms);
+  }
+ }
+
+ /* The stash drawer slides in from the right over a fading screen (0.32s),
+    and slides back out (0.2s) when it shuts (Jon, 16 Dec: animate it in,
+    don't toggle it). Not on the canvas, and not with reduced motion. */
+ @media (prefers-reduced-motion: no-preference) {
+  .milk-header:not(.milk-header--canvas) .milk-header-drawer-enter-active {
+   transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .milk-header:not(.milk-header--canvas) .milk-header-drawer-leave-active {
+   transition: transform 0.2s cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  .milk-header:not(.milk-header--canvas) :is(.milk-header-drawer-enter-from, .milk-header-drawer-leave-to) {
+   transform: translateX(100%);
+  }
+
+  .milk-header:not(.milk-header--canvas) .milk-header-scrim-enter-active {
+   transition: opacity 0.32s ease;
+  }
+
+  .milk-header:not(.milk-header--canvas) .milk-header-scrim-leave-active {
+   transition: opacity 0.2s ease;
+  }
+
+  .milk-header:not(.milk-header--canvas) :is(.milk-header-scrim-enter-from, .milk-header-scrim-leave-to) {
+   opacity: 0;
   }
  }
 

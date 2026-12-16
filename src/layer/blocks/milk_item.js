@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { defineBlock, imageSchema, richText, richTextSchema } from '../schema/define.js';
 import { MILK_ART_KINDS, MILK_ART_TONES } from '../app/utils/milk-art.js';
 
-// MILK (LUCI): a product's page. The photos (a big one and four thumbnails
-// that swap into it; a swipe carousel on a phone), the tags, name and price,
+// MILK (LUCI): a product's page. The photos (a big one and every photo as a thumbnail
+// in order, a click shows one big; a swipe carousel on a phone), the tags, name and
+// price (a size can carry its own),
 // a typed spec table, the 1-of-1 hold note, sizes when it comes in sizes,
 // Grab one (through the kit's bag; off while it's sold, on hold, or has
 // no price yet), how it gets to you, and under a rule
@@ -135,7 +136,7 @@ export default defineBlock({
    .default([]),
   one_note: richTextSchema.default(richText('')),
   sizes: z
-   .array(z.object({ label: z.string().max(12).default(''), out: z.boolean().default(false) }))
+   .array(z.object({ label: z.string().max(12).default(''), out: z.boolean().default(false), price: z.number().min(0).max(100000).default(0) }))
    .max(8)
    .default([]),
   add_label: z.string().max(30).default('Grab one'),
@@ -181,7 +182,7 @@ export default defineBlock({
    label: 'Photos',
    widget: 'items',
    max: 5,
-   help: 'The first is the big one; the others are thumbnails that swap into it.',
+   help: 'The first is the big one to start with. Every photo shows as a thumbnail under it, in this order; a click shows that one big.',
    subfields: [
     { key: 'image', label: 'Photo', widget: 'image' },
     { key: 'art_kind', label: 'Stand-in drawing', widget: 'select', options: ART_KINDS, when: { image: { filled: false } } },
@@ -222,10 +223,11 @@ export default defineBlock({
    widget: 'items',
    itemLabel: 'label',
    max: 8,
-   help: 'With sizes, the button waits until one is picked.',
+   help: 'With sizes, the button waits until one is picked. A size with its own price (a print: 11×14 $35, 18×24 $60) shows and charges that price once picked; 0 uses the price above.',
    subfields: [
     { key: 'label', label: 'Size', widget: 'text', placeholder: 'L' },
     { key: 'out', label: 'Out', widget: 'switch' },
+    { key: 'price', label: 'Price for this size', widget: 'number', min: 0, unit: '$', help: '0: the price above.' },
    ],
   },
   { key: 'add_label', label: 'Button', widget: 'text', inline: true, placeholder: 'Grab one', help: 'Grab one for tees and prints, Grab it for a 1 of 1.' },

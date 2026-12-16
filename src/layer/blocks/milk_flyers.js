@@ -182,7 +182,7 @@ export default defineBlock({
      card({ art_kind: 'painting', art_caption: 'PHOTO · jeans, back', state: 'oneofone', name: 'Hand-painted denim', note: 'Fits like 32×30', price: '$120', tilt: 'right' }),
      card({ art_kind: 'face', art_caption: 'PHOTO · flannel, back', state: 'oneofone', name: 'X-eyes flannel', note: 'Fits like M', price: '$85', tilt: 'left' }),
      card({ art_kind: 'hoodie', art_tone: 'red', art_caption: 'PHOTO · hoodie, back', state: 'hold', name: 'Red room hoodie', note: 'Fits like XL', price: '$110', tilt: 'none' }),
-     card({ art_kind: 'portrait', art_caption: 'PHOTO · vest, back', state: 'sold', name: 'Static saint vest', note: 'Fits like L', price: '$95', tilt: 'right', after_label: 'Commission one like it', after_to: '/studio?need=One-off%20clothing#brief' }),
+     card({ art_kind: 'portrait', art_caption: 'PHOTO · vest, back', state: 'sold', name: 'Static saint vest', note: 'Fits like L', price: '$95', tilt: 'right', after_label: 'Commission one like it', after_to: '/studio/brief?need=One-off%20clothing#brief' }),
     ],
    },
   },
@@ -285,7 +285,7 @@ export default defineBlock({
      widget: 'items',
      itemLabel: 'label',
      max: 4,
-     help: 'Each size is a button under the card that puts that size in the bag.',
+     help: 'Each size is a button under the card that puts that size in the bag. With "Card goes to" set, the buttons step aside and the card opens its page (where the sizes are picked).',
      subfields: [
       { key: 'label', label: 'Size', widget: 'text', placeholder: '11×14' },
       { key: 'price', label: 'Price', widget: 'number', min: 0, unit: '$' },
@@ -346,7 +346,7 @@ export default defineBlock({
      type: 'paragraph',
      content: [
       { type: 'text', text: 'Sold out? ' },
-      { type: 'text', text: 'Tell me you want it', marks: [{ type: 'link', attrs: { href: '/studio#brief' } }] },
+      { type: 'text', text: 'Tell me you want it', marks: [{ type: 'link', attrs: { href: '/studio/brief' } }] },
       { type: 'text', text: " and I'll count you in for the next run." },
      ],
     },
