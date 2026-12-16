@@ -7,6 +7,7 @@
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const scope = useBlockScope();
+ useMilkClaim(scope);
  const canvas = useCanvas();
  const NuxtLink = resolveComponent('NuxtLink');
 

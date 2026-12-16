@@ -21,7 +21,7 @@
 // The state lives in this module, so every block shares it. It only ever
 // changes in the browser (each method is a no-op on the server), so the
 // server's copy stays empty and nothing leaks between requests.
-import { reactive, readonly } from 'vue';
+import { onBeforeUnmount, onMounted, reactive, readonly } from 'vue';
 import { safeSrc } from './timbrr.js';
 
 const state = reactive({ current: null, playing: false, time: 0, duration: 0 });
@@ -156,6 +156,34 @@ export function milkStop() {
  state.time = 0;
  state.duration = 0;
  announce();
+}
+
+// Each block that plays claims its tracks while it's on the page (by the id
+// before the ':'). When the block holding the current track goes (the
+// visitor went to another page), the sound stops with it rather than playing
+// on with nothing on the page to pause it. A block drawn again in the same
+// tick (the canvas re-rendering it) keeps it going.
+const claims = new Map();
+export function milkClaim(owner) {
+ if (typeof window === 'undefined' || !owner) return () => {};
+ claims.set(owner, (claims.get(owner) ?? 0) + 1);
+ return () => {
+  claims.set(owner, (claims.get(owner) ?? 1) - 1);
+  setTimeout(() => {
+   if ((claims.get(owner) ?? 0) > 0) return;
+   claims.delete(owner);
+   if (String(state.current?.id ?? '').split(':')[0] === owner) milkStop();
+  }, 0);
+ };
+}
+
+// For a block: claim its tracks while it's mounted (see milkClaim).
+export function useMilkClaim(scope) {
+ let release = null;
+ onMounted(() => {
+  release = milkClaim(scope?.id ?? 'milk');
+ });
+ onBeforeUnmount(() => release?.());
 }
 
 export function useMilkAudio() {

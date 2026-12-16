@@ -6,6 +6,7 @@
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const scope = useBlockScope();
+ useMilkClaim(scope);
  const NuxtLink = resolveComponent('NuxtLink');
 
  const compare = computed(() => props.data.layout === 'compare');

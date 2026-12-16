@@ -188,7 +188,7 @@
  @media (max-width: 600px) {
   .milk-row {
    grid-template-columns: 44px minmax(0, 1fr) auto auto auto;
-   gap: 10px 12px;
+   gap: 10px 8px;
    padding: 12px 4px;
   }
 
@@ -212,6 +212,7 @@
    grid-row: 2;
    flex-wrap: nowrap;
    overflow: hidden;
+   gap: 4px;
   }
 
   .milk-row__length {
