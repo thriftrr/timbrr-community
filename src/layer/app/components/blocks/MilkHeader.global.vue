@@ -209,12 +209,13 @@
 
   <div class="milk-header__bar">
    <div class="milk-header__l">
-    <button ref="menuButton" type="button" class="milk-header__menu-btn" :aria-expanded="showMenu ? 'true' : 'false'" :aria-controls="`${uid}-menu`" @click="toggleMenu">
-     <svg v-if="!showMenu" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-     <svg v-else viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-     <span class="milk-header__word">
-      <TbText v-if="!showMenu" :data="data" field="menu_label" />
-      <TbText v-else :data="data" field="close_label" />
+    <button ref="menuButton" type="button" class="milk-header__menu-btn" :class="{ 'milk-header__menu-btn--open': showMenu }" :aria-expanded="showMenu ? 'true' : 'false'" :aria-controls="`${uid}-menu`" @click="toggleMenu">
+     <!-- Three lines that swing into a red ✕ as the menu opens (CAC-style), and back. -->
+     <span class="milk-header__burger" aria-hidden="true"><i></i><i></i><i></i></span>
+     <!-- Both words sit in one grid cell: MENU fades out, then CLOSE fades in. -->
+     <span class="milk-header__word milk-header__words">
+      <span class="milk-header__w milk-header__w--menu" :aria-hidden="showMenu ? 'true' : undefined"><TbText :data="data" field="menu_label" /></span>
+      <span class="milk-header__w milk-header__w--close" :aria-hidden="showMenu ? undefined : 'true'"><TbText :data="data" field="close_label" /></span>
      </span>
      <span v-if="!data.menu_label && !showMenu" class="milk-k-sr">Menu</span>
     </button>
@@ -437,6 +438,93 @@
   font-size: var(--milk-t-small);
   letter-spacing: 0.14em;
   text-transform: uppercase;
+ }
+
+ /* ── The menu button's morph (like architecture.org's "More" pill): the three lines swing into a
+    red ✕ (the middle one thins away), and MENU fades out before CLOSE fades in, in red. ~0.3s,
+    ease-in-out; reversed on close. Reduced motion: an instant swap. */
+ .milk-header__burger {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+ }
+
+ .milk-header__burger i {
+  position: absolute;
+  left: 2px;
+  top: calc(50% - 1.3px);
+  width: 18px;
+  height: 2.6px;
+  background: currentColor;
+  transition:
+   transform 0.3s cubic-bezier(0.65, 0, 0.35, 1),
+   opacity 0.2s ease-in-out,
+   background-color 0.25s ease-in-out;
+ }
+
+ .milk-header__burger i:nth-child(1) {
+  transform: translateY(-6px);
+ }
+
+ .milk-header__burger i:nth-child(3) {
+  transform: translateY(6px);
+ }
+
+ .milk-header__menu-btn--open .milk-header__burger i {
+  background: var(--milk-red);
+ }
+
+ .milk-header__menu-btn--open .milk-header__burger i:nth-child(1) {
+  transform: translateY(0) rotate(45deg);
+ }
+
+ .milk-header__menu-btn--open .milk-header__burger i:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0.2);
+ }
+
+ .milk-header__menu-btn--open .milk-header__burger i:nth-child(3) {
+  transform: translateY(0) rotate(-45deg);
+ }
+
+ .milk-header__words {
+  display: inline-grid;
+ }
+
+ .milk-header__w {
+  grid-area: 1 / 1;
+  transition: opacity 0.15s ease-in-out;
+ }
+
+ .milk-header__w--menu {
+  transition-delay: 0.15s;
+ }
+
+ .milk-header__w--close {
+  opacity: 0;
+  pointer-events: none;
+  color: var(--milk-red-text, var(--milk-red));
+ }
+
+ .milk-header__menu-btn--open .milk-header__w--menu {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+ }
+
+ .milk-header__menu-btn--open .milk-header__w--close {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.15s;
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .milk-header__burger i,
+  .milk-header__w {
+   transition: none;
+  }
  }
 
  .milk-header__quick {
