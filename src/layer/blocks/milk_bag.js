@@ -69,7 +69,7 @@ export default defineBlock({
   { key: 'form', label: 'Which form', widget: 'form', help: 'Order request. Its fields are matched by key: order_number, your_name, email, phone, delivery (options Ship it, Pick up, Digital), address, venmo, notes, bag, total.' },
   { key: 'back_label', label: 'Back link label', widget: 'text', inline: true },
   { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, format: 'url' },
-  { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, help: '{n} is how many things are in the bag.' },
+  { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, help: '{n} is how many things are in the bag. For one, the word after it loses its s ("1 thing").' },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'lead', label: 'Intro', widget: 'textarea', inline: true },
   { key: 's1', label: 'Section 01', widget: 'text', inline: true },

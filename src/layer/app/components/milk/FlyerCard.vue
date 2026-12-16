@@ -9,7 +9,8 @@
  // canvas types into them. With `card.to` the whole card is a link (the name
  // carries it, stretched over the card). A print card (`card.sizes`) has its
  // sizes under it as option buttons: a click puts that size in the bag at its
- // price and opens the drawer; the button shows picked for 1.5s.
+ // price and opens the drawer. One size is always drawn picked, as in frame
+ // sb0ge86GeP: the first in stock to start with, then the last one clicked.
  const props = defineProps({
   card: { type: Object, required: true },
   data: { type: Object, required: true },
@@ -45,8 +46,9 @@
 
  // ── Print sizes ──
  const sizesList = computed(() => (props.card.sizes ?? []).filter((size) => canvas || hasWords(size.label)));
- const picked = ref(-1);
- let timer = 0;
+ const firstInStock = computed(() => sizesList.value.findIndex((size) => !size.out));
+ const clicked = ref(-1);
+ const picked = computed(() => (clicked.value >= 0 && !sizesList.value[clicked.value]?.out ? clicked.value : firstInStock.value));
  const slug = (value) =>
   String(value ?? '')
    .toLowerCase()
@@ -68,11 +70,8 @@
    to: props.card.to || '',
   });
   if (!lines) return;
-  picked.value = at;
-  clearTimeout(timer);
-  timer = setTimeout(() => (picked.value = -1), 1500);
+  clicked.value = at;
  }
- onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
@@ -85,6 +84,7 @@
      :tone="card.art_tone"
      ratio="4x5"
      :caption="card.art_caption"
+     :caption-short="card.art_caption_short"
      :print="card.art_print"
      :muted="sold"
      :sizes="sizes"

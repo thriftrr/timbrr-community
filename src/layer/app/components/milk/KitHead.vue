@@ -109,5 +109,15 @@
   .milk-k-head__title--h2 {
    font-size: 36px;
   }
+
+  /* The phone frame's "All clothes →" under a heading: small, with a
+     double rule under it. */
+  .milk-k-head__aside .milk-k-link {
+   padding-bottom: 3px;
+   border-bottom-style: double;
+   border-bottom-width: 6px;
+   font-size: var(--milk-t-label);
+   letter-spacing: 0.1em;
+  }
  }
 </style>

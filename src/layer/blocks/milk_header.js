@@ -11,7 +11,8 @@ import { defineBlock, imageSchema, richTextSchema } from '../schema/define.js';
 // and goes on to Send order.
 const text = (max, value) => z.string().max(max).default(value);
 const link = (value) => z.string().max(2000).default(value);
-const linkRow = z.object({ label: text(60, ''), to: link('') });
+// label_short: the words on phones (empty: the label).
+const linkRow = z.object({ label: text(60, ''), label_short: text(60, ''), to: link('') });
 
 const doc = (...parts) => ({ type: 'doc', content: [{ type: 'paragraph', content: parts.map(([words, bold]) => ({ type: 'text', text: words, ...(bold ? { marks: [{ type: 'bold' }] } : {}) })) }] });
 
@@ -29,6 +30,7 @@ export default defineBlock({
   home_to: link('/'),
   announce_on: z.boolean().default(true),
   announce: text(120, 'Booking open · January studio sessions'),
+  announce_short: text(120, ''),
   announce_to: link('/studio'),
   announce_paths: z.array(z.string().max(200)).max(30).default(['/', '/studio']),
   quick: z
@@ -74,6 +76,7 @@ export default defineBlock({
   { key: 'home_to', label: 'Wordmark goes to', widget: 'text', link: true, format: 'url', placeholder: '/' },
   { key: 'announce_on', label: 'Announcement strip', widget: 'switch', help: 'The red line above the bar.' },
   { key: 'announce', label: 'Announcement', widget: 'text', inline: true, when: { announce_on: true } },
+  { key: 'announce_short', label: 'Announcement on phones', widget: 'text', inline: true, when: { announce_on: true }, help: 'Shorter words for small screens. Empty: the words above.' },
   { key: 'announce_to', label: 'Announcement goes to', widget: 'text', link: true, format: 'url', when: { announce_on: true } },
   { key: 'announce_paths', label: 'Show it on', widget: 'tags', placeholder: '/studio', when: { announce_on: true }, help: 'The pages it shows on, by path (/ is the home page). Empty: every page.' },
   {
@@ -121,7 +124,8 @@ export default defineBlock({
      itemLabel: 'label',
      max: 10,
      subfields: [
-      { key: 'label', label: 'Label', widget: 'text', inline: true },
+      { key: 'label', label: 'Label', widget: 'textarea', inline: true, help: 'A line break here (Enter) holds on wide screens, where it says; phones wrap on their own.' },
+      { key: 'label_short', label: 'Label on phones', widget: 'text', inline: true, help: 'Shorter words for small screens. Empty: the label above.' },
       { key: 'to', label: 'Goes to', widget: 'text', link: true, format: 'url' },
      ],
     },
@@ -159,6 +163,7 @@ export default defineBlock({
    max: 4,
    subfields: [
     { key: 'label', label: 'Label', widget: 'text', inline: true },
+    { key: 'label_short', label: 'Label on phones', widget: 'text', inline: true, help: 'The menu’s bottom line on small screens. Empty: the label above.' },
     { key: 'to', label: 'Goes to', widget: 'text', link: true, format: 'url', help: 'An address, or mailto: for email.' },
    ],
   },
@@ -178,6 +183,7 @@ export default defineBlock({
   home_to: '/',
   announce_on: true,
   announce: 'Booking open · January studio sessions',
+  announce_short: '',
   announce_to: '/studio',
   announce_paths: ['/', '/studio'],
   quick: [
@@ -246,6 +252,7 @@ export default defineBlock({
  wys: {
   wordmark: [],
   announce: [],
+  announce_short: [],
   'quick.*.label': [],
   cta_label: [],
   bag_label: [],
@@ -254,6 +261,7 @@ export default defineBlock({
   'groups.*.eyebrow': [],
   'groups.*.note': [],
   'groups.*.links.*.label': [],
+  'groups.*.links.*.label_short': [],
   'next.eyebrow': [],
   'next.date': [],
   'next.title': [],
@@ -263,6 +271,7 @@ export default defineBlock({
   'pay.handle': [],
   'pay.text': [],
   'social.*.label': [],
+  'social.*.label_short': [],
   drawer_title: [],
   drawer_one_note: [],
   drawer_subtotal: [],

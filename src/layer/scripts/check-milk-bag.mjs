@@ -100,6 +100,17 @@ const cases = {
   assert.equal(last.added.key, milkLine(jacket).key);
   assert.equal(JSON.parse(localStorage.getItem(MILK_BAG_KEY)).v, 1);
  },
+ 'replace: adding again swaps the line (one copy, the latest price)': () => {
+  const tape = { id: 'tape-x', name: 'Tape', option: 'Digital tape', price: 15, kind: 'tape' };
+  addToBag(tape, { open: false, replace: true });
+  addToBag({ ...tape, price: 20 }, { open: false, replace: true });
+  const mine = readBag().filter((line) => line.id === 'tape-x');
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].qty, 1);
+  assert.equal(mine[0].price, 20);
+  removeLine(mine[0].key);
+  assert.equal(readBag().length, 2);
+ },
  'totals and words': () => {
   const lines = readBag();
   assert.equal(bagCount(lines), 3);

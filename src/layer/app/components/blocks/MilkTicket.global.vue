@@ -115,6 +115,31 @@
  });
 
  // ── Help ──
+ // A card shows only for the orders it's about (its `show_for`): one that ships,
+ // is picked up, has things to ship or pick up, is all downloads, or holds a
+ // 1 of 1. The canvas shows every card.
+ function helpApplies(card) {
+  if (canvas) return true;
+  const way = delivery.value;
+  switch (card?.show_for) {
+   case 'ship':
+    return way === 'ship';
+   case 'pickup':
+    return way === 'pickup';
+   case 'goods':
+    return way !== 'digital';
+   case 'digital':
+    return way === 'digital';
+   case 'one':
+    return Boolean(oneLine.value);
+   default:
+    return true;
+  }
+ }
+ const helps = computed(() => (props.data.help ?? []).map((card, index) => ({ card, index })).filter(({ card }) => helpApplies(card)));
+ // The phone help line: the short words go with the first card, so they show
+ // only while it does; otherwise the first card shown, by its title.
+ const helpFirst = computed(() => helps.value[0] ?? null);
  function helpHref(card) {
   const to = String(card.link_to ?? '').trim();
   if (to && to !== 'mailto:') return safeHref(to);
@@ -248,15 +273,16 @@
      </div>
     </div>
 
-    <div v-if="data.help?.length" class="milk-k-wrap milk-ticket__helps">
-     <div v-for="(card, index) in data.help" :key="index" class="milk-ticket__card">
+    <div v-if="helps.length" class="milk-k-wrap milk-ticket__helps">
+     <div v-for="{ card, index } in helps" :key="index" class="milk-ticket__card">
       <Words class="milk-ticket__ctitle" tag="h3" :field="`help.${index}.title`" />
       <Words class="milk-ticket__ctext" tag="p" :field="`help.${index}.text`" />
       <component :is="linkTo(helpHref(card)).is" v-if="shows(`help.${index}.link_label`, card.link_label)" v-bind="linkTo(helpHref(card))" class="milk-ticket__clink"><Words :field="`help.${index}.link_label`" /></component>
      </div>
      <p class="milk-ticket__helpline">
-      <template v-if="shows('help_short', data.help_short)"><Words field="help_short" />{{ ' ' }}</template>
-      <component :is="linkTo(helpHref(data.help[0])).is" v-bind="linkTo(helpHref(data.help[0]))">{{ data.help[0].link_label }}</component>
+      <template v-if="helpFirst.index === 0 && shows('help_short', data.help_short)"><Words field="help_short" />{{ ' ' }}</template>
+      <template v-else-if="helpFirst.index !== 0">{{ fill(helpFirst.card.title) }}{{ ' ' }}</template>
+      <component :is="linkTo(helpHref(helpFirst.card)).is" v-bind="linkTo(helpHref(helpFirst.card))">{{ fill(helpFirst.card.link_label) }}</component>
      </p>
     </div>
    </template>

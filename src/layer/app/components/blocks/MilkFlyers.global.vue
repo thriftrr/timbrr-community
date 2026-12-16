@@ -18,7 +18,10 @@
  const asideLink = computed(() => shows('aside_label', props.data.aside_label));
  const asideText = computed(() => !hasWords(props.data.aside_label) && shows('aside', props.data.aside));
  const facts = computed(() => (props.data.facts ?? []).flatMap((fact, index) => (canvas || hasWords(fact.title) || hasWords(fact.text) ? [{ fact, index }] : [])));
- const foot = computed(() => shows('foot', props.data.foot));
+ // `foot_sold_only`: the line ("Sold out? Tell me…") only while a card is
+ // sold out, or has a size that is. The canvas always shows it.
+ const anySold = computed(() => (props.data.cards ?? []).some((card) => card.state === 'sold' || (card.sizes ?? []).some((size) => size.out)));
+ const foot = computed(() => shows('foot', props.data.foot) && (canvas || !props.data.foot_sold_only || anySold.value));
  const anchor = computed(() => (/^[a-z][a-z0-9-]*$/.test(props.data.anchor ?? '') ? props.data.anchor : ''));
  const sizes = computed(() => (layout.value === 'grid3' ? '(min-width: 1120px) 340px, (min-width: 700px) 30vw, 45vw' : '(min-width: 1120px) 260px, (min-width: 700px) 30vw, 60vw'));
 
@@ -68,7 +71,7 @@
   <div class="milk-k-wrap">
    <MilkKitHead v-if="hasHead || asideLink || asideText" :data="data" eyebrow-field="eyebrow" title-field="title" class="milk-flyers__head">
     <template v-if="asideLink || asideText" #aside>
-     <component :is="asideIs" v-if="asideLink" v-bind="asideAttrs" class="milk-k-link"><TbText :data="data" field="aside_label" /><span aria-hidden="true"> →</span></component>
+     <component :is="asideIs" v-if="asideLink" v-bind="asideAttrs" class="milk-k-link"><TbText :data="data" field="aside_label" :class="{ 'milk-flyers__wideonly': hasWords(data.aside_label_short) }" /><TbText v-if="hasWords(data.aside_label_short)" :data="data" field="aside_label_short" class="milk-flyers__phoneonly" /><span aria-hidden="true"> →</span></component>
      <TbText v-else :data="data" field="aside" tag="p" class="milk-flyers__aside" />
     </template>
    </MilkKitHead>
@@ -293,6 +296,19 @@
  @media (prefers-reduced-motion: no-preference) {
   .milk-flyers--row .milk-flyers__cards {
    scroll-behavior: smooth;
+  }
+ }
+ .milk-flyers .milk-flyers__phoneonly {
+  display: none;
+ }
+
+ @media (max-width: 600px) {
+  .milk-flyers .milk-flyers__wideonly {
+   display: none;
+  }
+
+  .milk-flyers .milk-flyers__phoneonly {
+   display: inline;
   }
  }
 </style>

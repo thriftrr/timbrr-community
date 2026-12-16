@@ -18,6 +18,7 @@ export default defineBlock({
   tagline_short: z.string().max(60).default(''),
   image: imageSchema.default({ src: '', alt: '' }),
   art_caption: z.string().max(120).default(''),
+  art_caption_short: z.string().max(120).default(''),
  }),
  fields: [
   { key: 'title', label: 'Name', widget: 'text', inline: true, placeholder: 'LUCI' },
@@ -25,6 +26,7 @@ export default defineBlock({
   { key: 'tagline_short', label: 'Line on a phone', widget: 'text', placeholder: 'Paintings · beats · clothes', help: 'Shorter, for narrow screens. Empty: the line above.' },
   { key: 'image', label: 'Painting behind', widget: 'image', help: 'Fills the block. Empty: the drawn stand-in.' },
   { key: 'art_caption', label: 'Stand-in caption', widget: 'text', when: { image: { filled: false } }, help: 'Says which photo goes here, while there isn’t one.' },
+  { key: 'art_caption_short', label: 'Stand-in caption on phones', widget: 'text', when: { image: { filled: false } }, help: 'Shorter words for small screens. Empty: the caption above.' },
  ],
  defaults: {
   title: 'LUCI',
@@ -32,6 +34,7 @@ export default defineBlock({
   tagline_short: 'Paintings · beats · clothes',
   image: { src: '', alt: '' },
   art_caption: "Background art · one of Micah's paintings, full bleed",
+  art_caption_short: '',
  },
  wys: { title: [], tagline: [] },
 });

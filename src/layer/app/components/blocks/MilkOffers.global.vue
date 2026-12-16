@@ -80,6 +80,7 @@
       :tone="offer.art_tone"
       ratio="fill"
       :caption="offer.art_caption"
+      :caption-short="offer.art_caption_short"
       :print="offer.art_print"
       :field="`offers.${index}.image`"
       sizes="(min-width: 800px) 720px, 86vw"
@@ -88,7 +89,8 @@
     <div class="milk-offers__over">
      <span class="milk-offers__count">{{ pad(at + 1) }} / {{ pad(total) }}</span>
      <TbText :data="data" :field="`offers.${index}.title`" tag="h3" class="milk-offers__title" />
-     <TbText v-if="shows(`offers.${index}.text`, offer.text)" :data="data" :field="`offers.${index}.text`" tag="p" class="milk-offers__text" />
+     <TbText v-if="shows(`offers.${index}.text`, offer.text)" :data="data" :field="`offers.${index}.text`" tag="p" class="milk-offers__text" :class="{ 'milk-offers__wideonly': hasWords(offer.text_phone) }" />
+     <TbText v-if="hasWords(offer.text_phone)" :data="data" :field="`offers.${index}.text_phone`" tag="p" class="milk-offers__text milk-offers__phoneonly" />
      <MilkKitButton v-if="shows(`offers.${index}.button_label`, offer.button_label)" tone="paper" :to="offer.to" :new-tab="offer.to_new_tab ?? null" :data="data" :field="`offers.${index}.button_label`" />
     </div>
    </article>
@@ -213,8 +215,12 @@
   color: var(--site-heading);
  }
 
+ .milk-offers .milk-offers__phoneonly {
+  display: none;
+ }
+
  .milk-offers__text {
-  max-width: 36ch;
+  max-width: 450px;
   margin: 0;
   font-size: var(--milk-t-lead);
   line-height: 1.4;
@@ -226,6 +232,14 @@
  }
 
  @media (max-width: 600px) {
+  .milk-offers .milk-offers__wideonly {
+   display: none;
+  }
+
+  .milk-offers .milk-offers__phoneonly {
+   display: block;
+  }
+
   .milk-offers__arrows {
    display: none;
   }

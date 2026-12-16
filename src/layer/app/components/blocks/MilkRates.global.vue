@@ -37,8 +37,9 @@
  }
 
  /* The design wraps a long aside under itself rather than running it the width. */
+ /* 472px: the aside box in frame yI8F6qZFSp (x 716 to the 1188 edge). */
  .milk-rates .milk-k-head__aside {
-  max-width: 448px;
+  max-width: 472px;
  }
 
  .milk-rates__row {

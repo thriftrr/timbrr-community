@@ -8,13 +8,15 @@
  // tone wall (dark), paper or red is the stand-in's ground. ratio 4x5, 1x1,
  // 3x2, 16x9, or fill (the parent's height). `muted` greys it (sold). `field`
  // is the image field's path, so a click on the canvas opens it, photo or
- // stand-in. `alt` is used when the image has none.
+ // stand-in. `alt` is used when the image has none. `captionShort` is the
+ // caption on phones.
  const props = defineProps({
   image: { type: Object, default: null },
   kind: { type: String, default: 'painting' },
   tone: { type: String, default: 'wall' }, // wall | paper | red
   ratio: { type: String, default: '4x5' }, // 4x5 | 1x1 | 3x2 | 16x9 | fill
   caption: { type: String, default: '' },
+  captionShort: { type: String, default: '' }, // the caption on phones (empty: caption)
   print: { type: String, default: '' },
   muted: { type: Boolean, default: false },
   sizes: { type: String, default: '(min-width: 1120px) 280px, 50vw' },
@@ -41,7 +43,10 @@
   <template v-else>
    <svg class="milk-k-art__draw" viewBox="0 0 200 250" :preserveAspectRatio="drawing.fit === 'slice' ? 'xMidYMid slice' : 'xMidYMid meet'" aria-hidden="true" v-html="drawing.body"></svg>
    <span v-if="print" class="milk-k-art__print" aria-hidden="true">{{ print }}</span>
-   <figcaption v-if="caption" class="milk-k-art__caption">{{ caption }}</figcaption>
+   <figcaption v-if="caption || captionShort" class="milk-k-art__caption">
+    <template v-if="captionShort.trim()"><span class="milk-k-art__cwide">{{ caption }}</span><span class="milk-k-art__cshort">{{ captionShort }}</span></template>
+    <template v-else>{{ caption }}</template>
+   </figcaption>
   </template>
  </figure>
 </template>
@@ -146,6 +151,20 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.75;
+ }
+
+ .milk-k-art__cshort {
+  display: none;
+ }
+
+ @media (max-width: 600px) {
+  .milk-k-art__cwide {
+   display: none;
+  }
+
+  .milk-k-art__cshort {
+   display: inline;
+  }
  }
 
  .milk-k-art--muted {

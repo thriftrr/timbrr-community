@@ -397,8 +397,9 @@
   line-height: 0.86;
  }
 
+ /* The Studio lead's measure in frame yI8F6qZFSp (573px at 21px). */
  .milk-intro--hero .milk-intro__lead {
-  max-width: 46ch;
+  max-width: 575px;
  }
 
  .milk-intro__meta {
@@ -553,6 +554,12 @@
   .milk-intro .milk-intro__note {
    max-width: 420px;
    transform: none;
+  }
+
+  /* Stacked, the words run the full width, so the picture is dimmed under
+     them and fades out to the page, as the Home hero fades (v_g93i9G4J). */
+  .milk-intro--hero .milk-intro__shade {
+   background: linear-gradient(180deg, color-mix(in srgb, var(--site-bg) 72%, transparent) 0%, var(--site-bg) 80%);
   }
  }
 
