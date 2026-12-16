@@ -9,7 +9,9 @@
  // groups in two columns and a side column (Next up, Pay me direct, the
  // social links, Start a project). Narrow, it fills the screen as one dark
  // surface, no boxes or rules: the groups stacked, then the button and the
- // handle. Narrow, it also arrives the way the page's sections do on scroll:
+ // handle. Every narrow link is its own row that ends in an arrow (red on a
+ // tap, and for the page you're on); a group's label is a quiet caption.
+ // Narrow, it also arrives the way the page's sections do on scroll:
  // the screen wipes down, then each label and link rises in turn, the button
  // last; it wipes back up on close. With reduced motion it just appears.
  //
@@ -115,14 +117,12 @@
   if (canvas || event.key !== 'Tab') return;
   const list = menuOpen.value ? [menuButton.value, ...focusables(menuPanel.value)] : drawerOpen.value ? focusables(drawer.value) : [];
   if (!list.length) return;
+  // Step through the list itself: in the page, the logo and the bag sit
+  // between the menu's button and the menu.
   const at = list.indexOf(document.activeElement);
-  if (event.shiftKey && at <= 0) {
-   event.preventDefault();
-   list.at(-1).focus();
-  } else if (!event.shiftKey && (at === list.length - 1 || at === -1)) {
-   event.preventDefault();
-   list[0].focus();
-  }
+  event.preventDefault();
+  if (at === -1) list[event.shiftKey ? list.length - 1 : 0].focus();
+  else list[(at + (event.shiftKey ? -1 : 1) + list.length) % list.length].focus();
  }
  function onKey(event) {
   if (event.key === 'Escape' && (menuOpen.value || drawerOpen.value)) {
@@ -257,6 +257,7 @@
        <component :is="linkTo(link.to, link.to_new_tab).is" v-for="(link, l) in group.links" :key="l" v-bind="linkTo(link.to, link.to_new_tab)" class="milk-header__lk milk-header__rise" :class="{ 'milk-header__lk--on': menuCurrent(link.to) }" :style="riseStyle(rise[`${index}.${l}`])" :aria-current="menuCurrent(link.to) ? 'page' : undefined">
         <TbText :data="data" :field="`groups.${index}.links.${l}.label`" class="milk-header__lab" :class="{ 'milk-header__wideonly': hasWords(link.label_short) }" multiline />
         <TbText v-if="hasWords(link.label_short)" :data="data" :field="`groups.${index}.links.${l}.label_short`" class="milk-header__lab milk-header__phoneonly" />
+        <svg class="milk-header__arr" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
        </component>
       </div>
      </div>
@@ -630,6 +631,12 @@
   color: var(--milk-red-text);
  }
 
+ /* The arrow that marks a link: narrow menu only (wide, the framed panel
+    and the hover underline already say it). */
+ .milk-header__arr {
+  display: none;
+ }
+
  .milk-header__side {
   display: flex;
   flex-direction: column;
@@ -914,9 +921,9 @@
   .milk-header__panel {
    display: flex;
    flex-direction: column;
-   gap: 34px;
+   gap: 26px;
    min-height: 100%;
-   padding-top: 30px;
+   padding-top: 22px;
    border: 0;
    box-shadow: none;
   }
@@ -931,51 +938,92 @@
    padding: 0;
   }
 
+  /* A group's label is a quiet caption, not a link: small grey mono after a
+     short rule, no arrow. */
   .milk-header__gl {
-   margin-bottom: 6px;
-   font-size: 11px;
-   letter-spacing: 0.18em;
+   gap: 10px;
+   margin-bottom: 2px;
+   font-size: 10px;
+   letter-spacing: 0.2em;
+   color: var(--site-muted);
   }
 
-  .milk-header__gl i,
+  .milk-header__gl i {
+   width: 16px;
+   height: 2px;
+   background: var(--milk-red);
+  }
+
   .milk-header__gl em {
    display: none;
   }
 
   .milk-header__links {
-   gap: 10px;
+   gap: 0;
   }
 
+  /* Every link is its own full-width row (at least 44px to tap) that ends in
+     an arrow; the arrow arrives with its link. */
   .milk-header__lk {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 16px;
+   width: 100%;
+   min-height: 44px;
+   padding: 5px 0;
    border-bottom: 0;
    font-size: 27px;
    line-height: 1.08;
    letter-spacing: -0.01em;
+   transition: color 0.12s ease-out;
+  }
+
+  .milk-header__arr {
+   display: block;
+   flex: none;
+   color: var(--site-muted);
    transition:
     color 0.12s ease-out,
     transform 0.12s ease-out;
   }
 
-  /* A tap: red words that lean in. */
-  .milk-header .milk-header__lk:active {
+  /* The page you're on: red words and a red arrow. */
+  .milk-header .milk-header__lk--on .milk-header__arr {
    color: var(--milk-red-text);
-   transform: translateX(6px);
+  }
+
+  /* A tap (or a hover): red words, and the arrow turns red and nudges on. */
+  .milk-header .milk-header__lk:active,
+  .milk-header .milk-header__lk:focus-visible {
+   color: var(--milk-red-text);
+  }
+
+  .milk-header .milk-header__lk:active .milk-header__arr,
+  .milk-header .milk-header__lk:focus-visible .milk-header__arr {
+   color: var(--milk-red-text);
+   transform: translateX(4px);
+  }
+
+  @media (hover: hover) {
+   .milk-header .milk-header__lk:hover {
+    color: var(--milk-red-text);
+   }
+
+   .milk-header .milk-header__lk:hover .milk-header__arr {
+    color: var(--milk-red-text);
+    transform: translateX(4px);
+   }
   }
 
   .milk-header__grp--inline .milk-header__gl {
    display: none;
   }
 
-  .milk-header__grp--inline .milk-header__links {
-   flex-direction: row;
-   flex-wrap: wrap;
-   gap: 4px 18px;
-  }
-
   .milk-header__side {
    margin-top: auto;
    gap: 18px;
-   padding: 22px 20px 32px;
+   padding: 14px 20px 24px;
    background: none;
   }
 
@@ -1023,7 +1071,7 @@
  }
 
  @media (prefers-reduced-motion: reduce) {
-  .milk-header .milk-header__lk:active {
+  .milk-header .milk-header__lk:is(:active, :focus-visible, :hover) .milk-header__arr {
    transform: none;
   }
  }
