@@ -80,6 +80,7 @@ export default defineBlock({
   eyebrow: text(60),
   title: text(160),
   text: text(400),
+  text_phone: text(200),
   buttons: z.array(button).max(2).default([]),
   quote: text(200),
   by: text(60),
@@ -105,6 +106,7 @@ export default defineBlock({
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, when: { look: ['paper', 'dark'] } },
   { key: 'title', label: 'Heading', widget: 'text', inline: true, when: { look: ['paper', 'dark'] } },
   { key: 'text', label: 'Words', widget: 'textarea', inline: true, when: { look: ['paper', 'dark'] } },
+  { key: 'text_phone', label: 'Words on phones', widget: 'textarea', inline: true, when: { look: ['paper', 'dark'] }, help: 'Shorter words for small screens. Empty: the words above.' },
   {
    key: 'buttons',
    label: 'Buttons',
@@ -153,6 +155,7 @@ export default defineBlock({
   eyebrow: 'Hire me',
   title: 'Need a beat, a mix, a painting or a fit?',
   text: "Tell me what you're making. I'll come back with a price and a date, usually within two days.",
+  text_phone: "Tell me what you're making. Price and date back within two days.",
   buttons: [{ label: 'Start a project', to: '/studio', tone: 'primary' }],
   quote: '',
   by: '',
@@ -161,5 +164,5 @@ export default defineBlock({
   room_above: false,
   wall: true,
  },
- wys: { eyebrow: [], title: [], text: [], 'buttons.*.label': [], quote: [], by: [], 'details.*.label': [], 'details.*.value': [] },
+ wys: { eyebrow: [], title: [], text: [], text_phone: [], 'buttons.*.label': [], quote: [], by: [], 'details.*.label': [], 'details.*.value': [] },
 });

@@ -81,8 +81,13 @@
     <TbText v-if="bound" :data="data" :field="fieldOf('title')" tag="b" class="milk-bar__title" />
     <b v-else class="milk-bar__title">{{ track.title }}</b>
     <template v-if="metaShown">
-     <TbText v-if="bound" :data="data" :field="fieldOf('meta')" class="milk-bar__meta" />
-     <span v-else class="milk-bar__meta">{{ track.meta }}</span>
+     <TbText v-if="bound" :data="data" :field="fieldOf('meta')" class="milk-bar__meta" :class="{ 'milk-bar__meta--wide': hasWords(track.meta_phone) }" />
+     <span v-else class="milk-bar__meta" :class="{ 'milk-bar__meta--wide': hasWords(track.meta_phone) }">{{ track.meta }}</span>
+    </template>
+    <!-- An optional shorter line for phones (track.meta_phone). -->
+    <template v-if="hasWords(track.meta_phone)">
+     <TbText v-if="bound" :data="data" :field="fieldOf('meta_phone')" class="milk-bar__meta milk-bar__meta--phone" />
+     <span v-else class="milk-bar__meta milk-bar__meta--phone">{{ track.meta_phone }}</span>
     </template>
    </div>
    <div class="milk-bar__time">
@@ -216,6 +221,10 @@
   color: var(--site-muted);
  }
 
+ .milk-bar__words .milk-bar__meta--phone {
+  display: none;
+ }
+
  .milk-bar__time {
   display: flex;
   align-items: center;
@@ -263,6 +272,14 @@
  }
 
  @media (max-width: 600px) {
+  .milk-bar__words .milk-bar__meta--wide {
+   display: none;
+  }
+
+  .milk-bar__words .milk-bar__meta--phone {
+   display: inline;
+  }
+
   .milk-bar {
    min-height: 96px;
   }

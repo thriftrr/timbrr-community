@@ -84,6 +84,7 @@ export default defineBlock({
   aside_to: text(2000),
   past: z.boolean().default(false),
   wall: z.boolean().default(false),
+  phone: z.enum(['list', 'swipe']).default('list'),
   feature: z
    .object({
     on: z.boolean().default(false),
@@ -110,7 +111,7 @@ export default defineBlock({
    })
    .default(FEATURE_OFF),
   items: z
-   .array(z.object({ date: text(40), title: text(120), where: text(200), action: text(30), to: text(2000) }))
+   .array(z.object({ date: text(40), title: text(120), where: text(200), where_phone: text(120), action: text(30), to: text(2000) }))
    .max(24)
    .default([]),
  }),
@@ -130,12 +131,23 @@ export default defineBlock({
     { key: 'date', label: 'Date', widget: 'text', inline: true, placeholder: 'Sat · Jan 17' },
     { key: 'title', label: 'Title', widget: 'text', inline: true },
     { key: 'where', label: 'Where and when', widget: 'text', inline: true, placeholder: '[Venue] · 9pm' },
+    { key: 'where_phone', label: 'Where and when, on phones', widget: 'text', inline: true, placeholder: '[Venue] · 9pm', help: 'A shorter line for small screens. Empty: the line above.' },
     { key: 'action', label: 'Link label', widget: 'text', inline: true, placeholder: 'Details →' },
     { key: 'to', label: 'Link', widget: 'text', link: true, placeholder: '/news or https://…', help: 'Empty: the row is not a link.' },
    ],
   },
   { key: 'past', label: 'Past events', widget: 'switch', help: 'Greys the rows, for what already happened.' },
   { key: 'wall', label: 'Gutter wall', widget: 'switch', help: 'Background art down both sides on wide screens, as on the home page.' },
+  {
+   key: 'phone',
+   label: 'On phones',
+   widget: 'buttons',
+   options: [
+    { label: 'A list', value: 'list' },
+    { label: 'One row, swipe', value: 'swipe' },
+   ],
+   help: 'One row, swipe: the rows sit side by side and swipe, one at a time, and the link beside the heading is hidden (the home page).',
+  },
   {
    key: 'feature',
    label: 'Next up flyer',
@@ -195,10 +207,11 @@ export default defineBlock({
   aside_to: '/news',
   past: false,
   wall: true,
+  phone: 'swipe',
   feature: FEATURE_OFF,
   items: [
-   { date: 'Sat · Jan 17', title: 'Live painting + set', where: '[Venue] · 9pm · Pieces from the night for sale after', action: 'Details →', to: '/news' },
-   { date: 'Fri · Jan 30', title: 'New beat tape drops', where: '8 instrumentals · lease or buy outright', action: 'Details →', to: '/news' },
+   { date: 'Sat · Jan 17', title: 'Live painting + set', where: '[Venue] · 9pm · Pieces from the night for sale after', where_phone: '[Venue] · 9pm', action: 'Details →', to: '/news' },
+   { date: 'Fri · Jan 30', title: 'New beat tape drops', where: '8 instrumentals · lease or buy outright', where_phone: '', action: 'Details →', to: '/news' },
   ],
  },
  wys: {
@@ -209,6 +222,7 @@ export default defineBlock({
   'items.*.date': [],
   'items.*.title': [],
   'items.*.where': [],
+  'items.*.where_phone': [],
   'items.*.action': [],
   'feature.tags.*.text': [],
   'feature.when': [],

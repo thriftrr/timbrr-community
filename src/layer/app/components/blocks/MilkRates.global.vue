@@ -36,6 +36,11 @@
   padding-top: var(--site-space-above, 0px);
  }
 
+ /* The design wraps a long aside under itself rather than running it the width. */
+ .milk-rates .milk-k-head__aside {
+  max-width: 448px;
+ }
+
  .milk-rates__row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

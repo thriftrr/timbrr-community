@@ -43,6 +43,7 @@ export default defineBlock({
    description: 'Beats page: three steps under the rate cards, no heading',
    data: {
     look: 'plain',
+    gap: 'tight',
     eyebrow: '',
     title: '',
     aside: '',
@@ -82,6 +83,7 @@ export default defineBlock({
    description: 'Purpose page: what he stands for, on a Soft band',
    data: {
     look: 'band',
+    gap: 'wide',
     eyebrow: 'What I stand for',
     title: 'In my words',
     aside: '',
@@ -99,6 +101,7 @@ export default defineBlock({
  ],
  schema: z.object({
   look: z.enum(['plain', 'boxed', 'band']).default('plain'),
+  gap: z.enum(['tight', 'normal', 'wide']).default('normal'),
   eyebrow: text(60),
   title: text(120),
   aside: text(160),
@@ -122,6 +125,17 @@ export default defineBlock({
    ],
    help: 'Band has a line above and below; give it the Soft background.',
   },
+  {
+   key: 'gap',
+   label: 'Space between steps',
+   widget: 'buttons',
+   options: [
+    { label: 'Tight', value: 'tight' },
+    { label: 'Normal', value: 'normal' },
+    { label: 'Wide', value: 'wide' },
+   ],
+   help: 'Tight is 24px (Beats), Normal about 30px, Wide 40px (Purpose). Phones always stack.',
+  },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true },
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'aside', label: 'Beside the heading', widget: 'text', inline: true, when: { aside_label: { filled: false } } },
@@ -144,6 +158,7 @@ export default defineBlock({
  ],
  defaults: {
   look: 'boxed',
+  gap: 'normal',
   eyebrow: 'How it gets to you',
   title: 'No checkout. Just me.',
   aside: '',

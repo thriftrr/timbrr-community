@@ -359,7 +359,7 @@
  }
 
  .milk-tape__small {
-  max-width: 52ch;
+  max-width: 430px;
   margin: 0;
   font-size: var(--milk-t-small);
   line-height: 1.5;
@@ -412,6 +412,7 @@
  }
 
  .milk-tape__paneltext {
+  max-width: 470px;
   margin: 0;
   font-size: var(--milk-t-small);
   line-height: 1.5;
