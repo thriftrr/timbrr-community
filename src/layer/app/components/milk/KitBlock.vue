@@ -10,8 +10,8 @@
  // goes on a span inside (`anchor`), never on the root.
  //
  // The kit's shared CSS primitives are below too, for every block to use:
- // .milk-k-wrap, .milk-k-h, .milk-k-mono, .milk-k-link, .milk-k-hint,
- // .milk-k-sr. A piece drawn outside a block (a drawer teleported to the
+ // .milk-k-wrap, .milk-k-h, .milk-k-mono, .milk-k-link, .milk-k-tag,
+ // .milk-k-hint, .milk-k-sr. A piece drawn outside a block (a drawer teleported to the
  // body) gets the variables from class="milk" on its own outer element.
  const props = defineProps({
   tag: { type: String, default: 'section' },
@@ -64,6 +64,27 @@
   --milk-space: clamp(64px, 8.75vw, 112px);
   --milk-gutter: clamp(20px, 6.875vw, 88px);
   --milk-wall-w: clamp(64px, calc((100vw - var(--site-max)) / 2 - 24px), calc((100vw - 1152px) / 2));
+ }
+
+ /* ── The page behind the blocks ──
+    A MILK page is the wall colour all the way down: between sections (wall
+    blocks are see-through), past the end of a short page and under the
+    footer. The brand's --site-* variables reach the blocks from .tb-page's
+    own style; the head's :root copy can lose to site.css's defaults (#fff),
+    so html and body get the design's wall colour here. The platform's
+    "Report this site" line under the footer carries on the footer's dark. */
+ html:has(.milk-k-block),
+ html:has(.milk-k-block) body {
+  background: #0d0d0c;
+ }
+
+ .tb-page:has(.milk-k-block) {
+  background: var(--site-bg);
+ }
+
+ .tb-page:has(.milk-footer) > .tb-site-report {
+  background: var(--site-dark);
+  color: var(--site-muted);
  }
 
  /* Zero specificity, so a band's own text color (tb-look) wins. */
@@ -149,7 +170,7 @@
   font-family: var(--site-font-mono);
   font-weight: 700;
   font-size: var(--milk-t-small);
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   line-height: 1.3;
   text-transform: uppercase;
   text-decoration: none;
@@ -162,6 +183,43 @@
 
  .milk-k-link:hover {
   color: var(--milk-red-text);
+ }
+
+ /* A stamped tag (KitTag.vue): 1 OF 1, NEW, SOLD, a mood, a filter chip.
+    Here, not in KitTag, so pieces that use the classes on their own element
+    get them whichever components the page loads. */
+ .milk-k-tag {
+  display: inline-block;
+  padding: 6px 8px 5px;
+  border: 1.5px solid transparent;
+  font-family: var(--site-font-mono);
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+ }
+
+ .milk-k-tag--brand {
+  background: var(--milk-red);
+  color: var(--milk-red-ink);
+ }
+
+ .milk-k-tag--ink {
+  background: var(--milk-paper-ink);
+  color: var(--milk-paper);
+ }
+
+ .milk-k-tag--paper {
+  background: var(--milk-paper);
+  color: var(--milk-paper-ink);
+ }
+
+ .milk-k-tag--line {
+  background: transparent;
+  border-color: var(--site-border);
+  color: var(--site-ink);
  }
 
  /* What a block says on the canvas when it's missing something. */

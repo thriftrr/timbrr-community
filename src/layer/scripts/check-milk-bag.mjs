@@ -184,6 +184,32 @@ const cases = {
 };
 
 let failed = 0;
+// The studio sends a form's fields without their keys (publicFormDoc), so the
+// blocks that post to one (milk_bag, milk_brief, milk_signup) find them by label and type.
+const { milkFormKeys, milkAnswers } = await import('../app/utils/milk-form-post.js');
+const keyed = (form) => Object.fromEntries(Object.entries(milkFormKeys(form)).map(([key, field]) => [key, field.id]));
+const forms = {
+ 'a form sent without keys still gets every answer (Order request, Hire me, Drops list)': () => {
+  const order = [['order_number', 'text', 'Order number'], ['your_name', 'name', 'Name'], ['email', 'email', 'Email'], ['phone', 'phone', 'Phone (optional)'], ['delivery', 'radio', 'How do you want it?', [{ l: 'Ship it' }, { l: 'Pick up' }, { l: 'Digital' }]], ['address', 'textarea', 'Shipping address'], ['venmo', 'text', 'Venmo username'], ['notes', 'textarea', 'Notes (optional)'], ['bag', 'textarea', 'Bag'], ['total', 'text', 'Total']];
+  const hire = [['needs', 'checkbox', 'What do you need?'], ['have', 'radio', 'What do you have so far?'], ['songs', 'number', 'How many songs?'], ['details', 'textarea', 'Tell me about it'], ['references', 'textarea', 'References (links)'], ['deadline', 'text', 'When do you need it by?'], ['files', 'text', 'Files (optional)'], ['your_name', 'name', 'Your name'], ['email', 'email', 'Email'], ['phone', 'phone', 'Phone']];
+  for (const list of [order, hire, [['email', 'email', 'Email']]]) {
+   const fields = list.map(([key, type, label, options], index) => ({ id: `f${index}`, type, label, ...(options ? { options } : {}) }));
+   assert.deepEqual(keyed({ fields }), Object.fromEntries(list.map(([key], index) => [key, `f${index}`])));
+  }
+ },
+ 'a short name rides on the line for the hold words, else the name': () => {
+  const jacket = milkLine({ id: 'j', name: 'Bleach-drip work jacket', short: 'jacket', price: 140, kind: 'oneoff' });
+  assert.equal(bag.milkShortName(jacket), 'jacket');
+  assert.equal(bag.milkShortName(milkLine({ id: 'h', name: 'LUCI Hoodie', price: 65 })), 'LUCI Hoodie');
+  assert.equal('short' in milkLine({ id: 'h', name: 'LUCI Hoodie', price: 65 }), false);
+ },
+ 'a key the studio does send wins, and each field answers once': () => {
+  const form = { fields: [{ id: 'a', type: 'email', label: 'Email', key: 'work' }, { id: 'b', type: 'email', label: 'Home email' }, { id: 'c', type: 'page', label: 'Step' }] };
+  assert.deepEqual(keyed(form), { work: 'a', email: 'b' });
+  assert.deepEqual(milkAnswers(form, { email: 'x@y.co', work: 'w@y.co', nope: 1 }), { b: 'x@y.co', a: 'w@y.co' });
+ },
+};
+
 const run = (group) => {
  for (const [name, test] of Object.entries(group)) {
   try {
@@ -198,6 +224,7 @@ const run = (group) => {
 run(server);
 browser();
 run(cases);
+run(forms);
 if (failed) {
  console.log(`\n${failed} failed`);
  process.exit(1);

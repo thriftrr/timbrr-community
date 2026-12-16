@@ -15,8 +15,10 @@
  // Add to bag goes through the kit's bag (addToBag). With sizes, it waits
  // for one; a one-of-one already in the bag says "In your bag" (pressing it
  // opens the bag); just added, it says the added label until the bag changes
- // again; sold, it says Sold and can't be pressed. Nothing is added on the
- // canvas.
+ // again; sold, it says Sold and can't be pressed; on hold (someone ordered
+ // it and hasn't paid), it says On hold, can't be pressed and the hold words
+ // show; with no price yet (0, or a "[$]" stand-in) it says Price coming soon
+ // and can't be pressed. Nothing is added on the canvas.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
@@ -73,7 +75,10 @@
  const price = computed(() => (hasWords(props.data.price_label) ? props.data.price_label : milkMoney(Number(props.data.price) || 0)));
  const one = computed(() => Boolean(props.data.one));
  const sold = computed(() => Boolean(props.data.sold));
- const holdNote = computed(() => one.value && !sold.value && shows('one_note', props.data.one_note));
+ const held = computed(() => !sold.value && Boolean(props.data.hold));
+ const priced = computed(() => Number(props.data.price) > 0);
+ const holdNote = computed(() => one.value && !sold.value && !held.value && shows('one_note', props.data.one_note));
+ const heldNote = computed(() => held.value && shows('hold_text', props.data.hold_text));
  const hasStory = computed(() => shows('story_title', props.data.story_title) || shows('story', props.data.story) || shows('story_small', props.data.story_small));
  const back = computed(() => (shows('back_label', props.data.back_label) ? linkTo(props.data.back_to, props.data.back_to_new_tab) : null));
 
@@ -96,16 +101,20 @@
   if (!adding) added.value = false;
  };
 
- const state = computed(() => (sold.value ? 'sold' : added.value ? 'added' : inBag.value ? 'in' : needsSize.value ? 'size' : 'add'));
+ const state = computed(() => (sold.value ? 'sold' : held.value ? 'hold' : !priced.value ? 'price' : added.value ? 'added' : inBag.value ? 'in' : needsSize.value ? 'size' : 'add'));
+ // Can't be bought now: sold, on hold, or no price yet.
+ const locked = computed(() => ['sold', 'hold', 'price'].includes(state.value));
  const label = computed(() => {
   if (state.value === 'sold') return 'Sold';
+  if (state.value === 'hold') return 'On hold';
+  if (state.value === 'price') return 'Price coming soon';
   if (state.value === 'in') return 'In your bag';
   if (state.value === 'added') return props.data.added_label || 'Added ✓';
   return props.data.add_label || 'Add to bag';
  });
 
  function add() {
-  if (canvas || sold.value) return;
+  if (canvas || sold.value || held.value || !priced.value) return;
   if (inBag.value) {
    window.dispatchEvent(new CustomEvent('milk:bag:open', { detail: {} }));
    return;
@@ -116,6 +125,7 @@
   const lines = addToBag({
    id: id.value,
    name: props.data.name,
+   short: props.data.short_name,
    option: option.value,
    qty: 1,
    price: Number(props.data.price) || 0,
@@ -147,7 +157,7 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-item" :class="{ 'milk-item--sold': sold }">
+ <MilkKitBlock class="milk-item" :class="{ 'milk-item--sold': sold, 'milk-item--hold': held }">
   <!-- Phone: the swipe carousel, edge to edge -->
   <div v-if="gallery.length" class="milk-item__carousel">
    <div ref="track" class="milk-item__track" @scroll.passive="onTrack">
@@ -233,7 +243,12 @@
       <TbRich :data="data" field="one_note" class="milk-item__hold-text" />
      </div>
 
-     <div v-if="sizes.length && !sold" class="milk-item__sizes">
+     <div v-if="heldNote" class="milk-item__hold">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+      <TbText :data="data" field="hold_text" tag="p" class="milk-item__hold-text" />
+     </div>
+
+     <div v-if="sizes.length && !sold && !held" class="milk-item__sizes">
       <p :id="`${id}-size`" class="milk-item__sizes-label">Size<span v-if="size">: {{ size }}</span></p>
       <div class="milk-k-options" role="group" :aria-labelledby="`${id}-size`">
        <MilkKitOption v-for="(item, index) in sizes" :key="index" :state="item.out ? 'disabled' : size === item.label ? 'on' : 'off'" :text="item.label" @pick="size = item.label" />
@@ -244,8 +259,8 @@
       <MilkKitButton
        type="button"
        block
-       :tone="state === 'sold' ? 'outline' : 'primary'"
-       :disabled="state === 'sold' || state === 'size'"
+       :tone="locked ? 'outline' : 'primary'"
+       :disabled="locked || state === 'size'"
        :arrow="state === 'add' || state === 'size'"
        class="milk-item__button"
        :class="`milk-item__button--${state}`"
@@ -280,14 +295,14 @@
   <!-- Phone: the sticky buy bar -->
   <div v-if="!canvas" class="milk-item__bar" :class="{ 'milk-item__bar--on': barShown }" :aria-hidden="barShown ? undefined : 'true'">
    <div class="milk-item__bar-words">
-    <span class="milk-item__bar-note">{{ one ? '1 of 1' : size ? `Size ${size}` : data.color }}</span>
+    <span class="milk-item__bar-note">{{ held ? 'On hold' : one ? '1 of 1' : size ? `Size ${size}` : data.color }}</span>
     <span class="milk-item__bar-price">{{ price }}</span>
    </div>
    <MilkKitButton
     type="button"
     block
-    :tone="state === 'sold' ? 'outline' : 'primary'"
-    :disabled="state === 'sold'"
+    :tone="locked ? 'outline' : 'primary'"
+    :disabled="locked"
     :tabindex="barShown ? undefined : -1"
     class="milk-item__button"
     :class="`milk-item__button--${state}`"
@@ -353,6 +368,7 @@
   padding: 0;
   border: 0;
   background: none;
+  text-align: left;
   cursor: pointer;
  }
 
@@ -446,6 +462,7 @@
  }
 
  .milk-item__hold-text {
+  margin: 0;
   font-size: var(--milk-t-small);
   line-height: 1.5;
   color: var(--site-ink);

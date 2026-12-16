@@ -69,7 +69,7 @@
  const drawerCount = computed(() => bagCount(lines.value));
  const subtotal = computed(() => milkMoney(bagSubtotal(lines.value)));
  const oneLine = computed(() => lines.value.find((line) => line.one));
- const oneNote = computed(() => String(props.data.drawer_one_note ?? '').replaceAll('{name}', oneLine.value?.name ?? ''));
+ const oneNote = computed(() => String(props.data.drawer_one_note ?? '').replaceAll('{name}', milkShortName(oneLine.value)));
 
  const focusables = (el) => (el ? [...el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')].filter((node) => node.offsetParent !== null || node === document.activeElement) : []);
 
@@ -584,12 +584,13 @@
   color: var(--site-heading);
  }
 
+ /* Hover: a red underline. The page you're on: red words (SPEC, menu). */
  .milk-header .milk-header__lk:hover {
-  color: var(--milk-red-text);
+  border-bottom-color: var(--milk-red);
  }
 
  .milk-header .milk-header__lk--on {
-  border-bottom-color: var(--milk-red);
+  color: var(--milk-red-text);
  }
 
  .milk-header__side {
@@ -914,10 +915,6 @@
    font-size: 27px;
    line-height: 1.08;
    letter-spacing: -0.01em;
-  }
-
-  .milk-header .milk-header__lk--on {
-   color: var(--milk-red-text);
   }
 
   .milk-header__grp--inline {

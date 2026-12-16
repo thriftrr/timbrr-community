@@ -6,7 +6,7 @@
  export function milkSampleLines() {
   return [
    { key: 'luci-hoodie|black|size-l', id: 'luci-hoodie', name: 'LUCI Hoodie', option: 'Black · Size L', qty: 1, price: 65, kind: 'hoodie', one: false, digital: false, thumb: null, art: { kind: 'hoodie', tone: 'paper', print: 'LUCI' }, to: '/wear/luci-hoodie' },
-   { key: 'bleach-drip-work-jacket|1-of-1|fits-l', id: 'bleach-drip-work-jacket', name: 'Bleach-drip work jacket', option: '1 of 1 · fits L', qty: 1, price: 140, kind: 'oneoff', one: true, digital: false, thumb: null, art: { kind: 'hoodie', tone: 'red', print: '' }, to: '/wear/bleach-drip-work-jacket' },
+   { key: 'bleach-drip-work-jacket|1-of-1|fits-l', id: 'bleach-drip-work-jacket', name: 'Bleach-drip work jacket', option: '1 of 1 · fits L', qty: 1, price: 140, kind: 'oneoff', one: true, digital: false, thumb: null, art: { kind: 'hoodie', tone: 'red', print: '' }, to: '/wear/bleach-drip-work-jacket', short: 'jacket' },
   ];
  }
 </script>
