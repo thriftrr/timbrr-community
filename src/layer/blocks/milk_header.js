@@ -23,7 +23,7 @@ export default defineBlock({
  category: 'layout',
  icon: 'site_header',
  owner: 'MILK',
- keywords: ['header', 'menu', 'navigation', 'nav', 'bag', 'cart', 'drawer', 'announcement', 'luci', 'milk'],
+ keywords: ['header', 'menu', 'navigation', 'nav', 'bag', 'stash', 'cart', 'drawer', 'announcement', 'luci', 'milk'],
  without: ['divider'],
  schema: z.object({
   wordmark: text(40, 'LUCI'),
@@ -41,7 +41,7 @@ export default defineBlock({
   menu_cta_label: text(40, "Let's make something"),
   cta_to: link('/studio#brief'),
   bag_label: text(30, 'Stash'),
-  bag_to: link('/bag'),
+  bag_to: link('/stash'),
   menu_label: text(30, 'Menu'),
   close_label: text(30, 'Close'),
   groups: z
@@ -97,7 +97,7 @@ export default defineBlock({
   { key: 'menu_cta_label', label: 'Menu button label', widget: 'text', inline: true, placeholder: "Let's make something", help: 'The big button at the foot of the menu. Empty: the header link label.' },
   { key: 'cta_to', label: 'Header link and menu button go to', widget: 'text', link: true, format: 'url' },
   { key: 'bag_label', label: 'Bag button label', widget: 'text', inline: true, placeholder: 'Stash', help: 'Beside the bag icon. Screen readers hear it with the count: "Stash, 2 things".' },
-  { key: 'bag_to', label: 'Bag page', widget: 'text', link: true, format: 'url', help: 'The drawer button goes here, and the bag button without JavaScript.' },
+  { key: 'bag_to', label: 'Stash page', widget: 'text', link: true, format: 'url', placeholder: '/stash', help: 'The drawer button goes here, and the bag button without JavaScript.' },
   { key: 'menu_label', label: 'Menu label', widget: 'text', inline: true },
   { key: 'close_label', label: 'Close label', widget: 'text', inline: true },
   {
@@ -197,7 +197,7 @@ export default defineBlock({
   menu_cta_label: "Let's make something",
   cta_to: '/studio#brief',
   bag_label: 'Stash',
-  bag_to: '/bag',
+  bag_to: '/stash',
   menu_label: 'Menu',
   close_label: 'Close',
   groups: [

@@ -13,7 +13,7 @@
  // to the bottom of the window while the main button is out of view.
  //
  // Grab one goes through the kit's bag (addToBag). With sizes, it waits
- // for one; a one-of-one already in the bag says "In the bag" (pressing it
+ // for one; a one-of-one already in the bag says "In the stash" (pressing it
  // opens the bag); just added, it says the added label until the bag changes
  // again; sold, it says Sold and can't be pressed; on hold (someone ordered
  // it and hasn't paid), it says On hold, can't be pressed and the hold words
@@ -108,7 +108,7 @@
   if (state.value === 'sold') return one.value ? 'Sold' : 'All gone';
   if (state.value === 'hold') return 'On hold';
   if (state.value === 'price') return 'No price yet. Soon.';
-  if (state.value === 'in') return 'In the bag';
+  if (state.value === 'in') return 'In the stash';
   if (state.value === 'added') return props.data.added_label || 'Added ✓';
   return props.data.add_label || (one.value ? 'Grab it' : 'Grab one');
  });
