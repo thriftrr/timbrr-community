@@ -75,6 +75,21 @@
  const showDrawer = computed(() => (canvas ? preview.value === 'bag' : drawerOpen.value));
  const menuButton = ref(null);
  const menuPanel = ref(null);
+ // The red strip stays above an open menu (Jon, 16 Dec: don't hide it), so the
+ // menu starts under it: its height (it wraps on phones) goes to --milk-strip-h.
+ const strip = ref(null);
+ const stripH = ref(0);
+ let stripWatch = null;
+ // The strip comes and goes with the page (announce_paths), so watch the element.
+ const watchStrip = (el, old) => {
+  if (old?.nodeType === 1) stripWatch?.unobserve(old);
+  if (el?.nodeType === 1) stripWatch?.observe(el);
+  measureStrip();
+ };
+ const measureStrip = () => {
+  const el = strip.value?.$el ?? strip.value;
+  stripH.value = el && el.getBoundingClientRect ? Math.round(el.getBoundingClientRect().height) : 0;
+ };
  const drawer = ref(null);
  let opener = null;
 
@@ -141,15 +156,19 @@
  const onOpen = () => openDrawer();
  onMounted(() => {
   if (canvas) return;
+  if (typeof ResizeObserver !== 'undefined') stripWatch = new ResizeObserver(measureStrip);
+  watchStrip(strip.value?.$el ?? strip.value, null);
   window.addEventListener('milk:bag:open', onOpen);
   document.addEventListener('keydown', onKey);
  });
  onBeforeUnmount(() => {
   if (typeof window === 'undefined') return;
+  stripWatch?.disconnect();
   window.removeEventListener('milk:bag:open', onOpen);
   document.removeEventListener('keydown', onKey);
   document.documentElement.style.removeProperty('overflow');
  });
+ watch(() => strip.value?.$el ?? strip.value, (el, old) => !canvas && typeof window !== 'undefined' && watchStrip(el, old), { flush: 'post' });
  // The page under an open menu or drawer stays still.
  watch([menuOpen, drawerOpen], ([menu, open]) => {
   if (typeof document === 'undefined') return;
@@ -200,8 +219,8 @@
 </script>
 
 <template>
- <MilkKitBlock tag="header" pad="none" class="milk-header" :class="{ 'milk-header--menu': showMenu, 'milk-header--canvas': canvas }">
-  <component :is="linkTo(data.announce_to, data.announce_to_new_tab).is" v-if="stripShown && !showMenu" v-bind="linkTo(data.announce_to, data.announce_to_new_tab)" class="milk-header__strip">
+ <MilkKitBlock tag="header" pad="none" class="milk-header" :class="{ 'milk-header--menu': showMenu, 'milk-header--canvas': canvas }" :style="stripShown && stripH ? { '--milk-strip-h': `${stripH}px` } : undefined">
+  <component :is="linkTo(data.announce_to, data.announce_to_new_tab).is" v-if="stripShown" ref="strip" v-bind="linkTo(data.announce_to, data.announce_to_new_tab)" class="milk-header__strip">
    <TbText :data="data" field="announce" :class="{ 'milk-header__wideonly': hasWords(data.announce_short) }" />
    <TbText v-if="hasWords(data.announce_short)" :data="data" field="announce_short" class="milk-header__phoneonly" />
    <span aria-hidden="true">→</span>
@@ -367,6 +386,8 @@
 
  /* ── The strip ── */
  .milk-header .milk-header__strip {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -635,7 +656,7 @@
   position: fixed;
   z-index: 2;
   inset: 0;
-  padding: 116px 32px 32px;
+  padding: calc(116px + var(--milk-strip-h, 0px)) 32px 32px;
   background: rgba(13, 13, 12, 0.72);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1007,7 +1028,7 @@
 
   .milk-header__overlay {
    padding: 0;
-   top: var(--milk-header-h, 84px);
+   top: calc(var(--milk-header-h, 84px) + var(--milk-strip-h, 0px));
    background: var(--site-bg);
   }
 
