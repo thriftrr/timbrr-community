@@ -16,7 +16,28 @@
 const MARKS = ['m-ok', 'm-in', 'm-now'];
 
 export default defineNuxtPlugin((nuxtApp) => {
- nuxtApp.hook('page:finish', () => window.__tbMotion?.());
+ // A new page is set up once it's in place and scrolled to. The router
+ // scrolls a little after page:finish; set up before that, the blocks at the
+ // new page's top read as scrolled past (under the old page's scroll) and
+ // showed without arriving. So: wait for that scroll (at most 150ms) when
+ // the page isn't at the top already. Never while it's still coming in.
+ let moving = false;
+ nuxtApp.hook('page:start', () => (moving = true));
+ nuxtApp.hook('page:finish', () => {
+  let done = false;
+  const ready = () => {
+   if (done) return;
+   done = true;
+   window.removeEventListener('scroll', ready);
+   requestAnimationFrame(() => {
+    moving = false;
+    window.__tbMotion?.();
+   });
+  };
+  if (window.scrollY === 0) return ready();
+  window.addEventListener('scroll', ready, { passive: true });
+  setTimeout(ready, 150);
+ });
  if (typeof MutationObserver !== 'function') return;
  const had = (record, name) => ` ${record.oldValue ?? ''} `.includes(` ${name} `);
  new MutationObserver((records) => {
@@ -36,6 +57,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     now.add('m-i');
    }
   }
-  if (fresh) window.__tbMotion();
+  if (fresh && !moving) window.__tbMotion();
  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 });
