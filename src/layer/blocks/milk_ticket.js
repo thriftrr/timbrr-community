@@ -63,7 +63,7 @@ export default defineBlock({
   step3_pickup: step.default({ num: '', title: '', text: '' }),
   step3_digital: step.default({ num: '', title: '', text: '' }),
   help: z
-   .array(z.object({ title: text(60, ''), text: text(300, ''), link_label: text(40, ''), link_to: z.string().max(2000).default('') }))
+   .array(z.object({ title: text(60, ''), text: text(300, ''), link_label: text(40, ''), link_to: z.string().max(2000).default(''), show_for: z.enum(['always', 'ship', 'pickup', 'goods', 'digital', 'one']).default('always') }))
    .max(3)
    .default([]),
   help_short: text(80, ''),
@@ -152,6 +152,20 @@ export default defineBlock({
     { key: 'text', label: 'Words', widget: 'textarea', inline: true },
     { key: 'link_label', label: 'Link label', widget: 'text', inline: true },
     { key: 'link_to', label: 'Link goes to', widget: 'text', link: true, format: 'url', help: 'Empty: an email to you, its subject the order number and the card’s title.' },
+    {
+     key: 'show_for',
+     label: 'Show it for',
+     widget: 'select',
+     options: [
+      { value: 'always', label: 'Every order' },
+      { value: 'ship', label: 'Shipped orders' },
+      { value: 'pickup', label: 'Picked-up orders' },
+      { value: 'goods', label: 'Shipped or picked up (not all downloads)' },
+      { value: 'digital', label: 'Download-only orders' },
+      { value: 'one', label: 'Orders with a 1 of 1' },
+     ],
+     help: 'Only orders this card is about see it.',
+    },
    ],
   },
   { key: 'help_short', label: 'Help line on phones', widget: 'text', inline: true, help: 'Before the first card’s link.' },
@@ -201,9 +215,9 @@ export default defineBlock({
   step3_pickup: { num: '03 · Within a few days', title: 'You pick it up', text: "I message you a time in [neighborhood]. Bring your order number." },
   step3_digital: { num: '03 · Same day', title: 'Files in your inbox', text: 'The files go to {email} as soon as your payment lands.' },
   help: [
-   { title: 'Paying in person?', text: "Cash at pickup works. Switch your order to pickup and bring exact change. I'll still hold the jacket for 48 hours.", link_label: 'Switch to pickup →', link_to: '' },
-   { title: 'Changed your mind?', text: "Just don't pay. After 48 hours the order drops on its own and the jacket goes back up. No hard feelings.", link_label: 'Cancel it now →', link_to: '' },
-   { title: 'Something off?', text: "Wrong size, wrong address, paid the wrong amount. Email me with your order number and I'll sort it.", link_label: 'Email Micah →', link_to: '' },
+   { title: 'Paying in person?', text: "Cash at pickup works. Switch your order to pickup and bring exact change. I'll still hold the jacket for 48 hours.", link_label: 'Switch to pickup →', link_to: '', show_for: 'ship' },
+   { title: 'Changed your mind?', text: "Just don't pay. After 48 hours the order drops on its own and the jacket goes back up. No hard feelings.", link_label: 'Cancel it now →', link_to: '', show_for: 'always' },
+   { title: 'Something off?', text: "Wrong size, wrong address, paid the wrong amount. Email me with your order number and I'll sort it.", link_label: 'Email Micah →', link_to: '', show_for: 'always' },
   ],
   help_short: 'Paying cash at pickup?',
   email: 'micha@domain.com',

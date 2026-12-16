@@ -106,6 +106,7 @@ export default defineBlock({
      art_kind: z.enum(MILK_ART_KINDS).default('hoodie'),
      art_tone: z.enum(MILK_ART_TONES).default('paper'),
      art_caption: z.string().max(120).default(''),
+     art_caption_short: z.string().max(120).default(''),
      art_print: z.string().max(40).default(''),
     }),
    )
@@ -127,7 +128,7 @@ export default defineBlock({
   fit_short: z.string().max(30).default(''),
   color: z.string().max(30).default(''),
   specs: z
-   .array(z.object({ label: z.string().max(20).default(''), value: z.string().max(160).default('') }))
+   .array(z.object({ label: z.string().max(20).default(''), value: z.string().max(160).default(''), label_short: z.string().max(20).default(''), value_short: z.string().max(160).default('') }))
    .max(8)
    .default([]),
   one_note: richTextSchema.default(richText('')),
@@ -184,6 +185,7 @@ export default defineBlock({
     { key: 'art_kind', label: 'Stand-in drawing', widget: 'select', options: ART_KINDS, when: { image: { filled: false } } },
     { key: 'art_tone', label: 'Stand-in ground', widget: 'buttons', options: ART_TONES, when: { image: { filled: false } } },
     { key: 'art_caption', label: 'Stand-in caption', widget: 'text', when: { image: { filled: false } } },
+    { key: 'art_caption_short', label: 'Stand-in caption on phones', widget: 'text', when: { image: { filled: false } }, help: 'Shorter words for small screens. Empty: the caption above.' },
     { key: 'art_print', label: 'Words on the garment', widget: 'text', when: { image: { filled: false } } },
    ],
   },
@@ -207,6 +209,8 @@ export default defineBlock({
    subfields: [
     { key: 'label', label: 'Label', widget: 'text', inline: true, placeholder: 'Fit' },
     { key: 'value', label: 'Value', widget: 'text', inline: true },
+    { key: 'label_short', label: 'Label on phones', widget: 'text', inline: true, help: 'Empty: the label above.' },
+    { key: 'value_short', label: 'Value on phones', widget: 'text', inline: true, help: 'Shorter words for small screens. Empty: the value above.' },
    ],
   },
   { key: 'one_note', label: 'Hold note', widget: 'html', inline: true, when: { one: true, sold: false } },
@@ -304,6 +308,8 @@ export default defineBlock({
   'tags.*.text': [],
   'specs.*.label': [],
   'specs.*.value': [],
+  'specs.*.label_short': [],
+  'specs.*.value_short': [],
   one_note: ['bold', 'italic', 'link', 'clear'],
   hold_text: [],
   add_label: [],

@@ -162,7 +162,7 @@
   <div v-if="gallery.length" class="milk-item__carousel">
    <div ref="track" class="milk-item__track" @scroll.passive="onTrack">
     <div v-for="(item, index) in gallery" :key="index" class="milk-item__slide">
-     <MilkKitArt :image="item.image" :kind="item.art_kind" :tone="item.art_tone" ratio="1x1" :caption="item.art_caption" :print="item.art_print" :field="`gallery.${index}.image`" :alt="altOf(index)" sizes="100vw" :eager="index === 0" />
+     <MilkKitArt :image="item.image" :kind="item.art_kind" :tone="item.art_tone" ratio="1x1" :caption="item.art_caption" :caption-short="item.art_caption_short" :print="item.art_print" :field="`gallery.${index}.image`" :alt="altOf(index)" sizes="100vw" :eager="index === 0" />
     </div>
    </div>
    <div v-if="gallery.length > 1" class="milk-item__dots">
@@ -233,8 +233,14 @@
 
      <dl v-if="specs.length" class="milk-item__specs">
       <template v-for="{ spec, index } in specs" :key="index">
-       <dt><TbText :data="data" :field="`specs.${index}.label`" /></dt>
-       <dd><TbText :data="data" :field="`specs.${index}.value`" /></dd>
+       <dt>
+        <TbText :data="data" :field="`specs.${index}.label`" :class="{ 'milk-item__wideonly': hasWords(spec.label_short) }" />
+        <TbText v-if="hasWords(spec.label_short)" :data="data" :field="`specs.${index}.label_short`" class="milk-item__phoneonly" />
+       </dt>
+       <dd>
+        <TbText :data="data" :field="`specs.${index}.value`" :class="{ 'milk-item__wideonly': hasWords(spec.value_short) }" />
+        <TbText v-if="hasWords(spec.value_short)" :data="data" :field="`specs.${index}.value_short`" class="milk-item__phoneonly" />
+       </dd>
       </template>
      </dl>
 
@@ -446,6 +452,10 @@
   color: var(--site-ink);
  }
 
+ .milk-item .milk-item__phoneonly {
+  display: none;
+ }
+
  .milk-item__hold {
   display: flex;
   align-items: flex-start;
@@ -602,6 +612,14 @@
 
  /* ── Phone ── */
  @media (max-width: 600px) {
+  .milk-item .milk-item__wideonly {
+   display: none;
+  }
+
+  .milk-item .milk-item__phoneonly {
+   display: inline;
+  }
+
   .milk-item {
    padding-top: 0;
   }

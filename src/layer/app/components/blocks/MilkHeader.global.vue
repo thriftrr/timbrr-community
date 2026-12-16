@@ -172,7 +172,8 @@
 <template>
  <MilkKitBlock tag="header" pad="none" class="milk-header" :class="{ 'milk-header--menu': showMenu, 'milk-header--canvas': canvas }">
   <component :is="linkTo(data.announce_to, data.announce_to_new_tab).is" v-if="stripShown && !showMenu" v-bind="linkTo(data.announce_to, data.announce_to_new_tab)" class="milk-header__strip">
-   <TbText :data="data" field="announce" />
+   <TbText :data="data" field="announce" :class="{ 'milk-header__wideonly': hasWords(data.announce_short) }" />
+   <TbText v-if="hasWords(data.announce_short)" :data="data" field="announce_short" class="milk-header__phoneonly" />
    <span aria-hidden="true">→</span>
   </component>
 
@@ -230,7 +231,8 @@
       </p>
       <div class="milk-header__links">
        <component :is="linkTo(link.to, link.to_new_tab).is" v-for="(link, l) in group.links" :key="l" v-bind="linkTo(link.to, link.to_new_tab)" class="milk-header__lk" :class="{ 'milk-header__lk--on': menuCurrent(link.to) }" :aria-current="menuCurrent(link.to) ? 'page' : undefined">
-        <TbText :data="data" :field="`groups.${index}.links.${l}.label`" />
+        <TbText :data="data" :field="`groups.${index}.links.${l}.label`" class="milk-header__lab" :class="{ 'milk-header__wideonly': hasWords(link.label_short) }" multiline />
+        <TbText v-if="hasWords(link.label_short)" :data="data" :field="`groups.${index}.links.${l}.label_short`" class="milk-header__lab milk-header__phoneonly" />
        </component>
       </div>
      </div>
@@ -260,7 +262,7 @@
      <p class="milk-header__phone">
       <span v-if="data.pay?.handle"><b>Venmo</b> {{ data.pay.handle }}</span>
       <span v-if="data.social?.length">
-       <template v-for="(row, index) in data.social" :key="index"><template v-if="index"> · </template><component :is="linkTo(row.to, row.to_new_tab).is" v-bind="linkTo(row.to, row.to_new_tab)">{{ row.label }}</component></template>
+       <template v-for="(row, index) in data.social" :key="index"><template v-if="index"> · </template><component :is="linkTo(row.to, row.to_new_tab).is" v-bind="linkTo(row.to, row.to_new_tab)">{{ hasWords(row.label_short) ? row.label_short : row.label }}</component></template>
       </span>
      </p>
     </aside>
@@ -569,6 +571,16 @@
   font-style: normal;
   letter-spacing: 0.08em;
   color: var(--site-muted);
+ }
+
+ /* A line break typed into a menu label (Enter) holds on wide screens; on
+    phones the label wraps on its own, as the phone frame does. */
+ .milk-header__lab {
+  white-space: pre-line;
+ }
+
+ .milk-header .milk-header__phoneonly {
+  display: none;
  }
 
  .milk-header__lk {
@@ -997,9 +1009,21 @@
    width: 12px;
   }
 
-  .milk-header__strip {
+  .milk-header .milk-header__strip {
    font-size: 10px;
    letter-spacing: 0.1em;
+  }
+
+  .milk-header .milk-header__wideonly {
+   display: none;
+  }
+
+  .milk-header .milk-header__phoneonly {
+   display: inline;
+  }
+
+  .milk-header__lab {
+   white-space: normal;
   }
 
   .milk-header__dhead,

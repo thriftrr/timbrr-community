@@ -13,7 +13,7 @@
 <template>
  <MilkKitBlock pad="none" class="milk-hero">
   <div class="milk-hero__art">
-   <MilkKitArt :image="data.image" kind="painting" tone="wall" ratio="fill" :caption="data.art_caption" field="image" sizes="100vw" eager />
+   <MilkKitArt :image="data.image" kind="painting" tone="wall" ratio="fill" :caption="data.art_caption" :caption-short="data.art_caption_short" field="image" sizes="100vw" eager />
   </div>
   <div class="milk-hero__fade" aria-hidden="true"></div>
   <div class="milk-hero__in">

@@ -63,7 +63,7 @@
    thumb: safeSrc(props.data.cover?.src) ? { src: props.data.cover.src, alt: props.data.cover.alt || '' } : null,
    art: { kind: props.data.art_kind, tone: 'red', print: '' },
    to: typeof window === 'undefined' ? '' : window.location.pathname,
-  });
+  }, { replace: true }); // one copy: adding it again at a new price changes the price
   added.value = Boolean(line);
  }
 

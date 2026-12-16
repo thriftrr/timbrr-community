@@ -156,8 +156,10 @@ function write(lines, added) {
 }
 
 // Adds a line (or more of it, when its key is already in the bag: a one of a
-// kind stays at 1). Returns the bag's lines, or null when the line isn't one.
-export function addToBag(input, { open = true } = {}) {
+// kind stays at 1). `replace`: a line already there is swapped for this one,
+// qty and price and all (a name-your-price tape: one copy, the latest price).
+// Returns the bag's lines, or null when the line isn't one.
+export function addToBag(input, { open = true, replace = false } = {}) {
  const line = milkLine(input);
  if (!line) return null;
  const lines = readBag();
@@ -165,7 +167,7 @@ export function addToBag(input, { open = true } = {}) {
  let added = line;
  if (at === -1) lines.push(line);
  else {
-  const qty = lines[at].one ? 1 : Math.min(MILK_QTY_MAX, lines[at].qty + line.qty);
+  const qty = lines[at].one ? 1 : replace ? line.qty : Math.min(MILK_QTY_MAX, lines[at].qty + line.qty);
   lines[at] = added = { ...lines[at], ...line, qty };
  }
  write(lines, added);
