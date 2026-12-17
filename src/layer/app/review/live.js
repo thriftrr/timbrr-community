@@ -23,9 +23,15 @@ import { envName, setEnvNames } from './names.js';
 //   Approve, and Request changes while the page is in review.
 //
 // The studio enforces all of it again; this only draws it.
-export function setupLive({ router, currentPath }) {
+//
+// `startInEdit` (?edit=1, app.js) turns Edit on as soon as the gate says
+// this person may edit here. `studio` is the line to the studio's phone app
+// when it frames this page (app.js, TIM-129): the overlay tells it the page,
+// its version and how the save is going, and saves at once when it asks.
+export function setupLive({ router, currentPath, startInEdit = false, studio = null }) {
  const state = { gate: null, path: currentPath(), busy: false, note: '' };
  let registered = false;
+ let started = false;
 
  async function refresh() {
   try {
@@ -37,6 +43,10 @@ export function setupLive({ router, currentPath }) {
   setEnvNames(state.gate?.names);
   if (viewer && !registered) register(viewer);
   if (state.gate && liveEdit.save === 'saved') liveEdit.version = state.gate.page.version;
+  if (startInEdit && !started && viewer?.canEdit && viewer.working) {
+   started = true;
+   setReviewMode('edit');
+  }
   draw();
  }
 
@@ -52,13 +62,16 @@ export function setupLive({ router, currentPath }) {
      liveEdit.path = state.path;
      liveEdit.version = state.gate?.page.version ?? null;
      liveEdit.builder = viewer.builder ?? '';
+     liveEdit.sheetText = Boolean(review.app);
      liveEdit.on = true;
-     setReviewPanel({ component: LiveFields, peek: true });
+     // In the studio's app the sheet waits for a tap; "Tap anything" says so.
+     if (!review.app) setReviewPanel({ component: LiveFields, peek: true });
     },
     leave: () => {
      flushLiveEdits();
      liveEdit.on = false;
      liveEdit.selected = null;
+     liveEdit.field = null;
      setReviewPanel(null);
     },
    });
@@ -97,6 +110,11 @@ export function setupLive({ router, currentPath }) {
  }
 
  function draw() {
+  drawStatus();
+  tellStudio();
+ }
+
+ function drawStatus() {
   // A save that went wrong comes first: it's what's at stake.
   if (liveEdit.on && liveEdit.save === 'conflict') {
    return setReviewStatus({ text: liveEdit.problem || WORDS.conflict, tone: 'warn', actions: [{ label: WORDS.reload, run: () => window.location.reload() }] });
@@ -145,6 +163,35 @@ export function setupLive({ router, currentPath }) {
   setReviewStatus(words.length || actions.length ? { text: words.join(' · '), actions } : null);
  }
 
+ // ── The studio's phone app (app.js) ──
+ // What it draws around the page: the page and its version (it counts the
+ // draft's changes and publishes that version), how the save is going, and
+ // whether a sheet is up (it steps its own controls aside meanwhile).
+ function tellStudio() {
+  if (!studio) return;
+  const gate = state.gate;
+  // "Lives in: Home page · Hero" names the page the way the studio does.
+  review.app.page = { path: state.path, title: gate?.page?.title ?? '' };
+  studio.send('app:state', {
+   path: state.path,
+   page: gate?.page ? { id: gate.page.id, title: gate.page.title ?? '', version: liveEdit.version ?? gate.page.version } : null,
+   save: liveEdit.save,
+   problem: liveEdit.problem || '',
+   editing: Boolean(review.panel),
+   canEdit: Boolean(gate?.viewer?.canEdit && gate.viewer.working),
+  });
+ }
+ if (studio) {
+  studio.on('app:flush', async () => {
+   await flushLiveEdits();
+   tellStudio();
+  });
+  studio.on('app:inset', ({ bottom }) => {
+   if (review.app) review.app.inset = Math.min(400, Math.max(0, Math.round(Number(bottom) || 0)));
+  });
+  watch(() => [liveEdit.save, liveEdit.version, liveEdit.problem, Boolean(review.panel), review.mode], tellStudio);
+ }
+
  // Saving moves the version, and an edit after an approval needs a new one:
  // the gate is read again after each save.
  liveEdit.onSaved = () => refresh();
@@ -153,7 +200,9 @@ export function setupLive({ router, currentPath }) {
  watch(
   () => liveEdit.selected,
   (id) => {
-   if (id && liveEdit.on && !review.panel) setReviewPanel({ component: LiveFields, peek: true });
+   if (!id) liveEdit.field = null;
+   // In the studio's app it's the whole sheet at once, what was tapped first.
+   if (id && liveEdit.on && !review.panel) setReviewPanel({ component: LiveFields, peek: !review.app });
   },
  );
  // The panel closed (Done, or dragged away on a phone): the block is let go,
@@ -185,7 +234,8 @@ export function setupLive({ router, currentPath }) {
  window.addEventListener('beforeunload', (event) => {
   if (liveEdit.queue.length || liveEdit.save === 'saving') {
    flushLiveEdits();
-   event.preventDefault();
+   // The studio's app saves before it moves the frame on, and a frame can't ask.
+   if (!review.app) event.preventDefault();
   }
  });
  refresh();

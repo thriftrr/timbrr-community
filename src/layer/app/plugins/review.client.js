@@ -7,6 +7,6 @@ export default defineNuxtPlugin((nuxtApp) => {
  const note = document.getElementById('timbrr-preview');
  if (!note?.dataset.review) return;
  nuxtApp.hook('app:mounted', () => {
-  import('../review/mount.js').then(({ mountReview }) => mountReview({ note, router: nuxtApp.$router })).catch((error) => console.error('[review] the comment overlay did not start:', error));
+  import('../review/mount.js').then(({ mountReview }) => mountReview({ note, router: nuxtApp.$router, studioOrigin: nuxtApp.$config.public.studioOrigin })).catch((error) => console.error('[review] the comment overlay did not start:', error));
  });
 });

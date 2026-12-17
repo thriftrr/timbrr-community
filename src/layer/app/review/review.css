@@ -288,3 +288,30 @@
 .rv-more__actions { display: grid; gap: 8px; }
 .rv-more__row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
 .rv-more__row input { width: 22px; height: 22px; accent-color: var(--pine); }
+
+/* ── In a studio's phone app (app.js, TIM-129; Doop 8u3fCJ74uP, qSGKHW0JYQ) ──
+   No bar: the studio draws the draft count, Publish and its tab bar around
+   the frame. "Tap anything" sits above what the studio covers
+   (--rv-app-inset); a tap's sheet holds where it lives, the words in a 16px
+   field, the rest folded, and Undo and Done a thumb's size at its foot. */
+.rv-tap {
+ position: fixed; left: 50%; bottom: calc(var(--rv-below, 0px) + var(--rv-app-inset, 0px) + 14px); z-index: 2147483646; translate: -50% 0;
+ display: inline-flex; align-items: center; gap: 8px; margin: 0; border-radius: 999px; padding: 10px 16px; background: var(--pine); color: var(--pine-fg);
+ font: 600 14px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif; white-space: nowrap; box-shadow: 0 6px 20px rgb(0 0 0 / .25); pointer-events: none;
+}
+.rv-tap svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rv.is-app .rv-panel__title { font-size: 18px; font-weight: 700; }
+.rv-lives { display: flex; align-items: center; gap: 8px; margin: 0; border-radius: 10px; padding: 10px 12px; background: var(--sunk); color: var(--ink); font-size: 14px; line-height: 1.35; }
+.rv-lives b { font-weight: 600; }
+.rv-lives svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
+.rv-field--main textarea { min-height: 96px; border-radius: 12px; padding: 12px 14px; font-size: 16px; font-weight: 400; line-height: 1.45; resize: none; }
+.rv-field--main textarea:focus { outline: 2px solid #4f9a72; outline-offset: 0; border-color: #4f9a72; }
+.rv-more-head { border-top: 1px solid var(--line); }
+.rv-app-foot {
+ position: sticky; bottom: 0; z-index: 1; display: grid; grid-template-columns: auto 1fr; gap: 12px;
+ padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--paper);
+}
+.rv.is-app .rv-panel.is-sheet .rv-panel__body { padding-bottom: 0; }
+.rv.is-app .rv-app-foot .rv-button { min-height: 48px; border-radius: 10px; font-size: 16px; font-weight: 700; }
+.rv-app-foot__undo { gap: 8px; padding: 0 18px; }
+.rv-app-foot__undo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

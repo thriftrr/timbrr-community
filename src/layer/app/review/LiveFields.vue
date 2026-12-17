@@ -13,11 +13,18 @@
  // (lists, forms, collections, links to pick, choosing another file) is for
  // the builder, one tap away. A block from the Library is locked: it changes
  // there.
- import { computed, ref } from 'vue';
+ //
+ // In a studio's phone app (review.app, TIM-129; Doop qSGKHW0JYQ) it's one
+ // sheet for what was tapped: its name ("Headline"), where it lives ("Home
+ // page · Hero", the nouns the studio uses), the words in a 16px field when
+ // they're plain words, the rest folded under "Style and more", then Undo
+ // (back to how it was when tapped) and Done.
+ import { computed, nextTick, ref, watch } from 'vue';
  import { definitions } from '#timbrr/blocks';
- import { blockData } from '#timbrr/manifest';
- import { editLiveField, liveBlock, liveEdit } from '../composables/live-edit.js';
+ import { blockData, textLimit } from '#timbrr/manifest';
+ import { editLiveField, liveBlock, liveEdit, undoLiveEdit } from '../composables/live-edit.js';
  import { valueAt } from '../utils/timbrr.js';
+ import { review } from './registry.js';
  import { WORDS } from './words.js';
 
  const props = defineProps({
@@ -103,25 +110,115 @@
   liveEdit.selected = null;
   emit('close');
  }
+
+ // ── In a studio's phone app ──
+ const app = computed(() => Boolean(review.app));
+ const picked = computed(() => (app.value && id.value && liveEdit.field?.id === id.value ? liveEdit.field : null));
+ // A field's definition by its path ('items.0.title'), as labelFor walks it.
+ function fieldAt(path) {
+  let list = def.value?.fields ?? [];
+  let found = null;
+  const keys = String(path).split('.');
+  for (let i = 0; i < keys.length; i += 1) {
+   found = list.find((entry) => entry.key === keys[i]) ?? null;
+   if (!found) return null;
+   if (found.widget === 'items' && /^\d+$/.test(keys[i + 1] ?? '')) i += 1;
+   list = found.subfields ?? [];
+  }
+  return found;
+ }
+ const words = computed(() => (picked.value?.kind === 'text' ? picked.value : null));
+ const wordsMultiline = computed(() => fieldAt(words.value?.field)?.widget === 'textarea');
+ const wordsMax = computed(() => (words.value && def.value?.schema ? textLimit(def.value.schema, words.value.field) : null) ?? (wordsMultiline.value ? 2000 : 300));
+ const wordsValue = computed(() => String(words.value ? (valueAt(data.value, words.value.field) ?? '') : ''));
+ function typeWords(event) {
+  const text = wordsMultiline.value ? event.target.value : event.target.value.replace(/\n/g, ' ');
+  editLiveField(id.value, words.value.field, text.slice(0, wordsMax.value));
+ }
+ // "Home page · Hero": the page as the studio names it, then the block.
+ const pagePlace = computed(() => {
+  const at = review.app?.page;
+  if (!at || at.path === '/') return WORDS.homePage;
+  return at.title ? WORDS.aPage(at.title) : at.path;
+ });
+ const livesIn = computed(() => (locked.value ? WORDS.libraryPlace : `${pagePlace.value} · ${def.value?.label ?? WORDS.blockFields}`));
+ const appTitle = computed(() => picked.value?.label || def.value?.label || (locked.value ? WORDS.libraryPlace : WORDS.blockFields));
+ // The rest of the block folds away under the words; with nothing typed
+ // here (a picture, a button's look) it's the sheet itself.
+ const folded = computed(() => Boolean(picked.value));
+ const othersOpen = ref(false);
+ const others = computed(() => content.value.filter((field) => field.key !== picked.value?.field));
+ // The content fields the list draws: in the app, all but the words above it.
+ const listed = computed(() => (folded.value ? others.value : content.value));
+ const hasOthers = computed(() => Boolean(others.value.length || style.value.length || elsewhere.value.length));
+ // Undo: back to how it was when it was tapped, however much was typed since.
+ const mark = ref(0);
+ const undoable = computed(() => liveEdit.undo.length > mark.value);
+ function undoHere() {
+  while (liveEdit.undo.length > mark.value) undoLiveEdit();
+ }
+ const main = ref(null);
+ watch(
+  () => [id.value, picked.value?.field],
+  async ([now]) => {
+   mark.value = liveEdit.undo.length;
+   othersOpen.value = false;
+   if (!app.value || !now) return;
+   await nextTick();
+   // What was tapped stays in sight above the sheet.
+   const escape = (value) => CSS.escape(String(value));
+   const block = document.querySelector(`[data-block-id="${escape(now)}"]`);
+   const target = (picked.value && block?.querySelector(`[data-field="${escape(picked.value.field)}"]`)) || block;
+   const box = target?.getBoundingClientRect();
+   if (box && (box.top < 56 || box.top > window.innerHeight * 0.38)) window.scrollBy({ top: box.top - 96, behavior: 'smooth' });
+   main.value?.focus({ preventScroll: true });
+  },
+  { immediate: true },
+ );
 </script>
 
 <template>
- <div class="rv-fields" :class="{ 'is-peek': peek }">
+ <div class="rv-fields" :class="{ 'is-peek': peek && !app, 'is-app': app }">
   <header class="rv-panel__head">
-   <strong class="rv-panel__title">{{ title }}</strong>
-   <button v-if="phone && peek && id" type="button" class="rv-button" @click="emit('expand')">{{ WORDS.details }}</button>
-   <button v-if="phone" type="button" class="rv-button rv-button--go" @click="done">{{ WORDS.done }}</button>
-   <a v-else-if="builderAt" class="rv-link" :href="builderAt" target="_blank" rel="noopener">{{ locked ? WORDS.editInLibrary : WORDS.openInBuilder }}</a>
+   <strong class="rv-panel__title">{{ app ? (id ? appTitle : WORDS.tapToEdit) : title }}</strong>
+   <template v-if="!app">
+    <button v-if="phone && peek && id" type="button" class="rv-button" @click="emit('expand')">{{ WORDS.details }}</button>
+    <button v-if="phone" type="button" class="rv-button rv-button--go" @click="done">{{ WORDS.done }}</button>
+    <a v-else-if="builderAt" class="rv-link" :href="builderAt" target="_blank" rel="noopener">{{ locked ? WORDS.editInLibrary : WORDS.openInBuilder }}</a>
+   </template>
   </header>
-  <template v-if="!peek">
+  <!-- In a studio's phone app: where it lives, the words, the rest folded. -->
+  <template v-if="app && id">
+   <p class="rv-lives">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z" /><path d="m3 13 9 5 9-5" /></svg>
+    <span><b>{{ WORDS.livesIn }}</b> {{ livesIn }}</span>
+   </p>
+   <template v-if="locked">
+    <p class="rv-panel__hint">{{ WORDS.lockedBlock }} {{ WORDS.libraryEverywhere }}</p>
+    <a v-if="builderAt" class="rv-link rv-panel__builder" :href="builderAt" target="_blank" rel="noopener">{{ WORDS.editInLibrary }}</a>
+   </template>
+   <template v-else-if="block">
+    <label v-if="words" class="rv-field rv-field--main">
+     <span class="rv-sr">{{ words.label }}</span>
+     <textarea ref="main" :rows="wordsMultiline ? 4 : 3" :value="wordsValue" :maxlength="wordsMax" enterkeyhint="done" @input="typeWords" @keydown.enter.exact="wordsMultiline || ($event.preventDefault(), done())" />
+    </label>
+    <p v-else-if="picked" class="rv-panel__hint">{{ WORDS.typeOnPage }}</p>
+    <button v-if="folded && hasOthers" type="button" class="rv-group__head rv-more-head" :aria-expanded="othersOpen" @click="othersOpen = !othersOpen">
+     <span>{{ WORDS.moreFields }} · {{ othersOpen ? WORDS.hideDetails : WORDS.showDetails }}</span>
+     <small />
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+   </template>
+  </template>
+  <template v-if="app ? Boolean(block) && (!folded || othersOpen) : !peek">
    <p v-if="!id" class="rv-panel__hint">{{ WORDS.pickBlock }}</p>
    <template v-else-if="locked">
     <p class="rv-panel__hint">{{ WORDS.lockedBlock }}</p>
     <a v-if="phone && builderAt" class="rv-link rv-panel__builder" :href="builderAt" target="_blank" rel="noopener">{{ WORDS.editInLibrary }}</a>
    </template>
    <template v-else-if="block">
-    <p v-if="!plain.length" class="rv-panel__hint">{{ WORDS.noFields }}</p>
-    <template v-for="field in content" :key="field.key">
+    <p v-if="!listed.length && !style.length" class="rv-panel__hint">{{ app ? WORDS.nothingElse : WORDS.noFields }}</p>
+    <template v-for="field in listed" :key="field.key">
      <!-- A file: its name, changed in the builder. -->
      <div v-if="isFile(field)" class="rv-field">
       <span class="rv-field__label">{{ field.label }}</span>
@@ -189,5 +286,13 @@
     <a v-if="phone && builderAt" class="rv-link rv-panel__builder" :href="builderAt" target="_blank" rel="noopener">{{ WORDS.openInBuilder }}</a>
    </template>
   </template>
+  <!-- In a studio's phone app: Undo (to how it was when tapped) and Done. -->
+  <footer v-if="app" class="rv-app-foot">
+   <button type="button" class="rv-button rv-app-foot__undo" :disabled="!undoable" @click="undoHere">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
+    {{ WORDS.undo }}
+   </button>
+   <button type="button" class="rv-button rv-button--go rv-app-foot__done" @click="done">{{ WORDS.done }}</button>
+  </footer>
  </div>
 </template>

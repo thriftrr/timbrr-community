@@ -20,6 +20,8 @@ export const liveEdit = reactive({
  version: null, // its working copy's version, as the studio last said
  blocks: null, // the page's blocks as drawn here, edits applied
  selected: null, // the block picked on the page
+ field: null, // in a studio's phone app, what in it was tapped: { id, field, kind: 'text' | 'rich', label }
+ sheetText: false, // in a studio's phone app, plain words are typed in the sheet, not on the page
  queue: [], // edits waiting to go: [{ id, field, value }]
  save: 'saved', // saved | pending | saving | error | conflict
  problem: '',

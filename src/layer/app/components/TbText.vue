@@ -18,7 +18,12 @@
 
  const canvas = useCanvas();
  const scope = useBlockScope();
- const editable = computed(() => Boolean(canvas?.editable.value && scope));
+ // In a studio's phone app (TbLiveEditHost's `sheetText`, TIM-129) the words
+ // are typed in the sheet, not here: the field is drawn as on the site,
+ // named so a tap picks it, and outlined with its name while it's picked.
+ const inSheet = computed(() => Boolean(canvas?.sheetText && scope));
+ const editable = computed(() => Boolean(canvas?.editable.value && scope && !inSheet.value));
+ const picked = computed(() => inSheet.value && canvas.picked?.value?.id === scope.id && canvas.picked.value.field === props.field);
  const value = computed(() => String(valueAt(props.data, props.field) ?? ''));
  // A reviewer's canvas marks it when it differs from the live copy.
  const fieldChanged = useFieldChanged();
@@ -139,7 +144,14 @@
 </script>
 
 <template>
- <component :is="tag" v-if="!editable" :class="{ 'tb-changed': marked }">{{ value }}</component>
+ <component
+  :is="tag"
+  v-if="!editable"
+  :class="{ 'tb-changed': marked, 'tb-text-picked': picked }"
+  :data-field="inSheet ? field : undefined"
+  :data-label="picked ? canvas.labelFor(scope.def, field) : undefined"
+  >{{ value }}</component
+ >
  <component
   :is="tag"
   v-else

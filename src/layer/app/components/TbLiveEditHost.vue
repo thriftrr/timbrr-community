@@ -10,8 +10,16 @@
  //
  // A click picks a block (the overlay's panel shows its other fields) and
  // goes nowhere else: links don't open and buttons don't press while editing.
+ //
+ // In a studio's phone app (`liveEdit.sheetText`, TIM-129) a tap also says
+ // which words in the block it was on (`liveEdit.field`): plain words are
+ // then typed in the sheet (TbText draws them as on the site, outlined while
+ // picked); rich text is still typed here, where its formatting is.
+ import { definitions } from '#timbrr/blocks';
  import { labelFor, toolsFor } from '../utils/canvas-fields.js';
- import { editLiveField, liveEdit, redoLiveEdit, takeLiveBlocks, undoLiveEdit } from '../composables/live-edit.js';
+ import { editLiveField, liveBlock, liveEdit, redoLiveEdit, takeLiveBlocks, undoLiveEdit } from '../composables/live-edit.js';
+
+ const byType = new Map(definitions.map(({ def }) => [def.type, def]));
 
  const props = defineProps({
   blocks: { type: Array, required: true },
@@ -36,6 +44,10 @@
 
  provide(CANVAS_KEY, {
   onPage: true, // no studio panel beside it (settingsPlace)
+  get sheetText() {
+   return liveEdit.sheetText;
+  },
+  picked: computed(() => liveEdit.field),
   selected,
   chosen,
   dragging,
@@ -62,6 +74,13 @@
  });
 
  watch(() => props.blocks, (blocks) => takeLiveBlocks(blocks), { immediate: true });
+ // The overlay lets a block go (Done, the sheet dragged away): its outline goes too.
+ watch(
+  () => liveEdit.selected,
+  (id) => {
+   if (selected.value !== id) selected.value = id;
+  },
+ );
  const drawn = computed(() => liveEdit.blocks ?? props.blocks);
 
  function onClick(event) {
@@ -69,7 +88,14 @@
   if (event.target.closest?.('a[href], button, [role="button"], input, select, form')) {
    if (!event.target.isContentEditable) event.preventDefault();
   }
-  if (block) pick(block.dataset.blockId);
+  if (!block) return;
+  const id = block.dataset.blockId;
+  const at = event.target.closest?.('[data-field]');
+  liveEdit.field =
+   at && block.contains(at) && at.closest('[data-block-id]') === block
+    ? { id, field: at.dataset.field, kind: at.classList.contains('tb-rich') || at.isContentEditable ? 'rich' : 'text', label: labelFor(byType.get(liveBlock(id)?.type), at.dataset.field) }
+    : null;
+  pick(id);
  }
 
  // ⌘Z / ⇧⌘Z (Ctrl off a Mac) when the caret isn't in a field: a field keeps
@@ -86,7 +112,52 @@
 </script>
 
 <template>
- <div class="tb-live-edit" data-live-edit @click.capture="onClick">
+ <div class="tb-live-edit" :class="{ 'is-app': liveEdit.sheetText, 'has-field': Boolean(liveEdit.field) }" data-live-edit @click.capture="onClick">
   <TbBlocks :blocks="drawn" />
  </div>
 </template>
+
+<style>
+ /* In a studio's phone app (TIM-129) the page is the owner's site, not the
+    builder: no block tabs, no hover outline, no Style menu (a tap's sheet
+    holds all of it). A picked block keeps its outline, unless it's words
+    that were picked: those carry their own. */
+ .tb-live-edit.is-app .tb-frame > .tb-frame__tab,
+ .tb-live-edit.is-app .tb-frame > .tb-frame__menu {
+  display: none;
+ }
+
+ .tb-live-edit.is-app .tb-frame:not(.is-selected):hover,
+ .tb-live-edit.is-app.has-field .tb-frame.is-selected {
+  outline-color: transparent;
+ }
+
+ .tb-live-edit.is-app.has-field .tb-frame.is-selected::after {
+  display: none;
+ }
+
+ /* The words picked in a studio's phone app: the edit outline's green, and
+    their name above them, as the builder's canvas names a field. */
+ .tb-live-edit .tb-text-picked {
+  position: relative;
+  border-radius: 2px;
+  outline: 2px solid #4f9a72;
+  outline-offset: 4px;
+ }
+
+ .tb-live-edit .tb-text-picked[data-label]::before {
+  content: attr(data-label);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: -4px;
+  border-radius: 4px;
+  padding: 4px 7px;
+  background: #4f9a72;
+  color: #fff;
+  font: 600 11px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+ }
+</style>

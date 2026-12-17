@@ -19,6 +19,11 @@
  // in the part of the window that shows (visualViewport), so Safari's own
  // bars and the keyboard never cover it, and the page under an open sheet
  // doesn't scroll.
+ //
+ // Framed by a studio's phone app (review.app, app.js, TIM-129) it draws only
+ // the editing: no bar, no pins, no comments (the studio draws its own
+ // controls around the frame), "Tap anything to change it" above what the
+ // studio covers, and the block's sheet when something is tapped.
  import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
  import { anchorAt, blockBox, placeOf } from './anchor.js';
  import { deleteComment, editComment, pictureUrl, readComments, resolveThread, screenPicture, sendComment, uploadPicture } from './api.js';
@@ -232,8 +237,9 @@
   if (review.panel?.peek && !panelPeek.value) return void (panelPeek.value = true);
   setReviewPanel(null);
  }
- // The page under an open sheet doesn't scroll (a peek leaves it free).
- const lockScroll = computed(() => phone.value && (Boolean(composer.value || current.value || side.value || moreOpen.value) || Boolean(review.panel && !panelPeek.value)));
+ // The page under an open sheet doesn't scroll (a peek leaves it free). In
+ // the studio's app it does: rich text is typed on the page under the sheet.
+ const lockScroll = computed(() => !review.app && phone.value && (Boolean(composer.value || current.value || side.value || moreOpen.value) || Boolean(review.panel && !panelPeek.value)));
  function setScrollLock(on) {
   for (const el of [document.documentElement, document.body]) el.style.overflow = on ? 'hidden' : '';
  }
@@ -480,8 +486,11 @@
  let watcher;
  let barWatcher;
  onMounted(() => {
-  load();
-  poll();
+  // The studio's app draws no comments: nothing to read on a phone.
+  if (!review.app) {
+   load();
+   poll();
+  }
   document.addEventListener('pointermove', onMove, true);
   document.addEventListener('pointerdown', swallow, true);
   document.addEventListener('mousedown', swallow, true);
@@ -493,7 +502,7 @@
   window.visualViewport?.addEventListener('resize', onWindowResize);
   window.visualViewport?.addEventListener('scroll', onWindowResize);
   readViewport();
-  barPlace.load();
+  if (!review.app) barPlace.load();
   watcher = new ResizeObserver(measure);
   watcher.observe(document.body);
   barWatcher = new ResizeObserver(measureBar);
@@ -543,8 +552,8 @@
  <div
   ref="area"
   class="rv"
-  :class="{ 'is-phone': phone, 'has-sheet': sheetUp }"
-  :style="{ '--rv-bar-space': barSpace ? `${barSpace}px` : null, '--rv-below': `${viewport.below}px`, '--rv-vh': `${viewport.height}px` }"
+  :class="{ 'is-phone': phone, 'has-sheet': sheetUp, 'is-app': review.app }"
+  :style="{ '--rv-bar-space': barSpace ? `${barSpace}px` : null, '--rv-below': `${viewport.below}px`, '--rv-vh': `${viewport.height}px`, '--rv-app-inset': review.app ? `${review.app.inset}px` : null }"
  >
   <i ref="safe" class="rv-safe" aria-hidden="true" />
   <!-- Pins, in page pixels: they scroll with the page. -->
@@ -679,6 +688,7 @@
   </div>
   <!-- The toolbar: folded to a pill unless opened (bar.js has where it sits). -->
   <div
+   v-if="!review.app"
    ref="bar"
    class="rv-bar"
    :class="[{ 'is-folded': folded, 'is-dragging': drag.on, 'is-ready': barPlace.ready.value || docked }, `at-${shownPlace.edge}`]"
@@ -761,6 +771,11 @@
    </div>
    <label v-if="state === 'ready'" class="rv-more__row"><span>{{ WORDS.pins }}</span><input type="checkbox" role="switch" :checked="pins" @change="togglePins" /></label>
   </section>
+  <!-- In the studio's app: what to do, until something is tapped. -->
+  <p v-if="review.app && review.mode === 'edit' && !review.panel" class="rv-tap" role="status">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9.5V4.5a1.5 1.5 0 0 1 3 0V11" /><path d="M12 10.5a1.5 1.5 0 0 1 3 0V12" /><path d="M15 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-3.9-1.9L4.5 16a1.5 1.5 0 0 1 2.3-1.9L9 16.5V9.5" /></svg>
+   {{ WORDS.tapAnything }}
+  </p>
   <p v-if="commenting && !composer" class="rv-hint" role="status">{{ phone ? WORDS.placePhone : WORDS.place }} · {{ WORDS.placeHint }}</p>
   <p v-if="state === 'failed'" class="rv-hint" role="status">{{ WORDS.failed }}</p>
  </div>

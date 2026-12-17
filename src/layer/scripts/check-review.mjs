@@ -39,7 +39,7 @@ ok(/timbrr:comments[\s\S]{0,80}if \(!preview\) commentBadges\.apply/.test(read('
 // It names no product, so another studio can ship it.
 const words = JSON.stringify(Object.values(WORDS).map((word) => (typeof word === 'function' ? word('x', 'm') : word)));
 ok(!/timbrr/i.test(words), 'no product name in its words');
-const overlay = ['app/review/Review.vue', 'app/review/review.css', 'app/review/anchor.js', 'app/review/api.js', 'app/review/live.js', 'app/review/LiveFields.vue', 'app/review/LiveAsk.vue', 'app/review/LiveChanges.vue'];
+const overlay = ['app/review/Review.vue', 'app/review/review.css', 'app/review/anchor.js', 'app/review/api.js', 'app/review/live.js', 'app/review/LiveFields.vue', 'app/review/LiveAsk.vue', 'app/review/LiveChanges.vue', 'app/review/app.js'];
 for (const file of overlay) ok(!/timbrr(?!-preview|-review)/i.test(read(file).replace(/\/__timbrr\/(comments|live)/g, '').replace(/'#timbrr\/(blocks|manifest)'|'..\/utils\/timbrr\.js'/g, '')), `${file} names no product`);
 
 // Live edit (TIM-81, the studio's docs/preview-edit.md): its own short list of
@@ -156,4 +156,61 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(/if \(!barPlace\.place\.value\.collapsed && !docked\.value\) fold\(\);/.test(vue), 'Esc folds it');
 }
 
-console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets and a one-row bar, the bar folds and moves');
+// Opened in Edit, and the studio's phone app around it (TIM-129, app/review/app.js;
+// the studio's docs/phone.md, "The Site tab"). ?edit=1 starts in Edit only for
+// someone the studio's gate says may edit at this address; ?app=1 counts only
+// framed by the one studio the site trusts, and talks to that origin only.
+{
+ const app = await import('../app/review/app.js');
+ const at = (search, hash = '') => app.openFlags({ search, hash });
+ ok(at('?edit=1').edit && at('?edit').edit && at('', '#edit').edit, '?edit=1, ?edit and #edit open in Edit');
+ ok(!at('?edit=0').edit && !at('').edit && !at('?app=1').edit, 'nothing else does');
+ ok(at('?edit=1&app=1').app && !at('?edit=1').app, '?app=1 is the studio app');
+ const STUDIO = 'https://studio.example';
+ const framed = (parent, ancestors) => {
+  const win = { location: { ancestorOrigins: ancestors }, parent: {} };
+  if (!parent) win.parent = win;
+  return win;
+ };
+ equal(app.studioFraming(STUDIO, framed(false, [STUDIO])), '', 'not framed: no app');
+ equal(app.studioFraming(STUDIO, framed(true, [STUDIO])), STUDIO, 'framed by the studio');
+ equal(app.studioFraming(`${STUDIO}/`, framed(true, ['https://evil.example'])), '', 'framed by anyone else: no app');
+ equal(app.studioFraming(STUDIO, framed(true, undefined)), STUDIO, 'a browser without ancestorOrigins only ever talks to the studio');
+ equal(app.studioFraming('', framed(true, ['http://timbrr.localhost:3100'])), 'http://timbrr.localhost:3100', 'in development, a studio on localhost');
+ equal(app.studioFraming('', framed(true, ['https://evil.example'])), '', 'in development, nobody else');
+ // Messages: only the studio's, from the frame's parent, of the studio's kind.
+ const listeners = [];
+ const sent = [];
+ const parent = { postMessage: (data, origin) => sent.push({ data, origin }) };
+ const win = { parent, addEventListener: (type, fn) => type === 'message' && listeners.push(fn) };
+ const line = app.connectStudio(STUDIO, win);
+ const got = [];
+ line.on('app:flush', (data) => got.push(data.type));
+ const post = (origin, source, data) => listeners.forEach((fn) => fn({ origin, source, data }));
+ post('https://evil.example', parent, { source: 'preview-studio', type: 'app:flush' });
+ post(STUDIO, {}, { source: 'preview-studio', type: 'app:flush' });
+ post(STUDIO, parent, { type: 'app:flush' });
+ equal(got.length, 0, "anyone else's message, or the studio's from elsewhere, is ignored");
+ post(STUDIO, parent, { source: 'preview-studio', type: 'app:flush' });
+ equal(got.join(), 'app:flush', "the studio's own is taken");
+ line.send('app:state', { save: 'saved' });
+ ok(sent.length === 1 && sent[0].origin === STUDIO && sent[0].data.source === 'preview-site' && sent[0].data.type === 'app:state', 'it tells the studio only, never "*"');
+ ok(!/postMessage\([^)]*'\*'/.test(read('app/review/app.js')), 'no message to any origin');
+ const live = read('app/review/live.js');
+ ok(/if \(startInEdit && !started && viewer\?\.canEdit && viewer\.working\)/.test(live), 'Edit starts on its own only for someone who may edit at this address');
+ ok(/mountReview\(\{ note, router: nuxtApp\.\$router, studioOrigin: nuxtApp\.\$config\.public\.studioOrigin \}\)/.test(read('app/plugins/review.client.js')), "the studio is the site's own NUXT_PUBLIC_STUDIO_ORIGIN, the one frame-ancestors allows");
+ ok(/const framing = flags\.app \? studioFraming\(studioOrigin\) : '';/.test(read('app/review/mount.js')), 'the app needs both ?app=1 and the studio framing it');
+ const vue = read('app/review/Review.vue');
+ ok(/v-if="!review\.app"\s+ref="bar"/.test(vue) && /if \(!review\.app\) \{\s*load\(\);\s*poll\(\);/.test(vue), 'in the app: no bar and no comments, nothing to read');
+ ok(/class="rv-tap"/.test(vue) && WORDS.tapAnything === 'Tap anything to change it', '"Tap anything to change it" until something is tapped');
+ const fields = read('app/review/LiveFields.vue');
+ ok(/WORDS\.livesIn/.test(fields) && WORDS.aPage('About') === 'About page' && WORDS.aPage('Menu page') === 'Menu page', '"Lives in: <page> · <block>", in the nouns the studio uses');
+ ok(/class="rv-app-foot"/.test(fields) && /@click="undoHere"/.test(fields) && /class="rv-button rv-button--go rv-app-foot__done" @click="done"/.test(fields), 'the sheet ends in Undo and Done');
+ ok(/while \(liveEdit\.undo\.length > mark\.value\) undoLiveEdit\(\);/.test(fields), 'Undo goes back to how it was when tapped');
+ ok(/\.rv-field--main textarea \{[^}]*font-size: 16px/.test(read('app/review/review.css')) && /\.rv\.is-app \.rv-app-foot \.rv-button \{[^}]*min-height: 48px/.test(read('app/review/review.css')), 'a 16px field and thumb-sized buttons');
+ const text = read('app/components/TbText.vue');
+ ok(/const editable = computed\(\(\) => Boolean\(canvas\?\.editable\.value && scope && !inSheet\.value\)\);/.test(text) && /:data-field="inSheet \? field : undefined"/.test(text), 'in the app, plain words are typed in the sheet; on the site and in the builder nothing changes');
+ ok(/get sheetText\(\) \{\s*return liveEdit\.sheetText;/.test(read('app/components/TbLiveEditHost.vue')) && /liveEdit\.sheetText = Boolean\(review\.app\);/.test(live), 'only the studio app types words in the sheet');
+}
+
+console.log('✔ check-review: routes, preview-only, live edit, no product name, address names from the studio, phone sheets and a one-row bar, the bar folds and moves, ?edit=1 and the studio phone app');

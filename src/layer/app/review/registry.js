@@ -18,7 +18,12 @@ import { markRaw, reactive } from 'vue';
 //   closes it.
 //
 // They're on window.__review too, so a module loaded on its own can reach them.
-export const review = reactive({ modes: [], status: null, mode: 'view', panel: null });
+//
+// `app` is set when a studio's phone app frames this address with ?app=1
+// (app.js, TIM-129): the studio draws the draft count, Publish and its tab
+// bar around the page, so the overlay draws only the editing, no bar and no
+// pins. `app.inset` is how much of the frame's foot the studio covers.
+export const review = reactive({ modes: [], status: null, mode: 'view', panel: null, app: null });
 
 export function registerReviewMode(mode) {
  if (!mode?.key || review.modes.some((each) => each.key === mode.key)) return;
