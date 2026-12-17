@@ -151,7 +151,7 @@ console.log('Forms');
  ok('kept in this browser like a select');
  const form = read('app/components/TbForm.vue');
  assert.match(form, /field\.type === 'select' \|\| field\.type === 'location'/);
- assert.match(form, /formLocationShown\(field\) && formFieldVisible/);
+ assert.match(form, /formLocationShown\(field\) && (formEntryShown\(field\) && )?formFieldVisible/);
  assert.match(form, /ownPick\.has\(field\.id\)/);
  assert.match(form, /values\[field\.id\] !== undefined && !fromVisitor\[field\.id\]/);
  assert.match(form, /class="tb-form__help tb-form__from" style="min-height: 1.45em;/);
