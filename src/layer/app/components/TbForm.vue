@@ -23,6 +23,14 @@
  // browser knows it (the runtime's timbrr:location event; nothing of the
  // runtime is imported), until they pick for themselves. With no locations
  // to pick from (one location, or the add-on off) it isn't drawn.
+ //
+ // A From a collection question (TIM-121; the studio's docs/forms.md) is a
+ // dropdown, pick one or pick several of a collection's entries, each choice
+ // plain or as the card its owner designed (TbFormEntryOption). With none to
+ // pick from it isn't drawn. A link's ?param= picks the entry it names. If an
+ // entry sells while the form is open, the send comes back with it `gone`:
+ // it's struck through on the field, which says so, and nothing else they
+ // typed is lost.
  const props = defineProps({
   form: { type: Object, required: true },
   heading: { type: String, default: '' },
@@ -57,7 +65,7 @@
  const steps = computed(() => formSteps(props.form));
  const current = computed(() => Math.min(step.value, steps.value.length - 1));
  const last = computed(() => current.value >= steps.value.length - 1);
- const shown = computed(() => steps.value[current.value].fields.filter((field) => field.type !== 'hidden' && formLocationShown(field) && formFieldVisible(props.form, field, values)));
+ const shown = computed(() => steps.value[current.value].fields.filter((field) => field.type !== 'hidden' && formLocationShown(field) && formEntryShown(field) && formFieldVisible(props.form, field, values)));
  const own = computed(() => props.intro !== null);
  const title = computed(() => (own.value ? props.heading.trim() : props.heading.trim() || props.form.title));
  // The form's own switch (Build > Form) or the block's hides both heading and intro; the block's alone keeps the intro.
@@ -173,7 +181,36 @@
  }
  const priced = (field, option) => props.form.advanced && Number(option.v) > 0;
  const timesGuests = (field) => props.form.fields.some((entry) => entry.type === 'calc' && entry.terms?.some((term) => term.field === field.id && term.op === '×'));
- const price = (field, option) => `${field.type === 'checkbox' ? '+' : ''}${formMoney(option.v)}${field.type === 'radio' && timesGuests(field) ? ' each' : ''}`;
+ const price = (field, option) => `${formChoiceKind(field) === 'checkbox' ? '+' : ''}${formMoney(option.v)}${formChoiceKind(field) === 'radio' && timesGuests(field) ? ' each' : ''}`;
+
+ // ── From a collection ──
+ // Choices the studio turned back at send, by field: struck through, never picked again.
+ const gone = reactive({});
+ const goneNote = ref(false);
+ const isGone = (field, option) => Boolean(gone[field.id]?.includes(option.l));
+ const isPicked = (field, option) => (formChoiceKind(field) === 'checkbox' ? (values[field.id] ?? []).includes(option.l) : values[field.id] === option.l);
+ const isSet = (field) => field.type === 'radio' || field.type === 'checkbox' || (field.type === 'entries' && formChoiceKind(field) !== 'select');
+ const cardLayout = (field) => (field.type === 'entries' && field.card ? field.card.layout || 'row' : '');
+ const dropdownOptions = (field) => (field.options ?? []).filter((option) => !isGone(field, option));
+ function pickChoice(field, label) {
+  if (formChoiceKind(field) === 'checkbox') toggle(field, label);
+  else {
+   values[field.id] = label;
+   clear(field);
+  }
+  goneNote.value = false;
+ }
+ // What the studio said had gone: struck on its field, and taken out of what's picked.
+ function markGone(found) {
+  for (const [id, labels] of Object.entries(found && typeof found === 'object' ? found : {})) {
+   const field = props.form.fields.find((one) => one.id === id && one.type === 'entries');
+   if (!field || !Array.isArray(labels)) continue;
+   gone[id] = [...new Set([...(gone[id] ?? []), ...labels.map(String)])];
+   if (Array.isArray(values[id])) values[id] = values[id].filter((label) => !gone[id].includes(label));
+   else if (gone[id].includes(values[id])) delete values[id];
+   goneNote.value = true;
+  }
+ }
  const accepted = (field) => (field.files?.types ?? []).map((kind) => ({ JPG: '.jpg,.jpeg', HEIC: '.heic,.heif' })[kind] ?? `.${kind.toLowerCase()}`).join(',');
  // "up to 10 MB, JPG or PNG", from the field's own limits, before anything is chosen.
  const fileHint = (field) => {
@@ -216,7 +253,7 @@
  function checkStep() {
   let good = true;
   for (const field of steps.value[current.value].fields) {
-   const message = formLocationShown(field) && formFieldVisible(props.form, field, values) ? formFieldError(props.form, field, values, today()) : '';
+   const message = formLocationShown(field) && formEntryShown(field) && formFieldVisible(props.form, field, values) ? formFieldError(props.form, field, values, today()) : '';
    if (message) {
     errors[field.id] = message;
     good = false;
@@ -299,6 +336,7 @@
   }
   if (res.status === 422 && answer?.errors) {
    Object.assign(errors, answer.errors);
+   markGone(answer.gone);
    const at = steps.value.findIndex((entry) => entry.fields.some((field) => answer.errors[field.id]));
    if (at >= 0) step.value = at;
    focusFirstError();
@@ -368,7 +406,11 @@
   const query = new URLSearchParams(window.location.search);
   for (const field of props.form.fields) {
    const value = field.param ? query.get(field.param) : null;
-   if (value !== null) values[field.id] = value.slice(0, 200);
+   if (value === null) continue;
+   if (field.type === 'entries') {
+    const answer = formEntryAnswer(field, value.slice(0, 200));
+    if (answer !== undefined) values[field.id] = answer;
+   } else values[field.id] = value.slice(0, 200);
   }
   if (props.form.fields.some((field) => field.type === 'location' && formLocationShown(field))) {
    const heard = (event) => placeVisitor(event.detail?.slug ?? '');
@@ -413,7 +455,7 @@
    </section>
 
    <div class="tb-form__grid">
-    <div v-for="field in shown" :key="field.id" class="tb-form__field" :data-form-field="field.id" :style="{ '--tb-form-span': span(field) }">
+    <div v-for="field in shown" :key="field.id" class="tb-form__field" :class="{ 'tb-form__field--alert': field.type === 'entries' && errors[field.id] }" :data-form-field="field.id" :style="{ '--tb-form-span': span(field) }">
      <template v-if="field.type === 'consent'">
       <label class="tb-form__consent-row">
        <input v-model="values[field.id]" type="checkbox" class="tb-form__tick" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @change="clear(field)" />
@@ -421,11 +463,26 @@
       </label>
      </template>
 
-     <fieldset v-else-if="field.type === 'radio' || field.type === 'checkbox'" class="tb-form__set" :aria-describedby="describedBy(field)">
+     <fieldset v-else-if="isSet(field)" class="tb-form__set" :aria-describedby="describedBy(field)">
       <legend class="tb-form__label">
        {{ field.label }}<span v-if="!field.required" class="tb-form__optional">Optional</span>
       </legend>
-      <div class="tb-form__options">
+      <div v-if="field.type === 'entries'" class="tb-form__cards" :class="`tb-form__cards--${cardLayout(field) || 'plain'}`">
+       <TbFormEntryOption
+        v-for="option in field.options"
+        :key="option.e || option.l"
+        :class="{ 'tb-form__cards-wide': option.x && cardLayout(field) === 'tile' }"
+        :option="option"
+        :kind="formChoiceKind(field)"
+        :layout="cardLayout(field) || 'row'"
+        :name="fieldId(field)"
+        :checked="isPicked(field, option)"
+        :gone="isGone(field, option)"
+        :invalid="Boolean(errors[field.id])"
+        @pick="pickChoice(field, $event)"
+       />
+      </div>
+      <div v-else class="tb-form__options">
        <label v-for="option in field.options" :key="option.l" class="tb-form__option" :class="{ 'is-on': field.type === 'radio' ? values[field.id] === option.l : (values[field.id] ?? []).includes(option.l) }">
         <input
          :type="field.type"
@@ -451,10 +508,10 @@
        {{ field.label }}<span v-if="!field.required" class="tb-form__optional">Optional</span>
       </label>
       <textarea v-if="field.type === 'textarea'" :id="fieldId(field)" v-model="values[field.id]" rows="4" :placeholder="field.placeholder" class="tb-form__control tb-form__long" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @input="clear(field)" />
-      <div v-else-if="field.type === 'select' || field.type === 'location'" class="tb-form__picker">
-       <select :id="fieldId(field)" v-model="values[field.id]" class="tb-form__control" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @change="field.type === 'location' ? pickedLocation(field) : clear(field)">
+      <div v-else-if="field.type === 'select' || field.type === 'location' || field.type === 'entries'" class="tb-form__picker">
+       <select :id="fieldId(field)" v-model="values[field.id]" class="tb-form__control" :aria-required="field.required || undefined" :aria-invalid="Boolean(errors[field.id])" :aria-describedby="describedBy(field)" @change="field.type === 'location' ? pickedLocation(field) : (clear(field), (goneNote = false))">
         <option :value="undefined" disabled>Choose…</option>
-        <option v-for="option in field.options" :key="option.l" :value="option.l">{{ option.l }}</option>
+        <option v-for="option in field.type === 'entries' ? dropdownOptions(field) : field.options" :key="option.l" :value="option.l">{{ option.l }}</option>
        </select>
        <span class="tb-form__arrow" aria-hidden="true">▾</span>
       </div>
@@ -493,6 +550,7 @@
     <button type="button" class="tb-button tb-form__retry" :disabled="sending" @click="retryCheck">Try again</button>
    </div>
    <p v-if="failed" class="tb-form__error" role="alert">{{ failed }}</p>
+   <p v-if="goneNote" class="tb-form__help tb-form__not-sent"><strong>Not sent yet.</strong> Everything you wrote is still here. Make a new pick above, then send again.</p>
 
    <div class="tb-form__actions">
     <button v-if="current > 0" type="button" class="tb-button tb-form__back" @click="back">Back</button>
@@ -645,7 +703,7 @@
  }
 
  .tb-form__control[aria-invalid='true'] {
-  border-color: #a2463a;
+  border-color: var(--site-alert, #a2463a);
  }
 
  .tb-form__long {
@@ -688,6 +746,43 @@
   font-size: 16px;
   color: var(--site-heading);
   cursor: pointer;
+ }
+
+ /* From a collection (TIM-121): its choices, plain or as cards. */
+ .tb-form__cards {
+  display: grid;
+  gap: 8px;
+ }
+
+ .tb-form__cards--tile {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+ }
+
+ .tb-form__cards--tile .tb-form__cards-wide {
+  grid-column: 1 / -1;
+ }
+
+ .tb-form__cards--compact {
+  display: flex;
+  flex-wrap: wrap;
+ }
+
+ /* A question turned back at send: a 1px alert border and a tint all the way round. */
+ .tb-form__field--alert {
+  border: 1px solid var(--site-alert, #a2463a);
+  border-radius: calc(var(--site-control-radius) + 4px);
+  padding: 12px;
+  background: color-mix(in srgb, var(--site-alert, #a2463a) 6%, var(--site-bg));
+ }
+
+ .tb-form__not-sent {
+  margin-top: 16px;
+  color: var(--site-body);
+ }
+
+ .tb-form__not-sent strong {
+  color: var(--site-heading);
  }
 
  .tb-form__option.is-on {
@@ -783,7 +878,7 @@
   margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.45;
-  color: #a2463a;
+  color: var(--site-alert, #a2463a);
  }
 
  /* The band that offers what an earlier visit left: calm, not an alarm. */
@@ -836,12 +931,12 @@
   margin-top: 20px;
   border-radius: var(--site-control-radius);
   padding: 14px 16px;
-  background: color-mix(in srgb, #a2463a 9%, var(--site-bg));
+  background: color-mix(in srgb, var(--site-alert, #a2463a) 9%, var(--site-bg));
   color: #8a3a30;
  }
 
  .tb-form__summary:focus {
-  outline: 2px solid #a2463a;
+  outline: 2px solid var(--site-alert, #a2463a);
   outline-offset: 2px;
  }
 

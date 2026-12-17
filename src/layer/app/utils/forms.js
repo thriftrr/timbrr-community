@@ -69,6 +69,29 @@ export const formRegexMatches = (source, answer) => formRegexProblem(source) !==
 
 export const isFormInput = (field) => !NO_ANSWER.includes(field.type);
 
+// ── From a collection (TIM-121; the studio's docs/forms.md) ──
+// A question whose choices are a collection's entries, read as the form is
+// served: { type: 'entries', look, card, options: [{ l, e?, s?, c?, x? }] }.
+// `l` is what's sent and kept (a dropdown's answer); `e` and `s` are the
+// entry's id and slug, `c` the card the owner designed, `x` a fixed extra
+// choice ("Not sure yet"). `look` is 'select', 'radio' or 'checkbox'
+// (several).
+export const formEntriesMany = (field) => field?.type === 'entries' && field.look === 'checkbox';
+// How it's drawn: a dropdown, pick one or pick several, as the fixed-choice kinds.
+export const formChoiceKind = (field) => (field?.type === 'entries' ? (field.look === 'radio' || field.look === 'checkbox' ? field.look : 'select') : field?.type);
+// With no entries matching and no extras, it isn't drawn and is never needed.
+export const formEntryShown = (field) => field?.type !== 'entries' || (Array.isArray(field.options) && field.options.length > 0);
+// The answer a link's ?param= fills in: the choice whose words, slug or entry
+// id it names (words and slug in any case), as the answer the field sends.
+export function formEntryAnswer(field, value) {
+ const wanted = String(value ?? '').trim();
+ if (!wanted) return undefined;
+ const lower = wanted.toLowerCase();
+ const found = (field.options ?? []).find((option) => option.e === wanted || String(option.l).toLowerCase() === lower || (option.s && String(option.s).toLowerCase() === lower));
+ if (!found) return undefined;
+ return formEntriesMany(field) ? [found.l] : found.l;
+}
+
 export function isFormEmail(value) {
  return typeof value === 'string' && value.length <= 254 && EMAIL.test(value) && !/[\r\n]/.test(value);
 }
@@ -145,7 +168,7 @@ export function formFieldError(doc, field, answers, today) {
  if (!isFormInput(field)) return '';
  const answer = answers[field.id];
  const empty = !has(answer) || answer === false || (Array.isArray(answer) && !answer.length);
- if (empty) return field.required ? (EMPTY_MESSAGE[field.type] ?? 'Fill this in to continue.') : '';
+ if (empty) return field.required ? (EMPTY_MESSAGE[field.type === 'entries' ? (formEntriesMany(field) ? 'checkbox' : 'radio') : field.type] ?? 'Fill this in to continue.') : '';
  if (field.type === 'email' && !isFormEmail(answer)) return 'Enter a full email address, like name@company.com.';
  if (!doc.advanced) return '';
  const valid = field.valid ?? {};

@@ -804,13 +804,37 @@ the visitor's address in `x-timbrr-visitor`, and the answer comes back unchanged
 |---|---|---|
 | 200 | `{ ok, after: 'message', message }` | Taken: show the rich-text `message` |
 | 200 | `{ ok, after: 'redirect', to }` | Taken: go to the page at `to` |
-| 422 | `{ errors: { [fieldId]: words } }` | An answer is wrong |
+| 422 | `{ errors: { [fieldId]: words }, gone? }` | An answer is wrong; `gone` (`{ [fieldId]: [words] }`) names From a collection choices that sold or were taken down while the form was open |
 | 428 | `{ challenge, siteKey }` | Pass Turnstile, then send again with `token` |
 | 404 | `{ statusCode, message }` | No such form here |
 
 `app/utils/forms.js` is a copy of the rules a visitor sees, so mistakes show
 without waiting. The studio's `scripts/check-forms.mjs` holds it to the studio's
 own, so change them together.
+
+### From a collection questions
+
+TIM-121 (the studio's docs/forms.md; Doop `HguwIrpp_Y`). A field of type
+`entries` offers a collection's entries, read by the studio as it serves the
+form: published ones only, everywhere (a preview too: a draft is never offered), at most 50.
+It comes as `{ look, card, options: [{ l, v: 0, e?, s?, c?, x? }] }`: `look`
+is `select` (a dropdown, words only), `radio` or `checkbox` (several); `l`
+is what's sent and kept, as a dropdown's or checkboxes' answer; `e` and `s`
+are the entry's id and slug; `c` (`{ img, title, line, meta }`, tokens
+filled) is the card the owner designed, drawn by `TbFormEntryOption` in
+`card.layout` `row` (thumbnail), `tile` (big photo) or `compact` (a chip);
+`x` marks a fixed extra choice ("Not sure yet"), drawn plain with a dashed
+edge. With no options it isn't drawn and is never needed.
+
+A link's `?param=` picks the choice whose words, slug or entry id it names
+(`formEntryAnswer`). On a 422 with `gone`, TbForm strikes those choices
+through and switches them off (a "Gone" pill on a card; the dropdown leaves
+them out), clears only those picks, draws a 1px alert border and tint round
+the field with the studio's words, and keeps every other answer, with "Not
+sent yet. Everything you wrote is still here." over Send. Kept answers
+(`utils/form-keep.js`) leave its choices out of the form's fingerprint, so
+an entry selling isn't a changed form. Checked by
+`node layer/scripts/check-form-entries.mjs` (CI and `make check`).
 
 A block's old `purpose` and words stay in its schema until a later release, for
 pages not yet converted, and draw through `TbFormLegacy`.

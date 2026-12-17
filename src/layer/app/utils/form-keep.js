@@ -12,7 +12,9 @@ const SKIPPED = ['page', 'calc', 'file', 'hidden'];
 
 // A short hash of what a visitor can fill in, so a changed form doesn't take an old copy.
 export function keepFingerprint(form) {
- const text = JSON.stringify((form.fields ?? []).map((field) => [field.id, field.type, field.label, (field.options ?? []).map((option) => option.l)]));
+ // A From a collection question's choices come and go with its entries
+ // (TIM-121): a table selling isn't a changed form, so they're left out.
+ const text = JSON.stringify((form.fields ?? []).map((field) => [field.id, field.type, field.label, field.type === 'entries' ? [] : (field.options ?? []).map((option) => option.l)]));
  let hash = 5381;
  for (let at = 0; at < text.length; at++) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
  return hash.toString(36);
@@ -40,7 +42,8 @@ function restorable(field, value) {
  const choices = (field.options ?? []).map((option) => option.l);
  if (field.type === 'consent') return value === true ? true : undefined;
  if (field.type === 'radio' || field.type === 'select' || field.type === 'location') return typeof value === 'string' && choices.includes(value) ? value : undefined;
- if (field.type === 'checkbox') {
+ if (field.type === 'entries' && field.look !== 'checkbox') return typeof value === 'string' && choices.includes(value) ? value : undefined;
+ if (field.type === 'checkbox' || field.type === 'entries') {
   const picked = Array.isArray(value) ? value.filter((entry) => choices.includes(entry)) : [];
   return picked.length ? picked : undefined;
  }

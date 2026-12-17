@@ -53,6 +53,8 @@ jobs:
       - run: node layer/scripts/check-listing.mjs
       # Lists, cards and forms that follow a location (docs/locations.md § Filtered lists, TIM-100).
       - run: node layer/scripts/check-location-lists.mjs
+      # From a collection form questions: cards, the link, gone at send (TIM-121, the studio's docs/forms.md).
+      - run: node layer/scripts/check-form-entries.mjs
       # Timbrr Analytics by location: picks and located views (docs/analytics.md § Locations, TIM-103).
       - run: node layer/scripts/check-location-analytics.mjs
       - run: node layer/scripts/check-tests.mjs
