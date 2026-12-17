@@ -218,7 +218,7 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
  // The brand (utils/brand.js) sets the rest of the --site-* variables. They
  // go on :root too, so the page's own background and type follow.
  const style = computed(() => brandStyle(site.value.accent, site.value.brand));
- useBrandHead(style, () => site.value.brand);
+ useBrandHead(style, () => site.value.brand, () => site.value.name);
 
  // Where the site lives: https://<its domain>, or this host until it has one.
  const origin = computed(() => {
@@ -436,7 +436,19 @@ export function brandStyle(accent, brand) {
 // is :root:root so it outranks site.css's :root defaults: the head's inline
 // <style> comes before the bundled stylesheet, so at equal specificity the
 // defaults would win on html and body.
-export function useBrandHead(style, brand) {
+// The browser icon when the brand has none (FB-231): the site's first letter
+// on its brand color, so a tab never shows a stand-in from the framework.
+// Only a letter or digit and two checked colors go in, so nothing can break
+// out of the SVG.
+export function monogramIcon(name, fill, ink) {
+ const letter = String(name ?? '').trim().match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? '';
+ const bg = HEX.test(fill ?? '') ? fill : '#2f6b4f';
+ const fg = HEX.test(ink ?? '') ? ink : '#ffffff';
+ const text = letter ? `<text x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='${fg}'>${letter}</text>` : '';
+ return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='${bg}'/>${text}</svg>`)}`;
+}
+
+export function useBrandHead(style, brand, name) {
  useHead({
   style: () => {
    const css = Object.entries(toValue(style))
@@ -450,7 +462,9 @@ export function useBrandHead(style, brand) {
    const href = brandFontsHref(value);
    return [
     ...(href ? [{ key: 'timbrr-brand-fonts', rel: 'stylesheet', href }] : []),
-    ...(value.favicon ? [{ key: 'timbrr-brand-icon', rel: 'icon', href: value.favicon.src }] : []),
+    value.favicon
+     ? { key: 'timbrr-brand-icon', rel: 'icon', href: value.favicon.src }
+     : { key: 'timbrr-brand-icon', rel: 'icon', type: 'image/svg+xml', href: monogramIcon(toValue(name), toValue(style)?.['--site-accent'], toValue(style)?.['--site-accent-ink']) },
    ];
   },
  });

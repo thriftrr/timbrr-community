@@ -34,7 +34,7 @@
  });
  provide(TIMBRR_SITE_KEY, site);
  const style = computed(() => brandStyle(site.value.accent, site.value.brand));
- useBrandHead(style, () => site.value.brand);
+ useBrandHead(style, () => site.value.brand, () => site.value.name);
 
  const logo = computed(() => {
   const image = site.value.brand?.logo;
