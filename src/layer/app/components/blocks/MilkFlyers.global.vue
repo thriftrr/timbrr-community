@@ -105,6 +105,7 @@
      :path="`cards.${index}`"
      :index="index"
      :sizes="sizes"
+     :wall="Boolean(d.wall)"
     />
    </div>
 
@@ -121,6 +122,61 @@
 </template>
 
 <style>
+ /* On a wall the flyers hang on a board: a faint fibreboard grain with a few
+    old pin holes, behind the cards only (isolated, so it never covers them
+    or the block's own background). */
+ .milk-flyers.milk-wall {
+  --milk-board-grain:
+   radial-gradient(circle at 12% 18%, rgba(0, 0, 0, 0.55) 0 1.5px, transparent 2.5px),
+   radial-gradient(circle at 63% 9%, rgba(0, 0, 0, 0.5) 0 1.5px, transparent 2.5px),
+   radial-gradient(circle at 88% 74%, rgba(0, 0, 0, 0.5) 0 1.5px, transparent 2.5px),
+   radial-gradient(circle at 37% 91%, rgba(0, 0, 0, 0.45) 0 1.5px, transparent 2.5px),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65 0.12' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.8 0 0 0 0 0.7 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+ }
+
+ .milk-flyers.milk-wall .milk-flyers__cards {
+  position: relative;
+  isolation: isolate;
+ }
+
+ /* Grids: the board reaches a little past the cards. */
+ .milk-flyers.milk-wall:not(.milk-flyers--row) .milk-flyers__cards::before {
+  content: '';
+  position: absolute;
+  inset: -28px -20px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--site-border) 70%, transparent);
+  background-color: color-mix(in srgb, var(--site-surface) 55%, transparent);
+  background-image: var(--milk-board-grain);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 220px 220px;
+ }
+
+ /* A row scrolls, so the board is the scroller's own background (it stays
+    put while the flyers slide over it), with room for the angled tape. */
+ .milk-flyers.milk-wall.milk-flyers--row .milk-flyers__cards {
+  margin: -30px -16px;
+  padding: 30px 16px 26px;
+  scroll-padding-inline: 16px;
+  border: 1px solid color-mix(in srgb, var(--site-border) 70%, transparent);
+  background-color: color-mix(in srgb, var(--site-surface) 55%, transparent);
+  background-image: var(--milk-board-grain);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 220px 220px;
+ }
+
+ @media (max-width: 600px) {
+  .milk-flyers.milk-wall:not(.milk-flyers--row) .milk-flyers__cards::before {
+   inset: -18px -10px;
+  }
+
+  .milk-flyers.milk-wall.milk-flyers--row .milk-flyers__cards {
+   margin: -26px calc(-1 * var(--milk-gutter));
+   padding: 26px var(--milk-gutter) 22px;
+   border-inline: 0;
+   scroll-padding-inline: var(--milk-gutter);
+  }
+ }
+
  .milk-flyers__head {
   margin-bottom: 56px;
  }
