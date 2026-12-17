@@ -593,13 +593,16 @@
   background: currentColor;
  }
 
+ /* No standing red rule: that's how the current page's quick link is marked, so the CTA looked
+    active on every page. It underlines on hover like the quick links. */
  .milk-header__cta {
   padding: 6px 0;
-  border-bottom: 2px solid var(--milk-red);
+  border-bottom: 2px solid transparent;
  }
 
  .milk-header__cta:hover {
   color: var(--milk-red-text);
+  border-bottom-color: var(--milk-red);
  }
 
  .milk-header__count {

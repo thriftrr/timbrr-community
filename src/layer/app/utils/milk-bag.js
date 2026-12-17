@@ -128,6 +128,49 @@ export const bagShipPoints = (lines = [], boxes = {}) => {
  const { points } = milkBoxRules(boxes);
  return lines.reduce((sum, line) => sum + (line.digital ? 0 : (points[line.ship] ?? points.medium)) * (Number(line.qty) || 0), 0);
 };
+// The cheapest boxes that hold the bag (Jon, 17 Dec: "cheapest combination that fits"). A thing goes
+// in a box its own size or bigger (a large original never rides in two mediums), and a box holds up to
+// its points. Ties go to fewer boxes; biggest box first. null when the bag is too big to search (the
+// greedy rule below takes over) or a size has no box of its own size or bigger.
+function cheapestBoxes(lines, boxes) {
+ const { points, tiers } = milkBoxRules(boxes);
+ const order = ['small', 'medium', 'large'];
+ const count = { small: 0, medium: 0, large: 0 };
+ for (const line of lines) {
+  if (line.digital) continue;
+  const size = order.includes(line.ship) ? line.ship : (line.ship === 'none' ? null : 'medium');
+  if (size && points[size] > 0) count[size] += Number(line.qty) || 0;
+ }
+ if (count.small + count.medium + count.large > 40) return null;
+ const holds = tiers.map((tier) => ({ tier, rank: order.indexOf(tier.size) }));
+ for (const size of order) if (count[size] && !holds.some((h) => h.rank >= order.indexOf(size))) return null;
+ const memo = new Map();
+ const solve = (l, m, sm) => {
+  if (!l && !m && !sm) return { price: 0, boxes: [] };
+  const key = `${l},${m},${sm}`;
+  if (memo.has(key)) return memo.get(key);
+  let best = null;
+  for (const { tier, rank } of holds) {
+   // Every fullest fill: so many large, so many medium, then as many small as still fit.
+   for (let a = rank >= 2 ? Math.min(l, Math.floor(tier.fits / points.large + 1e-9)) : 0; a >= 0; a--) {
+    const roomA = tier.fits - a * points.large;
+    for (let b = rank >= 1 ? Math.min(m, Math.floor(roomA / points.medium + 1e-9)) : 0; b >= 0; b--) {
+     const c = Math.min(sm, Math.floor((roomA - b * points.medium) / points.small + 1e-9));
+     if (a + b + c === 0) continue;
+     const rest = solve(l - a, m - b, sm - c);
+     if (!rest) continue;
+     const price = rest.price + tier.price;
+     const n = rest.boxes.length + 1;
+     if (!best || price < best.price - 1e-9 || (Math.abs(price - best.price) < 1e-9 && n < best.boxes.length)) best = { price, boxes: [tier, ...rest.boxes] };
+    }
+   }
+  }
+  memo.set(key, best);
+  return best;
+ };
+ const found = solve(count.large, count.medium, count.small);
+ return found ? [...found.boxes].sort((x, y) => y.fits - x.fits) : null;
+}
 // { points, boxes: ['large', 'medium'], price } for the bag's physical things.
 export function bagBoxes(lines = [], boxes = {}) {
  const { tiers } = milkBoxRules(boxes);
@@ -135,6 +178,8 @@ export function bagBoxes(lines = [], boxes = {}) {
  const points = left;
  const picked = [];
  if (left <= 0 || !tiers.length) return { points, boxes: picked, price: 0 };
+ const packed = cheapestBoxes(lines, boxes);
+ if (packed) return { points, boxes: packed.map((tier) => tier.size), price: Math.round(packed.reduce((sum, tier) => sum + tier.price, 0) * 100) / 100 };
  const biggest = tiers[tiers.length - 1];
  while (left > biggest.fits && picked.length < 50) {
   picked.push(biggest);
