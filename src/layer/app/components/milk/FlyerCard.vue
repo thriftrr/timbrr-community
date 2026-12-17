@@ -89,6 +89,7 @@
    qty: 1,
    price: Number(size.price) || 0,
    kind: 'print',
+   ship: props.card.ship_size,
    thumb: safeSrc(props.card.image?.src) ? { src: props.card.image.src, alt: props.card.image.alt || props.card.name } : null,
    art: { kind: props.card.art_kind, tone: props.card.art_tone, print: props.card.art_print },
    to: props.card.to || '',

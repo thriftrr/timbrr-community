@@ -11,8 +11,8 @@ import { MILK_ART_KINDS, MILK_ART_TONES } from './milk-art.js';
 // ── The fields each kind of block asks for, most needed first. The studio
 // sends at most twelve per list; the site asks again for the rest
 // (useMilkEntries), the canvas has the first twelve.
-export const MILK_PRODUCT_CARD_KEYS = ['pictures', 'state', 'price', 'price_label', 'note', 'kind', 'category', 'art_kind', 'art_tone', 'art_print', 'sizes', 'order', 'after_label', 'after_to', 'art_caption'];
-export const MILK_PRODUCT_ITEM_KEYS = ['pictures', 'state', 'price', 'price_label', 'kind', 'category', 'sizes', 'specs', 'story', 'color', 'fit_short', 'tags', 'art_kind', 'art_tone', 'art_print', 'art_caption', 'story_small', 'note', 'order'];
+export const MILK_PRODUCT_CARD_KEYS = ['pictures', 'state', 'price', 'price_label', 'note', 'kind', 'category', 'art_kind', 'art_tone', 'art_print', 'sizes', 'order', 'after_label', 'after_to', 'art_caption', 'ship_size'];
+export const MILK_PRODUCT_ITEM_KEYS = ['pictures', 'state', 'price', 'price_label', 'kind', 'category', 'sizes', 'specs', 'story', 'color', 'fit_short', 'tags', 'art_kind', 'art_tone', 'art_print', 'art_caption', 'story_small', 'note', 'order', 'ship_size'];
 export const MILK_EVENT_KEYS = ['starts', 'ends', 'when', 'where', 'flyer', 'summary', 'featured', 'tags', 'facts', 'tickets', 'link_label', 'about', 'art_kind', 'art_caption'];
 export const MILK_BEAT_KEYS = ['bpm', 'key', 'tags', 'length', 'audio', 'audio_url', 'price', 'out', 'release', 'order'];
 export const MILK_RELEASE_KEYS = ['kind', 'artist', 'byline', 'cover', 'released', 'date_line', 'price_min', 'price_default', 'meta', 'art_kind', 'art_tone', 'art_caption', 'link', 'order'];
@@ -115,6 +115,8 @@ export function milkCurrentEntry(entries, current, { canvas = false } = {}) {
 
 // ── Products (wear, art) ──
 const STATES = ['available', 'new', 'oneofone', 'hold', 'sold'];
+// A product's Ship size (the bag's box shipping); empty: by its kind.
+const SHIP_SIZES = ['small', 'medium', 'large', 'none'];
 const TONES = ['brand', 'line', 'ink', 'paper'];
 // What the bag and the hold words call one ("The piece is a 1 of 1").
 const SHORT = { tee: 'tee', hoodie: 'hoodie', original: 'painting', print: 'print', sticker: 'sticker', oneoff: 'piece', other: 'piece' };
@@ -167,6 +169,7 @@ export function milkProductCard(entry) {
   sizes_note: '',
   after_label: milkText(entry, 'after_label'),
   after_to: milkText(entry, 'after_to'),
+  ship_size: pick(milkText(entry, 'ship_size'), SHIP_SIZES, ''),
   product_id: String(entry?.slug ?? ''),
  };
 }
@@ -233,6 +236,7 @@ export function milkProductItem(entry, collection, data = {}) {
    .map((row) => ({ label: String(row.label ?? ''), value: String(row.value ?? '') }))
    .filter((row) => row.label || row.value),
   sizes: productSizes(entry),
+  ship_size: pick(milkText(entry, 'ship_size'), SHIP_SIZES, ''),
   story: story && typeof story === 'object' ? story : { type: 'doc', content: [{ type: 'paragraph' }] },
   story_small: milkText(entry, 'story_small'),
   back_label: category ? `Back to ${category}` : place.label ? `Back to ${place.label}` : data.back_label,

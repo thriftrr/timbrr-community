@@ -135,6 +135,7 @@ export default defineBlock({
    .default([]),
   print_story_title: z.string().max(120).default(''),
   source: collectionSourceSchema,
+  ship_size: z.enum(['', 'small', 'medium', 'large', 'none']).default(''),
   product_id: z
    .string()
    .max(80)
@@ -220,6 +221,19 @@ export default defineBlock({
   { key: 'price', label: 'Price', widget: 'number', min: 0, unit: '$', help: 'Whole dollars, for one. It goes in the bag.' },
   { key: 'price_label', label: 'Price as shown', widget: 'text', placeholder: '$140', help: 'Empty: the price above, as $140.' },
   { key: 'product_id', label: 'Product id', widget: 'text', placeholder: 'bleach-drip-work-jacket', help: 'What the bag and the order call it. Lowercase letters, numbers and dashes.' },
+  {
+   key: 'ship_size',
+   label: 'Ship size',
+   widget: 'select',
+   options: [
+    { label: 'By what it is', value: '' },
+    { label: 'Small (a sticker, a tee, a print)', value: 'small' },
+    { label: 'Medium (a hoodie, a jacket)', value: 'medium' },
+    { label: 'Large (a framed painting)', value: 'large' },
+    { label: 'Doesn’t ship', value: 'none' },
+   ],
+   help: 'How much box it takes in the bag’s shipping. By what it is: stickers, tees and prints small, hoodies and one-offs medium, originals large. From a collection, its Ship size.',
+  },
   { key: 'kind', label: 'What it is', widget: 'select', options: KINDS },
   { key: 'one', label: 'One of one', widget: 'switch', help: 'Only one: it goes in the bag once, and goes on hold for 48 hours when it’s ordered.' },
   { key: 'sold', label: 'Sold', widget: 'switch', help: 'The button says All gone (Sold for a 1 of 1) and can’t be pressed.' },

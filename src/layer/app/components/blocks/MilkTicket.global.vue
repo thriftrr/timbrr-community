@@ -72,6 +72,7 @@
    until: until.value,
    name: milkShortName(oneLine.value) || 'piece',
    countdown: countdown.value,
+   box: order.value?.box ?? '',
   });
 
  // A field's words: typed into on the canvas, filled in on the site.
@@ -177,6 +178,9 @@
     <TbText v-if="shows('lead', data.lead)" class="milk-ticket__lead" :class="{ 'milk-ticket__wideonly': hasWords(data.lead_short) }" tag="p" :data="data" field="lead" />
     <TbText v-if="hasWords(data.lead_short)" class="milk-ticket__lead milk-ticket__short" tag="p" :data="data" field="lead_short" />
    </div>
+   <div v-if="data.flow_on !== false && (canvas || (ready && order))" class="milk-k-wrap milk-ticket__flow">
+    <MilkPaySteps :data="data" :current="2" :delivery="delivery" />
+   </div>
 
    <template v-if="ready && order">
     <div class="milk-k-wrap milk-ticket__paperwrap">
@@ -230,13 +234,13 @@
        <div class="milk-ticket__ordered">
         <Words class="milk-ticket__lbl" field="ordered_label" />
         <MilkBagLine v-for="line in order.lines" :key="line.key" :line="line" tone="paper" />
-        <div v-if="order.shipping" class="milk-ticket__shipline"><Words field="ship_line" /><span>{{ milkMoney(order.shipping) }}</span></div>
+        <div v-if="order.shipping" class="milk-ticket__shipline"><Words :field="order.box ? 'box_line' : 'ship_line'" /><span>{{ milkMoney(order.shipping) }}</span></div>
        </div>
        <div class="milk-ticket__where">
         <div v-if="delivery === 'ship'">
          <Words class="milk-ticket__lbl" field="ship_label" />
          <p class="milk-ticket__addr">
-          {{ order.name }}<template v-for="(line, i) in addressLines" :key="i"><br />{{ line }}</template>
+          {{ order.ship_to || order.name }}<template v-for="(line, i) in addressLines" :key="i"><br />{{ line }}</template>
          </p>
         </div>
         <div v-else-if="delivery === 'pickup'">
@@ -304,6 +308,10 @@
   gap: 18px;
   padding-bottom: 56px;
   text-align: center;
+ }
+
+ .milk-ticket__flow {
+  margin-bottom: 48px;
  }
 
  .milk-ticket__head .milk-k-eyebrow {

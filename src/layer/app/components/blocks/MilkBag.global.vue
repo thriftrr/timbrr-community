@@ -13,6 +13,14 @@
  // in, the order is kept in the browser (saveOrder), the bag is emptied and
  // the visitor goes on to the order page with the number (?n=LUCI-XXXX).
  //
+ // Across the top, "How this works" (MilkPaySteps): send, pay on Venmo, Micah
+ // checks the amount, it ships. A bag of only beats and tapes has no way to
+ // pick and no shipping (the files are emailed); a mixed bag ships or is picked
+ // up for its goods. Shipping is by boxes (bagBoxes: each line's ship size
+ // counts points, the points pick the box) unless the block says flat. The
+ // address is the usual fieldset, shown for Ship it; the form gets it whole
+ // (`address`) and, when it has them, in parts (ship_to … zip).
+ //
  // The bag is the visitor's own, read once the page is in the browser, so the
  // server draws only the heading. On the canvas nothing is sent, and an empty
  // bag shows the design's two lines so the ticket can be looked at.
@@ -37,33 +45,54 @@
  const count = computed(() => bagCount(lines.value));
  const subtotal = computed(() => bagSubtotal(lines.value));
  const digitalOnly = computed(() => bagDigitalOnly(lines.value));
+ const hasGoods = computed(() => bagHasGoods(lines.value));
+ const mixed = computed(() => hasGoods.value && lines.value.some((line) => line.digital));
  const oneLine = computed(() => lines.value.find((line) => line.one));
  // [n] and the word after it: "1 thing", "2 things" (the word loses its s for one).
  // [n] and [name], or the older {n} and {name} (utils/milk-collections.js milkFill).
  const fill = (value) =>
   milkFill(
    String(value ?? '').replace(/(?:\{n\}|\[n\])(\s+)(\p{L}+?)s\b/gu, (all, space, word) => (count.value === 1 ? `1${space}${word}` : all)),
-   { n: count.value, name: milkShortName(oneLine.value) },
+   { n: count.value, name: milkShortName(oneLine.value), box: boxWords.value, price: milkMoney(boxed.value?.price ?? 0) },
   );
 
  // ── How they want it ──
  const WAYS = { ship: 'Ship it', pickup: 'Pick up', digital: 'Digital' };
+ // Only files: emailed, nothing to pick. Anything to ship: Ship it or Pick up
+ // (the files in it are emailed either way).
  const delivery = ref('ship');
  watch(
   digitalOnly,
   (only) => {
    if (only) delivery.value = 'digital';
-   else if (delivery.value === 'digital' && !lines.value.some((line) => line.digital)) delivery.value = 'ship';
+   else if (delivery.value === 'digital') delivery.value = 'ship';
   },
   { immediate: true },
  );
- const ways = computed(() => (digitalOnly.value ? ['digital'] : ['ship', 'pickup', 'digital']));
- const shipping = computed(() => (delivery.value === 'ship' ? Math.max(0, Number(props.data.shipping) || 0) : 0));
+ const ways = computed(() => (digitalOnly.value ? [] : ['ship', 'pickup']));
+ const byBox = computed(() => props.data.shipping_mode !== 'flat');
+ const boxed = computed(() => (byBox.value ? bagBoxes(lines.value, props.data.boxes) : null));
+ const boxNames = computed(() => ({ small: props.data.boxes?.small_name || 'small', medium: props.data.boxes?.medium_name || 'medium', large: props.data.boxes?.large_name || 'large' }));
+ const boxWords = computed(() => (boxed.value ? milkBoxWords(boxed.value.boxes, boxNames.value) : ''));
+ const shipping = computed(() => (delivery.value !== 'ship' ? 0 : byBox.value ? (boxed.value?.price ?? 0) : Math.max(0, Number(props.data.shipping) || 0)));
  const total = computed(() => Math.round((subtotal.value + shipping.value) * 100) / 100);
  const shipLine = computed(() => (delivery.value === 'ship' ? 'ship_line' : delivery.value === 'pickup' ? 'pickup_line' : 'digital_line'));
+ // The shipping row's words: by box it names the box ("Shipping · medium box").
+ const boxLine = computed(() => (delivery.value === 'ship' && byBox.value && boxWords.value ? fill(props.data.box_line || 'Shipping · [box]') : ''));
+ // Under Ship it: by box, this bag's price and box; flat, the block's own note.
+ function wayNote(way) {
+  if (way === 'ship' && byBox.value && boxWords.value && !canvas) return fill(props.data.box_note || '[price] · [box]');
+  return props.data.choices?.[`${way}_note`];
+ }
 
  // ── The answers ──
- const values = reactive({ name: '', email: '', phone: '', address: '', venmo: '', notes: '' });
+ const values = reactive({ name: '', email: '', phone: '', ship_to: '', line1: '', line2: '', city: '', state: '', zip: '', venmo: '', notes: '' });
+ const US_STATES = [['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'], ['CA', 'California'], ['CO', 'Colorado'], ['CT', 'Connecticut'], ['DE', 'Delaware'], ['DC', 'District of Columbia'], ['FL', 'Florida'], ['GA', 'Georgia'], ['HI', 'Hawaii'], ['ID', 'Idaho'], ['IL', 'Illinois'], ['IN', 'Indiana'], ['IA', 'Iowa'], ['KS', 'Kansas'], ['KY', 'Kentucky'], ['LA', 'Louisiana'], ['ME', 'Maine'], ['MD', 'Maryland'], ['MA', 'Massachusetts'], ['MI', 'Michigan'], ['MN', 'Minnesota'], ['MS', 'Mississippi'], ['MO', 'Missouri'], ['MT', 'Montana'], ['NE', 'Nebraska'], ['NV', 'Nevada'], ['NH', 'New Hampshire'], ['NJ', 'New Jersey'], ['NM', 'New Mexico'], ['NY', 'New York'], ['NC', 'North Carolina'], ['ND', 'North Dakota'], ['OH', 'Ohio'], ['OK', 'Oklahoma'], ['OR', 'Oregon'], ['PA', 'Pennsylvania'], ['PR', 'Puerto Rico'], ['RI', 'Rhode Island'], ['SC', 'South Carolina'], ['SD', 'South Dakota'], ['TN', 'Tennessee'], ['TX', 'Texas'], ['UT', 'Utah'], ['VT', 'Vermont'], ['VA', 'Virginia'], ['WA', 'Washington'], ['WV', 'West Virginia'], ['WI', 'Wisconsin'], ['WY', 'Wyoming']].map(([value, label]) => ({ value, label }));
+ const ZIP = /^\d{5}(?:-?\d{4})?$/;
+ const shipTo = () => values.ship_to.trim() || values.name.trim();
+ // The street part, one line each: "2418 N Halsted St", "Apt 3", "Chicago, IL 60614".
+ const streetLines = () => [values.line1.trim(), values.line2.trim(), `${values.city.trim()}, ${values.state} ${values.zip.trim()}`.trim()].filter(Boolean);
+ const addressText = () => [shipTo(), ...streetLines()].join('\n');
  const errors = reactive({});
  const trap = ref('');
  const sending = ref(false);
@@ -78,14 +107,22 @@
   name: 'Add your name.',
   email: 'Add an email I can reach you at.',
   venmo: 'Add your Venmo username.',
-  address: 'Add where it’s going.',
+  line1: 'Add the street address.',
+  city: 'Add the city.',
+  state: 'Pick the state.',
+  zip: 'Add a 5-digit ZIP (or ZIP+4).',
  };
  function validate() {
   for (const key of Object.keys(errors)) delete errors[key];
   if (!values.name.trim()) errors.name = ERRORS.name;
   if (!isFormEmail(values.email.trim())) errors.email = ERRORS.email;
   if (!values.venmo.trim()) errors.venmo = ERRORS.venmo;
-  if (delivery.value === 'ship' && !values.address.trim()) errors.address = ERRORS.address;
+  if (delivery.value === 'ship') {
+   if (!values.line1.trim()) errors.line1 = ERRORS.line1;
+   if (!values.city.trim()) errors.city = ERRORS.city;
+   if (!values.state) errors.state = ERRORS.state;
+   if (!ZIP.test(values.zip.trim())) errors.zip = ERRORS.zip;
+  }
   return !Object.keys(errors).length;
  }
  function focusFirstError() {
@@ -122,7 +159,7 @@
   });
  }
 
- const KEYS = { order_number: null, your_name: 'name', email: 'email', phone: 'phone', delivery: null, address: 'address', venmo: 'venmo', notes: 'notes', bag: null, total: null };
+ const KEYS = { order_number: null, your_name: 'name', email: 'email', phone: 'phone', delivery: null, address: 'line1', ship_to: 'ship_to', address_line_1: 'line1', address_line_2: 'line2', city: 'city', state: 'state', zip: 'zip', venmo: 'venmo', notes: 'notes', bag: null, total: null };
  // The way picked, as the form's own option where it has one.
  function deliveryAnswer(field) {
   const label = WAYS[delivery.value];
@@ -130,9 +167,16 @@
   const option = (field.options ?? []).find((entry) => [label.toLowerCase(), shown].includes(String(entry.l ?? '').trim().toLowerCase()));
   return option?.l ?? label;
  }
+ // A State field with its own options gets its own words for the one picked.
+ function stateAnswer(field, code) {
+  const name = US_STATES.find((one) => one.value === code)?.label ?? code;
+  const option = (field.options ?? []).find((entry) => [code, name].map((word) => word.toLowerCase()).includes(String(entry.l ?? entry.label ?? entry ?? '').trim().toLowerCase()));
+  return option ? (option.l ?? option.label ?? option) : code;
+ }
  function totalText() {
-  if (delivery.value === 'ship') return `${milkMoney(total.value)} (subtotal ${milkMoney(subtotal.value)} + shipping ${milkMoney(shipping.value)})`;
-  return `${milkMoney(total.value)} (${WAYS[delivery.value].toLowerCase()}, no shipping)`;
+  const files = mixed.value ? '; files emailed' : '';
+  if (delivery.value === 'ship') return `${milkMoney(total.value)} (subtotal ${milkMoney(subtotal.value)} + shipping ${milkMoney(shipping.value)}${boxWords.value && byBox.value ? `, ${boxWords.value}` : ''}${files})`;
+  return `${milkMoney(total.value)} (${WAYS[delivery.value].toLowerCase()}, no shipping${files})`;
  }
  function answers() {
   const byKey = {
@@ -140,7 +184,9 @@
    your_name: values.name.trim(),
    email: values.email.trim(),
    phone: values.phone.trim(),
-   address: delivery.value === 'ship' ? values.address.trim() : '',
+   ...(delivery.value === 'ship'
+    ? { address: addressText(), ship_to: shipTo(), address_line_1: values.line1.trim(), address_line_2: values.line2.trim(), city: values.city.trim(), state: values.state, zip: values.zip.trim() }
+    : {}),
    venmo: values.venmo.trim(),
    notes: values.notes.trim(),
    bag: bagLinesText(lines.value),
@@ -149,6 +195,7 @@
   const out = {};
   for (const [key, field] of Object.entries(fields.value)) {
    if (key === 'delivery') out[field.id] = deliveryAnswer(field);
+   else if (key === 'state' && byKey.state && field.options?.length) out[field.id] = stateAnswer(field, byKey.state);
    else if (byKey[key]) out[field.id] = byKey[key];
   }
   return out;
@@ -200,7 +247,9 @@
     name: values.name.trim(),
     email: values.email.trim(),
     phone: values.phone.trim(),
-    address: delivery.value === 'ship' ? values.address.trim() : '',
+    address: delivery.value === 'ship' ? streetLines().join('\n') : '',
+    ship_to: delivery.value === 'ship' ? shipTo() : '',
+    box: delivery.value === 'ship' && byBox.value ? boxWords.value : '',
     venmo: values.venmo.trim(),
     notes: values.notes.trim(),
     hold: bagHasOne(lines.value) ? holdUntil(at) : null,
@@ -234,6 +283,8 @@
     <TbText v-if="shows('lead', data.lead)" class="milk-bag__lead" tag="p" :data="data" field="lead" />
    </div>
 
+   <MilkPaySteps v-if="data.flow_on !== false && (canvas || (ready && lines.length))" :data="data" :current="1" :delivery="delivery" class="milk-bag__flow" />
+
    <template v-if="ready">
     <div v-if="!lines.length" class="milk-bag__empty">
      <TbText tag="p" :data="data" field="empty" />
@@ -256,10 +307,24 @@
 
       <div class="milk-bag__grp">
        <div class="milk-bag__gh"><span>02</span><TbText :id="`${uid}-s2`" tag="h3" :data="data" field="s2" /></div>
-       <div class="milk-bag__ways" role="radiogroup" :aria-labelledby="`${uid}-s2`" :class="{ 'milk-bag__ways--one': ways.length === 1 }">
-        <MilkChoice v-for="way in ways" :key="way" name="delivery" :value="way" :checked="delivery === way" :title="data.choices?.[`${way}_title`] || WAYS[way]" :note="data.choices?.[`${way}_note`]" @pick="delivery = way" />
-       </div>
-       <MilkKitField v-if="delivery === 'ship'" v-model="values.address" kind="area" :rows="3" :label="data.address_label" :placeholder="data.address_placeholder" name="address" autocomplete="street-address" required :error="errors.address" />
+       <TbText v-if="digitalOnly && shows('digital_only_note', data.digital_only_note)" class="milk-bag__only" tag="p" :data="data" field="digital_only_note" />
+       <template v-else-if="!digitalOnly">
+        <div class="milk-bag__ways" role="radiogroup" :aria-labelledby="`${uid}-s2`">
+         <MilkChoice v-for="way in ways" :key="way" name="delivery" :value="way" :checked="delivery === way" :title="data.choices?.[`${way}_title`] || WAYS[way]" :note="wayNote(way)" @pick="delivery = way" />
+        </div>
+        <TbText v-if="(mixed || canvas) && shows('mixed_note', data.mixed_note)" class="milk-bag__mixed" tag="p" :data="data" field="mixed_note" />
+       </template>
+       <fieldset v-if="delivery === 'ship' && !digitalOnly" class="milk-bag__addr">
+        <TbText tag="legend" class="milk-bag__legend" :data="data" field="address_label" />
+        <MilkKitField v-model="values.ship_to" :label="data.ship_to_label" :placeholder="values.name || data.ship_to_placeholder || data.name_placeholder" name="ship-to" autocomplete="shipping name" :error="errors.ship_to" />
+        <MilkKitField v-model="values.line1" :label="data.line1_label" :placeholder="data.line1_placeholder" name="address-line1" autocomplete="shipping address-line1" required :error="errors.line1" />
+        <MilkKitField v-model="values.line2" :label="data.line2_label" :placeholder="data.line2_placeholder" name="address-line2" autocomplete="shipping address-line2" :error="errors.line2" />
+        <div class="milk-bag__csz">
+         <MilkKitField v-model="values.city" class="milk-bag__city" :label="data.city_label" :placeholder="data.city_placeholder" name="city" autocomplete="shipping address-level2" required :error="errors.city" />
+         <MilkKitField v-model="values.state" kind="select" :options="US_STATES" :label="data.state_label" placeholder="—" name="state" autocomplete="shipping address-level1" required :error="errors.state" />
+         <MilkKitField v-model="values.zip" :label="data.zip_label" :placeholder="data.zip_placeholder" name="postal-code" autocomplete="shipping postal-code" inputmode="numeric" :maxlength="10" required :error="errors.zip" />
+        </div>
+       </fieldset>
       </div>
 
       <div class="milk-bag__grp">
@@ -285,13 +350,15 @@
        <MilkBagLine v-for="line in lines" :key="line.key" :line="line" tone="paper" />
        <div class="milk-bag__rows">
         <div><TbText :data="data" field="subtotal_label" /><span>{{ milkMoney(subtotal) }}</span></div>
-        <div><TbText :data="data" :field="shipLine" /><span>{{ milkMoney(shipping) }}</span></div>
+        <div v-if="boxLine"><span>{{ boxLine }}</span><span>{{ milkMoney(shipping) }}</span></div>
+        <div v-else><TbText :data="data" :field="shipLine" /><span>{{ milkMoney(shipping) }}</span></div>
        </div>
        <div class="milk-bag__total">
         <TbText :data="data" field="total_label" />
         <b>{{ milkMoney(total) }}</b>
        </div>
        <div class="milk-bag__go">
+        <TbText v-if="shows('pay_first', data.pay_first)" class="milk-bag__payfirst" tag="p" :data="data" field="pay_first" />
         <MilkKitButton type="submit" block :disabled="sending || !form" :label="sending ? data.sending_label : ''" :data="sending ? null : data" :field="sending ? '' : 'send_label'" />
         <p v-if="canvas && !form" class="milk-k-hint">Pick the Order request form {{ settingsPlace(canvas) }}.</p>
         <p v-if="failed" class="milk-bag__failed" role="alert">{{ failed }}</p>
@@ -452,9 +519,66 @@
   gap: 12px;
  }
 
- .milk-bag__ways--one {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: calc((100% - 24px) / 3);
+ .milk-bag__flow {
+  margin-bottom: 40px;
+ }
+
+ .milk-bag__ways {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+ }
+
+ .milk-bag__only,
+ .milk-bag__mixed {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: var(--milk-t-small);
+  line-height: 1.6;
+  color: var(--site-body);
+ }
+
+ .milk-bag__only {
+  padding: 16px 18px;
+  border: 2px solid var(--site-heading);
+  color: var(--site-heading);
+ }
+
+ .milk-bag__addr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+ }
+
+ .milk-bag__legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-family: var(--site-font-mono);
+  font-weight: 700;
+  font-size: var(--milk-t-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--site-heading);
+ }
+
+ .milk-bag__csz {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+ }
+
+ .milk-bag__payfirst {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--milk-paper-red);
+  background: color-mix(in srgb, var(--milk-paper-red) 8%, transparent);
+  font-family: var(--site-font-mono);
+  font-weight: 700;
+  font-size: var(--milk-t-label);
+  line-height: 1.55;
+  color: var(--milk-paper-ink);
  }
 
  .milk-bag__side {
@@ -588,8 +712,16 @@
    grid-template-columns: minmax(0, 1fr);
   }
 
-  .milk-bag__ways--one {
-   max-width: none;
+  .milk-bag__csz {
+   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .milk-bag__city {
+   grid-column: 1 / -1;
+  }
+
+  .milk-bag__flow {
+   margin-bottom: 24px;
   }
 
   .milk-bag__ticket {

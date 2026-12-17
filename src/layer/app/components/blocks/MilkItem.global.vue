@@ -158,6 +158,7 @@
    kind: kind.value,
    one: one.value,
    digital: false,
+   ship: d.value.ship_size,
    thumb: safeSrc(first.image?.src) ? { src: first.image.src, alt: first.image.alt || d.value.name } : null,
    art: { kind: first.art_kind, tone: first.art_tone, print: first.art_print },
    to: route.path,
