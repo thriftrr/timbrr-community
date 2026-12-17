@@ -209,8 +209,8 @@
 
  /* Gone at send: struck through and switched off, with the reason on it. */
  .tb-form-card.is-gone {
-  border-color: #a2463a;
-  background: color-mix(in srgb, #a2463a 8%, var(--site-bg));
+  border-color: var(--site-alert, #a2463a);
+  background: color-mix(in srgb, var(--site-alert, #a2463a) 8%, var(--site-bg));
   cursor: not-allowed;
  }
 
@@ -227,7 +227,7 @@
 
  .tb-form-card__gone {
   flex: none;
-  border: 1px solid #a2463a;
+  border: 1px solid var(--site-alert, #a2463a);
   border-radius: 999px;
   padding: 2px 10px;
   background: var(--site-bg);
@@ -235,7 +235,7 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #a2463a;
+  color: var(--site-alert, #a2463a);
  }
 
  @media (max-width: 480px) {

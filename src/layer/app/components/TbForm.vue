@@ -703,7 +703,7 @@
  }
 
  .tb-form__control[aria-invalid='true'] {
-  border-color: #a2463a;
+  border-color: var(--site-alert, #a2463a);
  }
 
  .tb-form__long {
@@ -770,10 +770,10 @@
 
  /* A question turned back at send: a 1px alert border and a tint all the way round. */
  .tb-form__field--alert {
-  border: 1px solid #a2463a;
+  border: 1px solid var(--site-alert, #a2463a);
   border-radius: calc(var(--site-control-radius) + 4px);
   padding: 12px;
-  background: color-mix(in srgb, #a2463a 6%, var(--site-bg));
+  background: color-mix(in srgb, var(--site-alert, #a2463a) 6%, var(--site-bg));
  }
 
  .tb-form__not-sent {
@@ -878,7 +878,7 @@
   margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.45;
-  color: #a2463a;
+  color: var(--site-alert, #a2463a);
  }
 
  /* The band that offers what an earlier visit left: calm, not an alarm. */
@@ -931,12 +931,12 @@
   margin-top: 20px;
   border-radius: var(--site-control-radius);
   padding: 14px 16px;
-  background: color-mix(in srgb, #a2463a 9%, var(--site-bg));
+  background: color-mix(in srgb, var(--site-alert, #a2463a) 9%, var(--site-bg));
   color: #8a3a30;
  }
 
  .tb-form__summary:focus {
-  outline: 2px solid #a2463a;
+  outline: 2px solid var(--site-alert, #a2463a);
   outline-offset: 2px;
  }
 
