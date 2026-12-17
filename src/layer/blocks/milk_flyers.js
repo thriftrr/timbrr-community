@@ -42,6 +42,7 @@ const card = (fields) => ({
  sizes_note: '',
  after_label: '',
  after_to: '',
+ ship_size: '',
  product_id: '',
  ...fields,
 });
@@ -247,6 +248,7 @@ export default defineBlock({
      sizes_note: z.string().max(120).default(''),
      after_label: z.string().max(60).default(''),
      after_to: z.string().max(2000).default(''),
+     ship_size: z.enum(['', 'small', 'medium', 'large', 'none']).default(''),
      product_id: z
       .string()
       .max(80)
@@ -322,6 +324,20 @@ export default defineBlock({
     },
     { key: 'sizes_note', label: 'Line under the sizes', widget: 'text', inline: true, placeholder: '11×14 $35 · 18×24 $60', when: { sizes: { filled: true } } },
     { key: 'product_id', label: 'Product id', widget: 'text', placeholder: 'red-room-print', help: 'What the order calls it. Empty: made from the name.', when: { sizes: { filled: true } } },
+    {
+     key: 'ship_size',
+     label: 'Ship size',
+     widget: 'select',
+     when: { sizes: { filled: true } },
+     options: [
+      { label: 'By what it is', value: '' },
+      { label: 'Small (a sticker, a tee, a print)', value: 'small' },
+      { label: 'Medium (a hoodie, a jacket)', value: 'medium' },
+      { label: 'Large (a framed painting)', value: 'large' },
+      { label: 'Doesn’t ship', value: 'none' },
+     ],
+     help: 'How much box it takes in the bag’s shipping. By what it is: a print is small.',
+    },
     { key: 'after_label', label: 'Link under the card', widget: 'text', inline: true, placeholder: 'Commission one like it' },
     { key: 'after_to', label: 'That link goes to', widget: 'text', link: true, when: { after_label: { filled: true } } },
    ],

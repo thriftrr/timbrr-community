@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { defineBlock, richTextSchema } from '../schema/define.js';
+import { MILK_FLOW_DEFAULT, MILK_FLOW_FIELDS, milkFlowSchema } from '../app/utils/milk-flow.js';
 
 // MILK (LUCI): the order page (frames Ot8Ramg3Im, M8-SiGwQ2N): the paper order
 // ticket for the order just sent from Send order (milk_bag), read from the
@@ -12,6 +13,9 @@ import { defineBlock, richTextSchema } from '../schema/define.js';
 // Words may hold [order] [total] [handle] [email] [until] [name]: the order's
 // number, its total, the Venmo handle as shown, the buyer's email, when the
 // hold ends and the 1 of 1's name.
+//
+// "How this works" (app/utils/milk-flow.js) sits under the heading with step 2,
+// Pay on Venmo, marked: the same four steps as the bag, in this block's words.
 const text = (max, value) => z.string().max(max).default(value);
 const step = z.object({ num: text(40, ''), title: text(60, ''), text: text(300, ''), text_short: text(200, '') });
 const doc = (...parts) => ({ type: 'doc', content: [{ type: 'paragraph', content: parts.map(([words, bold]) => ({ type: 'text', text: words, ...(bold ? { marks: [{ type: 'bold' }] } : {}) })) }] });
@@ -31,6 +35,10 @@ export default defineBlock({
   title: text(80, 'Now pay me direct.'),
   lead: text(300, ''),
   lead_short: text(200, ''),
+  flow_on: z.boolean().default(true),
+  flow_eyebrow: text(60, 'How this works · Venmo only'),
+  flow_here: text(30, 'You’re here'),
+  flow: milkFlowSchema(z),
   handle: z.string().max(40).regex(/^@?[A-Za-z0-9_-]*$/).default(''),
   handle_shown: text(60, ''),
   ticket_label: text(40, 'LUCI · Order ticket'),
@@ -48,6 +56,7 @@ export default defineBlock({
   qr_mobile_line: text(120, ''),
   ordered_label: text(40, 'What you ordered'),
   ship_line: text(40, 'Shipping (flat)'),
+  box_line: text(60, 'Shipping · [box]'),
   ship_label: text(40, 'Shipping to'),
   pickup_label: text(40, 'Picking up'),
   pickup_text: text(200, ''),
@@ -77,6 +86,10 @@ export default defineBlock({
   { key: 'title', label: 'Heading', widget: 'text', inline: true },
   { key: 'lead', label: 'Intro', widget: 'textarea', inline: true },
   { key: 'lead_short', label: 'Intro on phones', widget: 'textarea', inline: true, help: 'Shorter words for small screens. Empty: the intro above.' },
+  { key: 'flow_on', label: 'How this works', widget: 'switch', help: 'The four steps under the heading, with Pay on Venmo marked.' },
+  { key: 'flow_eyebrow', label: 'How this works name', widget: 'text', inline: true, when: { flow_on: true } },
+  { key: 'flow_here', label: 'Marks the step they’re on', widget: 'text', inline: true, when: { flow_on: true } },
+  { key: 'flow', label: 'The steps', widget: 'group', when: { flow_on: true }, help: 'Step 4 follows how the order is delivered.', subfields: MILK_FLOW_FIELDS },
   { key: 'handle', label: 'Venmo username', widget: 'text', placeholder: 'luci-handle', help: 'Your Venmo username, without @. The link and the QR code pay it.' },
   { key: 'handle_shown', label: 'Handle as shown', widget: 'text', placeholder: '@luci', help: 'How the handle reads on the page ([handle]). Empty: the username.' },
   { key: 'ticket_label', label: 'Ticket name', widget: 'text', inline: true },
@@ -94,6 +107,7 @@ export default defineBlock({
   { key: 'qr_mobile_line', label: 'On phones, instead of the QR code', widget: 'text', inline: true },
   { key: 'ordered_label', label: 'What you ordered label', widget: 'text', inline: true },
   { key: 'ship_line', label: 'Shipping line', widget: 'text', inline: true },
+  { key: 'box_line', label: 'Shipping line, by box', widget: 'text', inline: true, help: 'When the bag priced it by box. [box] is the box.' },
   { key: 'ship_label', label: 'Shipping to label', widget: 'text', inline: true },
   { key: 'pickup_label', label: 'Picking up label', widget: 'text', inline: true },
   { key: 'pickup_text', label: 'Picking up words', widget: 'textarea', inline: true },
@@ -179,6 +193,10 @@ export default defineBlock({
   title: 'Now pay me direct.',
   lead: "Your order's in. Here's exactly what to send. No card forms, no middlemen: it goes from you to me.",
   lead_short: "Your order's in. Here's exactly what to send. No card forms, no middlemen.",
+  flow_on: true,
+  flow_eyebrow: 'How this works · Venmo only',
+  flow_here: 'You’re here',
+  flow: { ...MILK_FLOW_DEFAULT },
   handle: 'luci-handle',
   handle_shown: '@luci-[handle]',
   ticket_label: 'LUCI · Order ticket',
@@ -196,6 +214,7 @@ export default defineBlock({
   qr_mobile_line: 'On a computer? The QR code is on the desktop version of this page.',
   ordered_label: 'What you ordered',
   ship_line: 'Shipping (flat)',
+  box_line: 'Shipping · [box]',
   ship_label: 'Shipping to',
   pickup_label: 'Picking up',
   pickup_text: "[neighborhood]. I'll message you a time.",

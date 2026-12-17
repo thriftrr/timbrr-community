@@ -37,6 +37,7 @@ jobs:
       - run: node layer/scripts/check-northwall-programs.mjs
       - run: node layer/scripts/check-northwall-events.mjs
       - run: node layer/scripts/check-milk-collections.mjs
+      - run: node layer/scripts/check-milk-bag.mjs
       - run: SKIP_LAYER=1 node layer/scripts/check-collection-hooks.mjs
       - run: node layer/scripts/check-missed.mjs
       - run: node layer/scripts/build-analytics.mjs --check

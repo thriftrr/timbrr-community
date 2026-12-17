@@ -19,6 +19,11 @@ export const MILK_ORDERS_KEPT = 10;
 export const MILK_QTY_MAX = 20;
 export const MILK_HOLD_HOURS = 48;
 export const MILK_KINDS = ['tee', 'hoodie', 'oneoff', 'original', 'print', 'sticker', 'beat', 'tape', 'other'];
+// How big a thing is to ship (a product's Ship size). Empty or unknown: by its
+// kind, so a bag kept before ship sizes existed still adds up sensibly.
+export const MILK_SHIP_SIZES = ['small', 'medium', 'large', 'none'];
+const SHIP_BY_KIND = { sticker: 'small', tee: 'small', print: 'small', hoodie: 'medium', oneoff: 'medium', original: 'large', other: 'medium', beat: 'none', tape: 'none' };
+export const milkShipSize = (kind, given, digital = false) => (digital ? 'none' : MILK_SHIP_SIZES.includes(given) ? given : (SHIP_BY_KIND[kind] ?? 'medium'));
 
 const browser = () => typeof window !== 'undefined' && typeof localStorage !== 'undefined';
 
@@ -81,6 +86,7 @@ export function milkLine(input) {
   thumb,
   art,
   to: text(input.to, 300),
+  ship: milkShipSize(kind, input.ship, input.digital == null ? kind === 'beat' || kind === 'tape' : Boolean(input.digital)),
   // A short name for the hold words ("The jacket goes on hold…"), when it has one.
   ...(text(input.short, 40) ? { short: text(input.short, 40) } : {}),
  };
@@ -98,6 +104,53 @@ export const bagCount = (lines = []) => lines.reduce((sum, line) => sum + (Numbe
 export const bagSubtotal = (lines = []) => Math.round(lines.reduce((sum, line) => sum + (Number(line.price) || 0) * (Number(line.qty) || 0), 0) * 100) / 100;
 // Nothing to ship: every line is a beat or a tape (and there is a line).
 export const bagDigitalOnly = (lines = []) => lines.length > 0 && lines.every((line) => line.digital);
+// Something to ship or pick up: any line that isn't a beat or a tape.
+export const bagHasGoods = (lines = []) => lines.some((line) => !line.digital);
+
+// ── Shipping by boxes ──
+// Each thing counts points by its ship size (small 1, medium 3, large 6); the
+// bag's points pick the smallest box they fit (small up to 1 point, $10;
+// medium up to 3, $20; large up to 6, $50). More than the large box holds:
+// large boxes until what's left fits one box, then the smallest that fits it
+// (8 points: large + medium, $70). Every number is the bag block's to change.
+export const MILK_BOX_DEFAULTS = { points_small: 1, points_medium: 3, points_large: 6, small_fits: 1, small_price: 10, medium_fits: 3, medium_price: 20, large_fits: 6, large_price: 50 };
+const num = (value, fallback) => (Number.isFinite(Number(value)) && Number(value) >= 0 && value !== '' && value != null ? Number(value) : fallback);
+export function milkBoxRules(boxes = {}) {
+ const b = { ...MILK_BOX_DEFAULTS, ...(boxes && typeof boxes === 'object' ? boxes : {}) };
+ const points = { small: num(b.points_small, 1), medium: num(b.points_medium, 3), large: num(b.points_large, 6), none: 0 };
+ const tiers = ['small', 'medium', 'large']
+  .map((size) => ({ size, fits: num(b[`${size}_fits`], MILK_BOX_DEFAULTS[`${size}_fits`]), price: num(b[`${size}_price`], MILK_BOX_DEFAULTS[`${size}_price`]) }))
+  .filter((tier) => tier.fits > 0)
+  .sort((a, b2) => a.fits - b2.fits);
+ return { points, tiers };
+}
+export const bagShipPoints = (lines = [], boxes = {}) => {
+ const { points } = milkBoxRules(boxes);
+ return lines.reduce((sum, line) => sum + (line.digital ? 0 : (points[line.ship] ?? points.medium)) * (Number(line.qty) || 0), 0);
+};
+// { points, boxes: ['large', 'medium'], price } for the bag's physical things.
+export function bagBoxes(lines = [], boxes = {}) {
+ const { tiers } = milkBoxRules(boxes);
+ let left = bagShipPoints(lines, boxes);
+ const points = left;
+ const picked = [];
+ if (left <= 0 || !tiers.length) return { points, boxes: picked, price: 0 };
+ const biggest = tiers[tiers.length - 1];
+ while (left > biggest.fits && picked.length < 50) {
+  picked.push(biggest);
+  left -= biggest.fits;
+ }
+ if (left > 0) picked.push(tiers.find((tier) => tier.fits >= left) ?? biggest);
+ return { points, boxes: picked.map((tier) => tier.size), price: Math.round(picked.reduce((sum, tier) => sum + tier.price, 0) * 100) / 100 };
+}
+// 'medium box', 'large + medium box', '2 large boxes'.
+export function milkBoxWords(sizes = [], names = {}) {
+ const name = (size) => String(names?.[size] ?? size).trim() || size;
+ if (!sizes.length) return '';
+ if (sizes.length > 1 && sizes.every((size) => size === sizes[0])) return `${sizes.length} ${name(sizes[0])} boxes`;
+ return `${sizes.map(name).join(' + ')} box`;
+}
+
 // Any one-of-a-kind piece: ordering it puts it on hold for 48 hours.
 export const bagHasOne = (lines = []) => lines.some((line) => line.one);
 

@@ -18,11 +18,18 @@
 // the earlier field. Keys no field fits are left out, as before.
 const MILK_FIELD_HINTS = {
  order_number: { label: /\border\b.*\b(number|no|#|id|ref)|^(order|ref(erence)?) ?(number|no|#)?$/i, types: ['text', 'hidden'] },
- your_name: { types: ['name'], label: /\bname\b/i, not: /\b(user ?name|handle|order|venmo|song|track|project)\b/i },
+ your_name: { types: ['name'], label: /\bname\b/i, not: /\b(user ?name|handle|order|venmo|song|track|project|ship(ping)?|recipient)\b/i },
  email: { types: ['email'], label: /e-?mail/i },
  phone: { types: ['phone'], label: /\b(phone|mobile|cell)\b/i },
  delivery: { types: ['radio', 'select'], label: /how .*(want|get)|deliver|shipping method|ship or|pick ?up/i, options: /ship|pick ?up|digital|deliver/i },
- address: { types: ['textarea', 'text'], label: /address|where .*\b(go|send|ship)/i, not: /e-?mail/i },
+ address: { types: ['textarea', 'text'], label: /address|where .*\b(go|send|ship)/i, not: /e-?mail|line ?[12]|\b(apt|suite|unit)\b/i },
+ // The shipping address in parts, when the form asks for them one by one.
+ ship_to: { types: ['text', 'name'], label: /ship(ping)? to|ship(ping)? name|recipient|name for shipping/i },
+ address_line_1: { types: ['text'], label: /address line ?1|street|line 1/i },
+ address_line_2: { types: ['text'], label: /address line ?2|line 2|\b(apt|suite|unit)\b/i },
+ city: { types: ['text'], label: /\b(city|town)\b/i },
+ state: { types: ['text', 'select'], label: /\b(state|province)\b/i },
+ zip: { types: ['text', 'number'], label: /\b(zip|postal|post ?code)\b/i },
  venmo: { types: ['text'], label: /venmo|pay(ment)? (handle|user)/i },
  notes: { types: ['textarea', 'text'], label: /\bnotes?\b|anything else|message|comments?/i },
  bag: { types: ['textarea', 'text', 'hidden'], label: /\b(bag|items?|basket|cart|order(ed)? (lines|items))\b/i },
