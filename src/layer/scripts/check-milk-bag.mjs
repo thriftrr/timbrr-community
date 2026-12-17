@@ -253,10 +253,14 @@ if (failed) {
  assert.equal(line({ id: 'old', name: 'Old', price: 5, kind: 'other' }).ship, 'medium', 'an old line with no ship size: medium');
  const run = (lines, boxes) => { const r = bagBoxes(lines, boxes); return `${r.points}:${r.boxes.join('+')}:${r.price}`; };
  assert.equal(run([L('sticker')]), '1:small:10');
- assert.equal(run([L('tee', 2), L('hoodie')]), '5:large:50');
+ assert.equal(run([L('tee', 2), L('hoodie')]), '5:medium+medium:40', 'cheapest that fits: 2 mediums ($40), not a large ($50)');
  assert.equal(run([L('hoodie'), L('beat')]), '3:medium:20', 'files count nothing');
  assert.equal(run([L('original'), L('tee')]), '7:large+small:60');
- assert.equal(run([L('original'), L('hoodie'), L('tee')]), '10:large+large:100', '10 pts: a large, then 4 left → another large');
+ assert.equal(run([L('original'), L('hoodie'), L('tee')]), '10:large+medium+small:80', 'the original fills a large; the rest go cheapest');
+ assert.equal(run([L('original')]), '6:large:50', 'a large thing never goes in two mediums');
+ assert.equal(run([L('tee', 4)]), '4:medium+small:30');
+ assert.equal(run([L('hoodie', 2)]), '6:medium+medium:40', 'a medium thing can go in a medium box');
+ assert.equal(run([L('tee', 20), L('sticker', 20), L('hoodie', 20)]).split(':')[2], '850', 'over 40 things (100 pts): the greedy rule, 17 large boxes');
  assert.equal(run([L('beat')]), '0::0');
  assert.equal(run([L('tee')], { small_price: 12 }), '1:small:12', 'the block sets the prices');
  assert.equal(bagShipPoints([L('tee', 3)]), 3);

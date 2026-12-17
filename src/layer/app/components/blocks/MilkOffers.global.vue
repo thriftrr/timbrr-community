@@ -35,9 +35,13 @@
   const el = track.value;
   if (!el) return;
   const size = step() || 1;
-  active.value = Math.min(total.value - 1, Math.max(0, Math.round(el.scrollLeft / size)));
   atStart.value = el.scrollLeft <= 2;
   atEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+  // Scrolled as far as it goes counts as the last card: on a wide row the last card can't reach the
+  // left edge, so rounding alone would stop the counter short of it (02 / 03 at the end).
+  active.value = atEnd.value && !atStart.value
+   ? total.value - 1
+   : Math.min(total.value - 1, Math.max(0, Math.round(el.scrollLeft / size)));
  };
  const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  const go = (index) => {
