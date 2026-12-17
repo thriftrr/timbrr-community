@@ -240,4 +240,30 @@ if (failed) {
  console.log(`\n${failed} failed`);
  process.exit(1);
 }
+// ── Ship sizes and boxes ──
+{
+ const { milkLine: line, bagBoxes, bagShipPoints, milkBoxWords, milkShipSize } = bag;
+ const L = (kind, qty = 1, ship) => line({ id: `${kind}-${qty}-${ship ?? ''}`, name: kind, price: 10, kind, qty, ship });
+ assert.equal(milkShipSize('tee'), 'small');
+ assert.equal(milkShipSize('hoodie'), 'medium');
+ assert.equal(milkShipSize('original'), 'large');
+ assert.equal(milkShipSize('beat'), 'none');
+ assert.equal(L('beat').ship, 'none');
+ assert.equal(L('tee', 1, 'large').ship, 'large', 'a given ship size wins over the kind');
+ assert.equal(line({ id: 'old', name: 'Old', price: 5, kind: 'other' }).ship, 'medium', 'an old line with no ship size: medium');
+ const run = (lines, boxes) => { const r = bagBoxes(lines, boxes); return `${r.points}:${r.boxes.join('+')}:${r.price}`; };
+ assert.equal(run([L('sticker')]), '1:small:10');
+ assert.equal(run([L('tee', 2), L('hoodie')]), '5:large:50');
+ assert.equal(run([L('hoodie'), L('beat')]), '3:medium:20', 'files count nothing');
+ assert.equal(run([L('original'), L('tee')]), '7:large+small:60');
+ assert.equal(run([L('original'), L('hoodie'), L('tee')]), '10:large+large:100', '10 pts: a large, then 4 left → another large');
+ assert.equal(run([L('beat')]), '0::0');
+ assert.equal(run([L('tee')], { small_price: 12 }), '1:small:12', 'the block sets the prices');
+ assert.equal(bagShipPoints([L('tee', 3)]), 3);
+ assert.equal(milkBoxWords(['large', 'medium']), 'large + medium box');
+ assert.equal(milkBoxWords(['large', 'large']), '2 large boxes');
+ assert.equal(milkBoxWords(['medium'], { medium: 'Priority medium' }), 'Priority medium box');
+ console.log('ok  ship sizes, box points and boxes');
+}
+
 console.log('\nmilk bag: all good');

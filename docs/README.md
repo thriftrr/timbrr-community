@@ -292,10 +292,19 @@ Typed is the default, so saved pages draw as before:
 - `milk_footer` LUCI footer: four columns of links, a framed Pay me direct
   box, a huge LUCI and the small print, on the Dark background. Saved once in
   the Library and placed last on every page.
-- `milk_bag` Send order: the bag page. Who it's for, Ship it / Pick up /
-  Digital, their Venmo and notes, beside a paper order ticket with the total.
-  Sends the Order request form by field key, keeps the order in the browser
-  and goes on to the order page.
+- `milk_bag` Send order: the bag page. "How this works" across the top (the
+  four Venmo steps, `app/utils/milk-flow.js`, `MilkPaySteps`), then who it's
+  for, Ship it / Pick up (a bag of only beats and tapes has neither: the files
+  are emailed), the shipping address as a fieldset (name, two lines, city,
+  state, ZIP) for Ship it, their Venmo and notes, beside a paper order ticket
+  with the total. Shipping is by boxes (`bagBoxes`: each line's ship size
+  counts points, small 1 / medium 3 / large 6, and the points pick the
+  smallest box, $10 / $20 / $50, all block fields) or flat. Sends the Order
+  request form by field key (the address whole in `address`, and in parts to
+  `ship_to`, `address_line_1`, `address_line_2`, `city`, `state`, `zip` when
+  the form has them), keeps the order in the browser and goes on to the order
+  page. `node layer/scripts/check-milk-bag.mjs` checks the bag store and the
+  box maths.
 - `milk_ticket` Order ticket: the order page. The exact amount and handle,
   Open Venmo and a QR code of the same pay link (`loads: ['venmo']`; the
   encoder is vendored in `app/utils/milk-qr.js`), the note to copy, what was

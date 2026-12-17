@@ -156,8 +156,10 @@
   }
 
   .milk-flow__here {
-   top: 50%;
-   transform: translateY(-50%);
+   position: static;
+   flex: none;
+   align-self: flex-start;
+   margin-left: auto;
   }
  }
 </style>
