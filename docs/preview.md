@@ -146,3 +146,34 @@ on the bar (or presses E), and the page's own blocks become editable in place:
   `/api/preview/sites/<slug>/<name>` with the visitor's token, only for the
   names in `server/utils/live-routes.js`, only on these addresses (a 404
   anywhere else), and writes only from a page on the same address.
+
+## Opened in Edit, and a studio's phone app
+
+TIM-129 (the studio's docs/phone.md, "The Site tab"). `app/review/app.js`.
+
+- **`?edit=1`** (or `#edit`) opens a page with Edit already on, once the
+  studio's gate says this person may edit at this address (`viewer.canEdit`
+  and `viewer.working`); anyone else sees the page as before. The overlay only
+  loads on a dev or staging address, so it does nothing on a live site. On a
+  desk it's the same bar and Edit as ever.
+- **`?app=1`**, framed by the studio the site trusts (`NUXT_PUBLIC_STUDIO_ORIGIN`,
+  the one `frame-ancestors` allows; without one, in development, a studio on
+  localhost), is the studio's phone app around the page. The overlay then
+  draws only the editing: no bar, no pins, no comments, "Tap anything to
+  change it" until something is tapped, and the tapped thing's sheet. Plain
+  words are typed in the sheet (TbText draws them as on the site, picked by a
+  tap and outlined with their name: `liveEdit.sheetText`, `liveEdit.field`),
+  rich text on the page where its formatting is. The sheet says where it
+  lives ("Lives in: Home page · Hero", the page's title from the gate and the
+  block's label), folds the block's other settings under "Style and more",
+  and ends in Undo (back to how it was when tapped) and Done. The block tabs,
+  the hover outline and the Style menu are the builder's and don't show.
+- **The studio around it** hears how it's going and may ask two things, by
+  `postMessage`, each side checking the other's origin and window (never
+  `'*'`): from here `app:state` { path, page: { id, title, version }, save,
+  problem, editing, canEdit } on every change; from the studio `app:flush`
+  (save what's typed now) and `app:inset` { bottom } (how much of the frame's
+  foot its own controls cover). Publishing and Undo are the studio's own.
+
+`scripts/check-review.mjs` checks the flags, who the overlay talks to, that
+Edit starts on its own only for an editor at this address, and the sheet.

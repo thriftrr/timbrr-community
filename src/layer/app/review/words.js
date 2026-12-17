@@ -100,6 +100,18 @@ export const WORDS = {
  describe: 'Describe it',
  noFields: 'Type on the page to change this block.',
  pickBlock: 'Pick a block on the page to see its other settings.',
+ // In a studio's phone app (app.js, TIM-129): one sheet per thing tapped.
+ tapAnything: 'Tap anything to change it',
+ livesIn: 'Lives in:',
+ homePage: 'Home page',
+ aPage: (title) => (/\bpage$/i.test(title) ? title : `${title} page`),
+ libraryPlace: 'Library',
+ libraryEverywhere: 'It changes on every page that uses it.',
+ typeOnPage: 'Type on the page above. Its bold and links stay as they are.',
+ moreFields: 'Style and more',
+ showDetails: 'Show details',
+ hideDetails: 'Hide details',
+ nothingElse: 'Nothing else to change here.',
  // Ask someone / Request changes
  askTitle: 'Ask someone to review',
  askNote: 'A note for them (optional)',
