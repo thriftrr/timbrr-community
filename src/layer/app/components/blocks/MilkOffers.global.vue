@@ -5,6 +5,12 @@
  // sideways with scroll-snap: swiped, or stepped a panel at a time by the
  // square arrows beside the heading (wide screens) or the dots under the row
  // (phones, where the active one is a red dash). No autoplay.
+ //
+ // So it reads as a row you can move (Jon, Dec 17): the arrows are larger,
+ // the next one is red while there's more to see; under the row on every
+ // width a bar of segments, "01 / 03" and a "Swipe" / "Drag" hint; the right
+ // edge fades while more panels wait; a mouse can drag the row; and on a phone
+ // the hint nudges once and fades after the first swipe (once a session).
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
@@ -40,10 +46,63 @@
   const to = Math.max(0, Math.min(total.value - 1, index));
   el.scrollTo({ left: to * step(), behavior: reduced() ? 'auto' : 'smooth' });
  };
- const by = (delta) => go(active.value + delta);
+ const by = (delta) => {
+  markMoved();
+  go(active.value + delta);
+ };
+
+ // The hint: shown until the row is first moved, then gone for the session.
+ const HINT_KEY = 'milk:offers:moved';
+ const moved = ref(false);
+ const markMoved = () => {
+  if (moved.value) return;
+  moved.value = true;
+  try { sessionStorage.setItem(HINT_KEY, '1'); } catch {}
+ };
+ const onScroll = () => {
+  measure();
+  if (track.value && track.value.scrollLeft > 8) markMoved();
+ };
+
+ // A mouse drags the row (touch already swipes it). A drag past a few pixels
+ // swallows the click that follows, so a panel's button isn't pressed by it.
+ let drag = null;
+ const dragging = ref(false);
+ const onDown = (event) => {
+  if (event.pointerType !== 'mouse' || event.button !== 0 || !track.value) return;
+  drag = { x: event.clientX, left: track.value.scrollLeft, moved: false };
+ };
+ const onMove = (event) => {
+  if (!drag || !track.value) return;
+  const dx = event.clientX - drag.x;
+  if (!drag.moved && Math.abs(dx) < 6) return;
+  if (!drag.moved) {
+   drag.moved = true;
+   dragging.value = true;
+   track.value.setPointerCapture?.(event.pointerId);
+  }
+  track.value.scrollLeft = drag.left - dx;
+ };
+ const onUp = (event) => {
+  if (!drag) return;
+  const was = drag.moved;
+  drag = null;
+  dragging.value = false;
+  if (!was || !track.value) return;
+  track.value.releasePointerCapture?.(event.pointerId);
+  // Settle on the nearest panel.
+  go(Math.round(track.value.scrollLeft / (step() || 1)));
+  const swallow = (click) => {
+   click.stopPropagation();
+   click.preventDefault();
+  };
+  track.value.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => track.value?.removeEventListener('click', swallow, { capture: true }), 0);
+ };
 
  let observer = null;
  onMounted(() => {
+  try { moved.value = sessionStorage.getItem(HINT_KEY) === '1'; } catch {}
   measure();
   if ('ResizeObserver' in window && track.value) {
    observer = new ResizeObserver(measure);
@@ -62,7 +121,7 @@
       <button type="button" class="milk-offers__arrow" aria-label="Previous" :disabled="atStart || undefined" @click="by(-1)">
        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M12 2 L3 8 L12 14 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
       </button>
-      <button type="button" class="milk-offers__arrow" aria-label="Next" :disabled="atEnd || undefined" @click="by(1)">
+      <button type="button" class="milk-offers__arrow milk-offers__arrow--next" :class="{ 'milk-offers__arrow--more': !atEnd }" aria-label="Next" :disabled="atEnd || undefined" @click="by(1)">
        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2 L13 8 L4 14 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
       </button>
      </div>
@@ -71,7 +130,22 @@
   </div>
 
   <p v-if="!total && canvas" class="milk-k-wrap milk-k-hint milk-offers__hint">Add a panel: an offer and where its button goes.</p>
-  <div v-else-if="total" ref="track" class="milk-offers__track" @scroll.passive="measure">
+  <div v-else-if="total" class="milk-offers__frame" :class="{ 'milk-offers__frame--more': total > 1 && !atEnd }">
+  <div
+   ref="track"
+   class="milk-offers__track"
+   :class="{ 'milk-offers__track--drag': total > 1 && !canvas, 'milk-offers__track--dragging': dragging }"
+   :tabindex="total > 1 ? 0 : undefined"
+   :role="total > 1 ? 'region' : undefined"
+   :aria-label="total > 1 ? `${data.title || 'Offers'}: ${total} panels, scroll sideways` : undefined"
+   @scroll.passive="onScroll"
+   @pointerdown="onDown"
+   @pointermove="onMove"
+   @pointerup="onUp"
+   @pointercancel="onUp"
+   @keydown.right.prevent="by(1)"
+   @keydown.left.prevent="by(-1)"
+  >
    <article v-for="({ offer, index }, at) in offers" :key="index" data-motion-item class="milk-offers__panel" :aria-label="`${pad(at + 1)} of ${pad(total)}`">
     <div class="milk-offers__art">
      <MilkKitArt
@@ -95,18 +169,26 @@
     </div>
    </article>
   </div>
+  </div>
 
-  <div v-if="total > 1" class="milk-offers__dots">
-   <button
-    v-for="(item, at) in offers"
-    :key="at"
-    type="button"
-    class="milk-offers__dot"
-    :class="{ 'milk-offers__dot--on': at === active }"
-    :aria-label="`Panel ${at + 1} of ${total}`"
-    :aria-current="at === active ? 'true' : undefined"
-    @click="go(at)"
-   ></button>
+  <div v-if="total > 1" class="milk-k-wrap milk-offers__bar">
+   <div class="milk-offers__dots">
+    <button
+     v-for="(item, at) in offers"
+     :key="at"
+     type="button"
+     class="milk-offers__dot"
+     :class="{ 'milk-offers__dot--on': at === active }"
+     :aria-label="`Panel ${at + 1} of ${total}`"
+     :aria-current="at === active ? 'true' : undefined"
+     @click="markMoved(); go(at)"
+    ></button>
+   </div>
+   <span class="milk-offers__where" aria-live="polite">{{ pad(active + 1) }} / {{ pad(total) }}</span>
+   <span class="milk-offers__nudge" :class="{ 'milk-offers__nudge--gone': moved }" aria-hidden="true">
+    <span class="milk-offers__nudge-phone">Swipe</span><span class="milk-offers__nudge-wide">Drag or use the arrows</span>
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" /></svg>
+   </span>
   </div>
  </MilkKitBlock>
 </template>
@@ -125,8 +207,8 @@
  .milk-offers__arrow {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   margin: 0;
   padding: 0;
   border: 2px solid var(--site-heading);
@@ -141,6 +223,16 @@
   color: var(--site-bg);
  }
 
+ .milk-offers__arrow--more {
+  border-color: var(--milk-red);
+  background: var(--milk-red);
+  color: var(--milk-red-ink);
+ }
+
+ .milk-offers__arrow--more:hover:not(:disabled) {
+  border-color: var(--site-heading);
+ }
+
  .milk-offers__arrow:disabled {
   opacity: 0.35;
   cursor: default;
@@ -148,6 +240,83 @@
 
  .milk-offers__hint {
   margin-top: 44px;
+ }
+
+ /* The right edge fades while there's more to the right. */
+ .milk-offers__frame {
+  position: relative;
+ }
+
+ .milk-offers__frame::after {
+  content: '';
+  position: absolute;
+  top: 44px;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: clamp(48px, 9vw, 140px);
+  background: linear-gradient(to right, transparent, var(--site-bg));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+ }
+
+ .milk-offers__frame--more::after {
+  opacity: 0.85;
+ }
+
+ .milk-offers__track:focus-visible {
+  outline: 2px solid var(--milk-red);
+  outline-offset: 4px;
+ }
+
+ .milk-offers__track--drag {
+  cursor: grab;
+ }
+
+ .milk-offers__track--dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+ }
+
+ .milk-offers__track--dragging * {
+  pointer-events: none;
+ }
+
+ /* Under the row, every width: segments, where you are, and the hint. */
+ .milk-offers__bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 22px;
+  font-family: var(--site-font-mono);
+  font-weight: 700;
+  font-size: var(--milk-t-small);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--site-muted);
+ }
+
+ .milk-offers__where {
+  color: var(--site-heading);
+  font-variant-numeric: tabular-nums;
+ }
+
+ .milk-offers__nudge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  transition: opacity 0.4s ease;
+ }
+
+ .milk-offers__nudge--gone {
+  opacity: 0;
+ }
+
+ .milk-offers__nudge-phone {
+  display: none;
  }
 
  /* Starts at the page's measure, runs to the window's right edge. */
@@ -228,7 +397,33 @@
  }
 
  .milk-offers__dots {
-  display: none;
+  display: flex;
+  gap: 6px;
+ }
+
+ .milk-offers__dot {
+  position: relative;
+  width: 28px;
+  height: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--site-border);
+  cursor: pointer;
+  transition: background-color 0.2s ease, width 0.2s ease;
+ }
+
+ /* A finger-sized target around each segment. */
+ .milk-offers__dot::before {
+  content: '';
+  position: absolute;
+  inset: -18px -3px;
+ }
+
+ .milk-offers__dot--on {
+  width: 48px;
+  background: var(--milk-red);
  }
 
  @media (max-width: 600px) {
@@ -266,35 +461,52 @@
    font-size: var(--milk-t-body);
   }
 
-  .milk-offers__dots {
-   display: flex;
-   justify-content: center;
-   gap: 6px;
+  .milk-offers__bar {
+   gap: 14px;
    margin-top: 18px;
   }
 
   .milk-offers__dot {
-   position: relative;
    width: 8px;
    height: 8px;
-   margin: 0;
-   padding: 0;
-   border: 0;
-   border-radius: 0;
-   background: var(--site-border);
-   cursor: pointer;
-  }
-
-  /* A finger-sized target around each dot. */
-  .milk-offers__dot::before {
-   content: '';
-   position: absolute;
-   inset: -18px -4px;
   }
 
   .milk-offers__dot--on {
    width: 24px;
-   background: var(--milk-red);
+  }
+
+  .milk-offers__frame::after {
+   top: 28px;
+   width: 40px;
+  }
+
+  .milk-offers__nudge-wide {
+   display: none;
+  }
+
+  .milk-offers__nudge-phone {
+   display: inline;
+  }
+
+  .milk-offers__nudge:not(.milk-offers__nudge--gone) svg {
+   animation: milk-offers-nudge 1.4s ease-in-out 0.6s 3;
+  }
+ }
+
+ @keyframes milk-offers-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(6px); }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .milk-offers__nudge svg {
+   animation: none !important;
+  }
+
+  .milk-offers__dot,
+  .milk-offers__frame::after,
+  .milk-offers__nudge {
+   transition: none;
   }
  }
 </style>

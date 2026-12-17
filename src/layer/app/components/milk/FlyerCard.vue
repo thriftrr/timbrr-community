@@ -19,6 +19,9 @@
   path: { type: String, required: true },
   index: { type: Number, default: 0 },
   sizes: { type: String, default: '(min-width: 1120px) 260px, (min-width: 700px) 30vw, 60vw' },
+  // On a wall (the block's wall look): the pinned-paper look leans in harder,
+  // with torn masking tape, paper grain, a lifted corner and more tilt.
+  wall: { type: Boolean, default: false },
  });
 
  const shows = useFieldShown();
@@ -27,7 +30,26 @@
 
  const TILTS = { left: -1.2, none: 0, right: 1.2 };
  const AUTO = ['left', 'right', 'none'];
- const tilt = computed(() => TILTS[props.card.tilt] ?? TILTS[AUTO[props.index % 3]]);
+ // On a wall each card hangs a little differently: the card's own tilt, a bit
+ // more of it, nudged by its place in the row (fixed per index, so it never
+ // jumps between renders or between the server and the browser).
+ const JITTER = [0.35, -0.5, 0.2, -0.3, 0.55, -0.15];
+ const tilt = computed(() => {
+  const base = TILTS[props.card.tilt] ?? TILTS[AUTO[props.index % 3]];
+  if (!props.wall) return base;
+  return Math.max(-3, Math.min(3, Math.round((base * 1.5 + JITTER[props.index % JITTER.length]) * 100) / 100));
+ });
+ // The tape: one strip across the top or one at each top corner, its place
+ // and angle from the card's index. Torn ends come from the CSS.
+ const TAPES = [
+  [{ x: '50%', r: -4, w: 112 }],
+  [{ x: '20%', r: -18, w: 88 }, { x: '80%', r: 16, w: 88 }],
+  [{ x: '42%', r: 3, w: 124 }],
+  [{ x: '58%', r: -2, w: 104 }],
+  [{ x: '18%', r: 17, w: 84 }, { x: '82%', r: -19, w: 84 }],
+  [{ x: '46%', r: 5, w: 118 }],
+ ];
+ const tapes = computed(() => TAPES[props.index % TAPES.length]);
  const state = computed(() => (['new', 'oneofone', 'hold', 'sold'].includes(props.card.state) ? props.card.state : ''));
  const STAMP = { new: 'New', oneofone: '1 of 1', hold: 'On hold', sold: 'Sold' };
  const sold = computed(() => state.value === 'sold');
@@ -78,7 +100,10 @@
 
 <template>
  <div class="milk-flyer" :class="{ 'milk-flyer--sold': sold }">
-  <MilkKitPaper tag="article" :tilt="tilt" lift class="milk-flyer__card">
+  <MilkKitPaper tag="article" :tilt="tilt" lift :tape="wall ? 'none' : 'top'" class="milk-flyer__card" :class="{ 'milk-flyer__card--wall': wall }">
+   <template v-if="wall">
+    <span v-for="(tape, t) in tapes" :key="t" class="milk-flyer__tape" :class="`milk-flyer__tape--${(index + t) % 3}`" :style="{ '--milk-tape-x': tape.x, '--milk-tape-r': `${tape.r}deg`, '--milk-tape-w': `${tape.w}px` }" aria-hidden="true"></span>
+   </template>
    <div class="milk-flyer__media">
     <MilkKitArt
      :image="card.image"
@@ -146,6 +171,67 @@
   flex-direction: column;
   gap: 14px;
   padding: 12px 12px 16px;
+ }
+
+ /* ── On a wall: pinned paper, leaned into ──
+    Torn masking tape (an irregular clip-path at each end, a faint weave),
+    paper grain and a shaded, lifted bottom corner over the paper, and a
+    deeper, two-part shadow so the sheet sits off the board. */
+ .milk-flyer__card--wall {
+  box-shadow:
+   0 1px 1px rgba(0, 0, 0, 0.28),
+   0 12px 20px -8px rgba(0, 0, 0, 0.55),
+   8px 18px 22px -12px rgba(0, 0, 0, 0.65);
+ }
+
+ .milk-flyer__card--wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+   radial-gradient(120% 60% at 100% 100%, rgba(0, 0, 0, 0.16), transparent 42%),
+   linear-gradient(135deg, rgba(255, 255, 255, 0.22), transparent 38%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.22 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+ }
+
+ .milk-flyer__tape {
+  position: absolute;
+  top: -14px;
+  left: var(--milk-tape-x, 50%);
+  z-index: 4;
+  width: var(--milk-tape-w, 108px);
+  height: 30px;
+  transform: translateX(-50%) rotate(var(--milk-tape-r, -3deg));
+  background:
+   repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px),
+   linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.08)),
+   var(--milk-tape);
+  opacity: 0.88;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+  clip-path: polygon(0% 6%, 3% 0%, 6% 12%, 9% 2%, 91% 0%, 94% 10%, 97% 1%, 100% 8%, 98% 28%, 100% 46%, 97% 64%, 100% 82%, 97% 100%, 94% 90%, 91% 100%, 9% 97%, 6% 100%, 3% 88%, 0% 100%, 2% 78%, 0% 58%, 3% 40%, 0% 22%);
+ }
+
+ .milk-flyer__tape--1 {
+  height: 27px;
+  clip-path: polygon(2% 0%, 5% 9%, 8% 0%, 92% 4%, 96% 0%, 98% 14%, 100% 30%, 96% 50%, 100% 70%, 97% 86%, 100% 100%, 92% 95%, 8% 100%, 4% 92%, 0% 100%, 3% 74%, 0% 52%, 4% 34%, 0% 16%);
+ }
+
+ .milk-flyer__tape--2 {
+  height: 33px;
+  clip-path: polygon(0% 0%, 4% 7%, 7% 0%, 93% 2%, 97% 0%, 100% 12%, 97% 34%, 100% 54%, 98% 76%, 100% 96%, 95% 100%, 90% 94%, 10% 100%, 5% 93%, 1% 100%, 0% 80%, 3% 62%, 0% 44%, 2% 24%);
+ }
+
+ @media (max-width: 600px) {
+  .milk-flyer__tape {
+   width: calc(var(--milk-tape-w, 108px) * 0.8);
+   height: 26px;
+   top: -12px;
+  }
  }
 
  .milk-flyer__media .milk-k-art--wall {
