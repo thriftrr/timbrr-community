@@ -816,7 +816,7 @@ own, so change them together.
 
 TIM-121 (the studio's docs/forms.md; Doop `HguwIrpp_Y`). A field of type
 `entries` offers a collection's entries, read by the studio as it serves the
-form: published ones on the site, working copies in a preview, at most 50.
+form: published ones only, everywhere (a preview too: a draft is never offered), at most 50.
 It comes as `{ look, card, options: [{ l, v: 0, e?, s?, c?, x? }] }`: `look`
 is `select` (a dropdown, words only), `radio` or `checkbox` (several); `l`
 is what's sent and kept, as a dropdown's or checkboxes' answer; `e` and `s`
