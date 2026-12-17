@@ -21,7 +21,7 @@
  });
  provide(TIMBRR_SITE_KEY, site);
  const style = computed(() => brandStyle(site.value.accent, site.value.brand));
- useBrandHead(style, () => site.value.brand);
+ useBrandHead(style, () => site.value.brand, () => site.value.name);
 
  const money = (cents) => (Number(cents || 0) / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
  const STATUS = { pending: 'Waiting for them to confirm', confirmed: 'Confirmed', cancelled: 'Cancelled', declined: 'Declined', done: 'Done', no_show: 'Missed', held: 'Waiting for the deposit' };
