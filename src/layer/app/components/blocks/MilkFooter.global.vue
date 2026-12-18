@@ -19,7 +19,7 @@
 </script>
 
 <template>
- <MilkKitBlock tag="footer" pad="none" class="milk-footer">
+ <MilkKitBlock tag="footer" pad="none" :wall="false" class="milk-footer">
   <div class="milk-footer__wrap">
    <div class="milk-footer__top">
     <div class="milk-footer__cols">

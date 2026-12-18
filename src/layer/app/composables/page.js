@@ -22,6 +22,7 @@ import { recordingSettings } from '../utils/recordings.js';
 import { locationHeadScript, locationSlugs } from '../locations/head.js';
 import { LOCATION_FOLLOW_CSS, blocksFollowVisitor } from '../utils/location-lists.js';
 import { loadLocations } from '../locations/load.js';
+import { pageBackdrop } from '../utils/backdrop.js';
 
 // The bar's own chunk, fetched in the browser only when a header draws it
 // (two or more locations). The server loads it outright below: an async
@@ -70,6 +71,8 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
    accent: text(value.accent),
    nav: Array.isArray(value.nav) ? value.nav : [],
    frame: frame && typeof frame === 'object' ? frame : null,
+   // The page's background art (utils/backdrop.js), for a site's own blocks that draw it.
+   backdrop: pageBackdrop(page.value.meta?.backdrop),
    details: value.details && typeof value.details === 'object' ? value.details : null,
    // What kind of business it is for search engines' structured data (utils/listing.js): { type }, a schema.org type the studio picked from the site's business type; null from an older studio.
    listing: LISTING_TYPE.test(value.listing?.type ?? '') ? { type: value.listing.type } : null,

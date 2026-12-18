@@ -8,7 +8,7 @@
  //  dark   no paper: eyebrow, huge heading, words and two buttons, beside a
  //         framed table of typed label/value rows (a row can be red).
  // `room_above` gives the block its own room above; off, it starts where the
- // block above ends, as the design's sections do. `wall` is the gutter wall.
+ // block above ends, as the design's sections do.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
@@ -22,7 +22,7 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-cta" :class="[`milk-cta--${look}`, { 'milk-cta--room': data.room_above }]" :wall="data.wall">
+ <MilkKitBlock class="milk-cta" :class="[`milk-cta--${look}`, { 'milk-cta--room': data.room_above }]">
   <div class="milk-k-wrap">
    <MilkKitPaper v-if="look === 'paper'" :tilt="tilt" tape="corners" class="milk-cta__flyer">
     <div class="milk-cta__left">

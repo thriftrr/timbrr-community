@@ -26,6 +26,7 @@
  import { SOCIAL_NETWORKS, footerData, headerData, navItem, navList } from '../../../schema/frames.js';
  import { motionHead } from '../../../schema/motion.js';
  import { locationSlugs } from '../../locations/head.js';
+ import { pageBackdrop } from '../../utils/backdrop.js';
 import { createInsights } from '../../utils/insights-canvas.js';
  import { createCommentBadges } from '../../utils/comments-canvas.js';
  import { definitions } from '#timbrr/blocks';
@@ -122,6 +123,8 @@ import { createInsights } from '../../utils/insights-canvas.js';
    locations: locationSlugs(value.locations).length ? value.locations : [],
    locationWord: typeof value.locationWord === 'string' ? value.locationWord : '',
    locationNearest: value.locationNearest !== false,
+   // The page's background art (utils/backdrop.js), as the studio sent it beside the frame.
+   backdrop: pageBackdrop(value.backdrop),
    frame: {
     header: frameFrom(value.frame?.header, headerData),
     footer: frameFrom(value.frame?.footer, footerData),

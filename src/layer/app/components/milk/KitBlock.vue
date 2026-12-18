@@ -15,24 +15,45 @@
  // body) gets the variables from class="milk" on its own outer element.
  const props = defineProps({
   tag: { type: String, default: 'section' },
-  wall: { type: Boolean, default: false },
+  // Whether this block can sit on the gutter wall. The page decides whether
+  // there is one (its Background art setting, site.backdrop: utils/backdrop.js),
+  // so every block between the header and the footer shows it; the header,
+  // the footer and full-bleed blocks pass false and stay off it.
+  wall: { type: Boolean, default: true },
   anchor: { type: String, default: '' },
   pad: { type: String, default: 'normal' }, // normal | none | top | bottom
  });
 
  const pad = computed(() => (['none', 'top', 'bottom'].includes(props.pad) ? props.pad : 'normal'));
+ const site = useTimbrrSite();
+ const backdrop = computed(() => site?.value?.backdrop ?? { on: false, image: '' });
+ const walled = computed(() => props.wall && backdrop.value.on);
  const root = ref(null);
- onMounted(() => props.wall && milkWallTrack(root.value?.$el ?? root.value));
- onBeforeUnmount(() => props.wall && milkWallUntrack(root.value?.$el ?? root.value));
- const wallStyle = computed(() => (props.wall ? { '--milk-k-wall-l': milkWallArt('left'), '--milk-k-wall-r': milkWallArt('right') } : undefined));
+ const el = () => root.value?.$el ?? root.value;
+ onMounted(() => watch(walled, (on) => (on ? milkWallTrack(el()) : milkWallUntrack(el())), { immediate: true }));
+ onBeforeUnmount(() => milkWallUntrack(el()));
+ // The kit's drawn lines are masks the CSS fills with the brand's colors.
+ // Over them: the page's own picture when it has one, else milk_header's
+ // site-wide Wall art (--milk-wall-art on :root); with neither, the lines show.
+ const wallStyle = computed(() => {
+  if (!walled.value) return undefined;
+  const image = backdrop.value.image;
+  return {
+   '--milk-k-wall-l': milkWallArt('left', 'accent'),
+   '--milk-k-wall-l-ink': milkWallArt('left', 'ink'),
+   '--milk-k-wall-r': milkWallArt('right', 'accent'),
+   '--milk-k-wall-r-ink': milkWallArt('right', 'ink'),
+   ...(image ? { '--milk-wall-art': `url("${image.replace(/["\\\n\r]/g, (c) => encodeURIComponent(c))}")` } : {}),
+  };
+ });
 </script>
 
 <template>
- <component :is="tag" ref="root" class="milk milk-k-block" :class="[`milk-k-block--${pad}`, { 'milk-wall': wall }]" :style="wallStyle">
+ <component :is="tag" ref="root" class="milk milk-k-block" :class="[`milk-k-block--${pad}`, { 'milk-wall': walled }]" :style="wallStyle">
   <span v-if="anchor" :id="anchor" class="milk-k-anchor"></span>
-  <template v-if="wall">
-   <span class="milk-k-wall milk-k-wall--l" aria-hidden="true"><span class="milk-k-wall__label">Background art</span></span>
-   <span class="milk-k-wall milk-k-wall--r" aria-hidden="true"><span class="milk-k-wall__label">Background art</span></span>
+  <template v-if="walled">
+   <span class="milk-k-wall milk-k-wall--l" aria-hidden="true"><span class="milk-k-wall__ink"></span><span class="milk-k-wall__label">Background art</span></span>
+   <span class="milk-k-wall milk-k-wall--r" aria-hidden="true"><span class="milk-k-wall__ink"></span><span class="milk-k-wall__label">Background art</span></span>
   </template>
   <slot />
  </component>
@@ -251,11 +272,13 @@
 
  /* ── The gutter wall ──
     Two strips in the side gutters, 64px at 1280 and wider on a wider window,
-    over the block's content (a scroller runs under the right one, as on Home).
-    The art is one drawing as tall as the page (utils/milk-wall.js), so wall
-    blocks one after another join up; fixed to the window until measured.
-    --milk-wall-art (set by milk_header from its Wall art) covers the window
-    over the kit's own drawing. */
+    over the block's content (a scroller runs under the right one, as on Home),
+    on every wall block of a page whose Background art is on. The art is one
+    drawing as tall as the page (utils/milk-wall.js), so the blocks join up
+    into one strip down each side; fixed to the window until measured.
+    The drawing is two lines, each a mask filled with a brand color (the thick
+    one the brand color, the thin one the text color). A picture
+    (--milk-wall-art: the page's own, else milk_header's Wall art) covers them. */
  .milk-k-wall {
   display: none;
  }
@@ -284,39 +307,62 @@
   }
 
   .milk-k-wall::before,
+  .milk-k-wall__ink,
   .milk-k-wall::after {
-   content: '';
    position: absolute;
    inset: 0;
-   background-repeat: no-repeat;
-   background-attachment: fixed;
   }
 
-  .milk-k-wall--l::before {
-   background-image: var(--milk-k-wall-l);
-   background-position: left top;
-   background-size: var(--milk-wall-w) 220vh;
+  .milk-k-wall::before,
+  .milk-k-wall__ink {
+   content: '';
+   -webkit-mask-repeat: no-repeat;
+   mask-repeat: no-repeat;
+   -webkit-mask-size: var(--milk-wall-w) 220vh;
+   mask-size: var(--milk-wall-w) 220vh;
+   -webkit-mask-position: 0 0;
+   mask-position: 0 0;
   }
 
-  .milk-k-wall--r::before {
-   background-image: var(--milk-k-wall-r);
-   background-position: right top;
-   background-size: var(--milk-wall-w) 220vh;
+  .milk-k-wall::before {
+   background: var(--milk-red);
+   opacity: 0.55;
   }
 
-  /* Measured (utils/milk-wall.js): the drawing is as tall as the page and each
-     strip shows its own slice, so the line runs on unbroken from section to section. */
-  .milk-wall-paged .milk-k-wall--l::before,
-  .milk-wall-paged .milk-k-wall--r::before {
-   background-attachment: scroll;
-   background-size: var(--milk-wall-w) var(--milk-doc-h, 220vh);
-   background-position-y: calc(-1 * var(--milk-k-top, 0px));
+  .milk-k-wall__ink {
+   background: var(--site-ink);
+   opacity: 0.25;
   }
+
+  .milk-k-wall--l::before { -webkit-mask-image: var(--milk-k-wall-l); mask-image: var(--milk-k-wall-l); }
+  .milk-k-wall--l .milk-k-wall__ink { -webkit-mask-image: var(--milk-k-wall-l-ink); mask-image: var(--milk-k-wall-l-ink); }
+  .milk-k-wall--r::before { -webkit-mask-image: var(--milk-k-wall-r); mask-image: var(--milk-k-wall-r); }
+  .milk-k-wall--r .milk-k-wall__ink { -webkit-mask-image: var(--milk-k-wall-r-ink); mask-image: var(--milk-k-wall-r-ink); }
 
   .milk-k-wall::after {
+   content: '';
    background-image: var(--milk-wall-art, none);
+   background-repeat: no-repeat;
+   background-attachment: fixed;
    background-position: center;
    background-size: cover;
+  }
+
+  /* Measured (utils/milk-wall.js): the drawing and the picture are as tall as
+     the page and each strip shows its own slice, so they run on unbroken from
+     section to section. */
+  .milk-wall-paged .milk-k-wall::before,
+  .milk-wall-paged .milk-k-wall__ink {
+   -webkit-mask-size: var(--milk-wall-w) var(--milk-doc-h, 220vh);
+   mask-size: var(--milk-wall-w) var(--milk-doc-h, 220vh);
+   -webkit-mask-position: 0 calc(-1 * var(--milk-k-top, 0px));
+   mask-position: 0 calc(-1 * var(--milk-k-top, 0px));
+  }
+
+  .milk-wall-paged .milk-k-wall::after {
+   background-attachment: scroll;
+   background-size: auto var(--milk-doc-h, 100vh);
+   background-position: center calc(-1 * var(--milk-k-top, 0px));
   }
 
   .milk-k-wall__label {

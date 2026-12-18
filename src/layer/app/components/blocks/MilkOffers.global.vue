@@ -117,7 +117,7 @@
 </script>
 
 <template>
- <MilkKitBlock :wall="data.wall" class="milk-offers">
+ <MilkKitBlock class="milk-offers">
   <div class="milk-k-wrap">
    <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title">
     <template v-if="total > 1" #aside>

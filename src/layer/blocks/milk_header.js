@@ -178,7 +178,7 @@ export default defineBlock({
   { key: 'drawer_empty', label: 'Empty bag line', widget: 'text', inline: true },
   { key: 'drawer_empty_label', label: 'Empty bag link label', widget: 'text', inline: true },
   { key: 'drawer_empty_to', label: 'Empty bag link goes to', widget: 'text', link: true, format: 'url' },
-  { key: 'wall_art', label: 'Wall art', widget: 'image', help: 'The background art in the side gutters of blocks with “Background art in the side gutters” on. Empty: the drawn red and grey lines.' },
+  { key: 'wall_art', label: 'Wall art', widget: 'image', help: 'The side-gutter art on pages whose Background art is on (Page settings), unless the page picks its own picture. Empty: two drawn lines in the brand colors.' },
  ],
  defaults: {
   wordmark: 'LUCI',

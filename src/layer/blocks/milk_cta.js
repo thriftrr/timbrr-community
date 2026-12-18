@@ -148,7 +148,6 @@ export default defineBlock({
    ],
   },
   { key: 'room_above', label: 'Room above', widget: 'switch', help: 'Off: it starts right where the block above ends (that block’s room below is the gap), as on the home page.' },
-  { key: 'wall', label: 'Gutter wall', widget: 'switch', help: 'Background art down both sides on wide screens.' },
  ],
  defaults: {
   look: 'paper',

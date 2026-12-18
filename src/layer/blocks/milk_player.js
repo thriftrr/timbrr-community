@@ -127,7 +127,6 @@ export default defineBlock({
    ],
   },
   { key: 'note', label: 'Note under the tracks', widget: 'textarea', inline: true, when: { layout: 'compare' }, placeholder: 'My role: I produced the beat…' },
-  { key: 'wall', label: 'Gutter wall', widget: 'switch', help: 'Background art in both side gutters on wide screens, as on the home page.' },
  ],
  defaults: {
   layout: 'featured',

@@ -366,7 +366,6 @@ export default defineBlock({
    ],
    help: 'A row shows four and scrolls sideways when there are more.',
   },
-  { key: 'wall', label: 'Background art in the gutters', widget: 'switch', help: 'The painted side strips, on wide screens.' },
   { key: 'anchor', label: 'Anchor', widget: 'text', placeholder: 'prints', help: 'A name for links to jump to (/art#prints). Lowercase letters, numbers and dashes.' },
   { key: 'filterable', label: 'Filtered by the opener’s chips', widget: 'switch' },
  ],
