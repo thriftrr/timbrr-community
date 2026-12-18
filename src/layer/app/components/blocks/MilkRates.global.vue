@@ -43,6 +43,14 @@
   padding-top: var(--site-space-above, 0px);
  }
 
+ /* Under a page opener (which pads 0 below its tabs and strip), the rates
+    would sit on the strip's rule: give them the room a headed wall gets
+    there (Art · Commissions). Space above still wins. */
+ .milk-intro--parts + .milk-rates.milk-k-block,
+ [data-block-id]:has(> .milk-intro--parts) + [data-block-id] > .milk-rates.milk-k-block {
+  padding-top: var(--site-space-above, 72px);
+ }
+
  /* The design wraps a long aside under itself rather than running it the width. */
  /* 472px: the aside box in frame yI8F6qZFSp (x 716 to the 1188 edge). */
  .milk-rates .milk-k-head__aside {
