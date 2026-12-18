@@ -11,7 +11,7 @@
 </script>
 
 <template>
- <MilkKitBlock pad="none" class="milk-hero">
+ <MilkKitBlock pad="none" :wall="false" class="milk-hero">
   <div class="milk-hero__art">
    <MilkKitArt :image="data.image" kind="painting" tone="wall" ratio="fill" :caption="data.art_caption" :caption-short="data.art_caption_short" field="image" sizes="100vw" eager />
   </div>

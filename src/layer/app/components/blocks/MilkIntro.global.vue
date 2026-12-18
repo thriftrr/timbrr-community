@@ -161,7 +161,7 @@
 </script>
 
 <template>
- <MilkKitBlock :wall="data.wall" :pad="layout === 'hero' || layout === 'quote' ? 'none' : 'normal'" class="milk-intro" :class="[`milk-intro--${layout}`, { 'milk-intro--parts': tabs.length || hasStrip }]">
+ <MilkKitBlock :wall="!(layout === 'hero' || (layout === 'giant' && photo))" :pad="layout === 'hero' || layout === 'quote' ? 'none' : 'normal'" class="milk-intro" :class="[`milk-intro--${layout}`, { 'milk-intro--parts': tabs.length || hasStrip }]">
   <!-- Quote: the draft strip across the top -->
   <div v-if="layout === 'quote' && shows('draft_note', data.draft_note)" class="milk-intro__draft">
    <p class="milk-k-wrap milk-intro__draft-in">

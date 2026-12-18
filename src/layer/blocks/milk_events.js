@@ -174,7 +174,6 @@ export default defineBlock({
    ],
   },
   { key: 'past', label: 'Past events', widget: 'switch', help: 'Greys the rows, for what already happened.' },
-  { key: 'wall', label: 'Gutter wall', widget: 'switch', help: 'Background art down both sides on wide screens, as on the home page.' },
   {
    key: 'phone',
    label: 'On phones',

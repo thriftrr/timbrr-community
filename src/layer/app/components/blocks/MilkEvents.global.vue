@@ -6,7 +6,7 @@
  // times (America/Chicago, as Micah's shows) and Directions follows its link.
  // Then the head (an aside line or link) and the rows: a red typed date, a caps
  // title, a typed where/when and a link label, the whole row a link when it has
- // one. `past` greys the rows. `wall` puts the gutter wall behind (Home).
+ // one. `past` greys the rows.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
@@ -117,7 +117,7 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': d.past, 'milk-events--swipe': d.phone === 'swipe' }" :wall="d.wall">
+ <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': d.past, 'milk-events--swipe': d.phone === 'swipe' }">
   <div class="milk-k-wrap">
    <p v-if="(backTo && !canvas) || (canvas && onItsPage && shows('back_label', d.back_label))" class="milk-events__back">
     <NuxtLink v-if="!canvas" :to="backTo" class="milk-k-link"><TbText :data="d" field="back_label" /></NuxtLink>

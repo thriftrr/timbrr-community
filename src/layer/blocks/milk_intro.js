@@ -201,7 +201,6 @@ export default defineBlock({
     { label: 'Quote', value: 'quote' },
    ],
   },
-  { key: 'wall', label: 'Background art in the gutters', widget: 'switch', help: 'The painted side strips, on wide screens.' },
  ],
  defaults: {
   layout: 'split',

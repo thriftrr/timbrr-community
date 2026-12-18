@@ -27,7 +27,7 @@
 </script>
 
 <template>
- <MilkKitBlock class="milk-player" :class="`milk-player--${compare ? 'compare' : 'featured'}`" :wall="data.wall">
+ <MilkKitBlock class="milk-player" :class="`milk-player--${compare ? 'compare' : 'featured'}`">
   <div v-if="compare" class="milk-k-wrap">
    <MilkKitHead :data="data" eyebrow-field="eyebrow" title-field="title">
     <template v-if="shows('aside', data.aside)" #aside><TbText :data="data" field="aside" /></template>

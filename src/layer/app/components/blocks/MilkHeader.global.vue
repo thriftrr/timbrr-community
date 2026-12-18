@@ -210,7 +210,7 @@
  });
  const riseStyle = (step) => ({ '--milk-rise': step ?? 0 });
 
- // ── The wall art, for every wall block on the page ──
+ // ── The site-wide wall art, for pages with Background art on (a page's own picture wins: KitBlock) ──
  const wallCss = computed(() => {
   const src = safeSrc(props.data.wall_art?.src);
   return src ? `:root{--milk-wall-art:url("${src.replace(/["\\\n\r]/g, (c) => encodeURIComponent(c))}")}` : '';
@@ -219,7 +219,7 @@
 </script>
 
 <template>
- <MilkKitBlock tag="header" pad="none" class="milk-header" :class="{ 'milk-header--menu': showMenu, 'milk-header--canvas': canvas }" :style="stripShown && stripH ? { '--milk-strip-h': `${stripH}px` } : undefined">
+ <MilkKitBlock tag="header" pad="none" :wall="false" class="milk-header" :class="{ 'milk-header--menu': showMenu, 'milk-header--canvas': canvas }" :style="stripShown && stripH ? { '--milk-strip-h': `${stripH}px` } : undefined">
   <component :is="linkTo(data.announce_to, data.announce_to_new_tab).is" v-if="stripShown" ref="strip" v-bind="linkTo(data.announce_to, data.announce_to_new_tab)" class="milk-header__strip">
    <TbText :data="data" field="announce" :class="{ 'milk-header__wideonly': hasWords(data.announce_short) }" />
    <TbText v-if="hasWords(data.announce_short)" :data="data" field="announce_short" class="milk-header__phoneonly" />

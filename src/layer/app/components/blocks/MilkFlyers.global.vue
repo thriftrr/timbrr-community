@@ -19,6 +19,9 @@
  const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_PRODUCT_CARD_KEYS);
  useMilkReadOnly(fromCollection);
  const d = computed(() => (fromCollection.value && !standIn.value ? { ...props.data, cards: milkProductCards(entries.value, { current: props.data.current, match: props.data.match, max: props.data.max }) } : props.data));
+ // On a page with Background art on, the flyers hang on the wall (the studio's page settings, utils/backdrop.js).
+ const site = useTimbrrSite();
+ const onWall = computed(() => Boolean(site?.value?.backdrop?.on));
 
  const layout = computed(() => (['row', 'grid3'].includes(d.value.layout) ? d.value.layout : 'grid4'));
  const cards = computed(() => (d.value.cards ?? []).flatMap((card, index) => (canvas || hasWords(card.name) || safeSrc(card.image?.src) ? [{ card, index }] : [])));
@@ -75,7 +78,7 @@
 </script>
 
 <template>
- <MilkKitBlock :wall="d.wall" :anchor="anchor" class="milk-flyers" :class="[`milk-flyers--${layout}`, { 'milk-flyers--head': hasHead }]">
+ <MilkKitBlock :anchor="anchor" class="milk-flyers" :class="[`milk-flyers--${layout}`, { 'milk-flyers--head': hasHead }]">
   <div class="milk-k-wrap">
    <MilkKitHead v-if="hasHead || asideLink || asideText" :data="d" eyebrow-field="eyebrow" title-field="title" class="milk-flyers__head">
     <template v-if="asideLink || asideText" #aside>
@@ -105,7 +108,7 @@
      :path="`cards.${index}`"
      :index="index"
      :sizes="sizes"
-     :wall="Boolean(d.wall)"
+     :wall="onWall"
     />
    </div>
 

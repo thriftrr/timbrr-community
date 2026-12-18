@@ -70,17 +70,25 @@ export const MILK_ART_RATIOS = ['4x5', '1x1', '3x2', '16x9', 'fill'];
 
 export const milkArt = (kind) => MILK_ART[kind] ?? MILK_ART.painting;
 
-// The gutter wall's own art (Home SJyv3W5xBu, Art sb0ge86GeP): a red and a
-// grey line wandering down each side strip, stretched to the window's height.
-// Its colors are the design's red and ink, fixed: CSS variables can't reach
-// into a background image.
+// The gutter wall's own art (Home SJyv3W5xBu, Art sb0ge86GeP): a thick line
+// in the brand color and a thin one in the text color, wandering down each
+// side strip. CSS variables can't reach into a background image, so each line
+// is a mask (black where the line is) that KitBlock fills with its color:
+// the lines follow the brand when it changes.
 const WALL = {
- left: '<path d="M-10 80 C40 200 10 320 70 460 S0 700 50 880 S-10 1160 60 1300 S10 1600 40 1760 S0 1900 30 2000" fill="none" stroke="#d42a1c" stroke-width="18" opacity=".55"/><path d="M60 0 C20 160 50 300 0 520 S60 860 10 1080 S50 1400 0 1620 S40 1880 20 2000" fill="none" stroke="#e6e0d4" stroke-width="6" opacity=".25"/>',
- right: '<path d="M70 40 C10 220 60 380 0 560 S64 820 10 1000 S70 1300 0 1480 S50 1800 20 2000" fill="none" stroke="#d42a1c" stroke-width="18" opacity=".55"/><path d="M0 120 C50 300 10 480 60 700 S0 1000 50 1240 S10 1560 60 1780" fill="none" stroke="#e6e0d4" stroke-width="6" opacity=".25"/>',
+ left: {
+  accent: '<path d="M-10 80 C40 200 10 320 70 460 S0 700 50 880 S-10 1160 60 1300 S10 1600 40 1760 S0 1900 30 2000" fill="none" stroke="#000" stroke-width="18"/>',
+  ink: '<path d="M60 0 C20 160 50 300 0 520 S60 860 10 1080 S50 1400 0 1620 S40 1880 20 2000" fill="none" stroke="#000" stroke-width="6"/>',
+ },
+ right: {
+  accent: '<path d="M70 40 C10 220 60 380 0 560 S64 820 10 1000 S70 1300 0 1480 S50 1800 20 2000" fill="none" stroke="#000" stroke-width="18"/>',
+  ink: '<path d="M0 120 C50 300 10 480 60 700 S0 1000 50 1240 S10 1560 60 1780" fill="none" stroke="#000" stroke-width="6"/>',
+ },
 };
 
-// url("data:image/svg+xml,…") for one side's strip, ready for CSS.
-export function milkWallArt(side = 'left') {
- const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 2000" preserveAspectRatio="none">${WALL[side] ?? WALL.left}</svg>`;
+// url("data:image/svg+xml,…") for one line (accent | ink) of one side's strip, ready for a CSS mask.
+export function milkWallArt(side = 'left', line = 'accent') {
+ const art = WALL[side] ?? WALL.left;
+ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 2000" preserveAspectRatio="none">${art[line] ?? art.accent}</svg>`;
  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

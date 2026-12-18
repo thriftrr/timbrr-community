@@ -70,7 +70,6 @@ export default defineBlock({
     { key: 'art_print', label: 'Words on the garment', widget: 'text', when: { image: { filled: false } } },
    ],
   },
-  { key: 'wall', label: 'Background art in the gutters', widget: 'switch', help: 'The painted side strips, on wide screens.' },
  ],
  defaults: {
   eyebrow: 'What I do',
