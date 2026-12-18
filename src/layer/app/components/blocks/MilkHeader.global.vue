@@ -579,8 +579,8 @@
   gap: 14px;
   padding-left: 0.14em;
   font-family: var(--site-font-display);
-  font-weight: 900;
-  font-size: 34px;
+  font-weight: var(--site-heading-weight);
+  font-size: calc(34px * var(--site-heading-scale));
   line-height: 1;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -665,7 +665,7 @@
   background: var(--site-surface);
   border: 1px dashed var(--site-border);
   font-family: var(--site-font-mono);
-  font-size: 11px;
+  font-size: calc(11 * var(--milk-u));
   color: var(--site-muted);
  }
 
@@ -766,10 +766,10 @@
   max-width: 100%;
   border-bottom: 4px solid transparent;
   font-family: var(--site-font-display);
-  font-weight: 900;
-  font-size: 40px;
+  font-weight: var(--site-heading-weight);
+  font-size: calc(40px * var(--site-heading-scale));
   line-height: 1.02;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;
   color: var(--site-heading);
  }
@@ -816,10 +816,10 @@
 
  .milk-header__ntitle {
   font-family: var(--site-font-display);
-  font-weight: 900;
-  font-size: 28px;
+  font-weight: var(--site-heading-weight);
+  font-size: calc(28px * var(--site-heading-scale));
   line-height: 0.9;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;
   color: var(--site-heading);
  }
@@ -919,7 +919,7 @@
  }
 
  .milk-header__dtitle.milk-k-h {
-  font-size: 30px;
+  font-size: calc(30px * var(--site-heading-scale));
   line-height: 0.9;
  }
 
@@ -927,7 +927,7 @@
   margin-left: 6px;
   font-family: var(--site-font-mono);
   font-weight: 400;
-  font-size: 20px;
+  font-size: calc(20 * var(--milk-u));
   letter-spacing: 0;
   color: var(--milk-red-text);
  }
@@ -995,7 +995,7 @@
  }
 
  .milk-header__sub b {
-  font-size: 26px;
+  font-size: calc(26px * var(--site-heading-scale));
   letter-spacing: 0;
   color: var(--site-heading);
  }
@@ -1095,7 +1095,7 @@
   .milk-header__gl {
    gap: 10px;
    margin-bottom: 2px;
-   font-size: 10px;
+   font-size: calc(10 * var(--milk-u));
    letter-spacing: 0.2em;
    color: var(--site-muted);
   }
@@ -1125,7 +1125,7 @@
    min-height: 44px;
    padding: 5px 0;
    border-bottom: 0;
-   font-size: 27px;
+   font-size: calc(27px * var(--site-heading-scale));
    line-height: 1.08;
    letter-spacing: -0.01em;
    transition: color 0.12s ease-out;
@@ -1299,7 +1299,7 @@
 
   .milk-header__logo {
    gap: 10px;
-   font-size: 26px;
+   font-size: calc(26px * var(--site-heading-scale));
   }
 
   .milk-header__logo i {
@@ -1307,7 +1307,7 @@
   }
 
   .milk-header .milk-header__strip {
-   font-size: 10px;
+   font-size: calc(10 * var(--milk-u));
    letter-spacing: 0.1em;
   }
 

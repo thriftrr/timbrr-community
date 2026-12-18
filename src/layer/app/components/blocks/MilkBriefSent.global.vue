@@ -123,7 +123,7 @@
  }
 
  .milk-sent__title {
-  font-size: clamp(52px, 7.5vw, 96px);
+  font-size: calc(clamp(52px, 7.5vw, 96px) * var(--site-heading-scale));
   line-height: 0.9;
   white-space: pre-line;
  }

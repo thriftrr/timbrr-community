@@ -165,11 +165,11 @@
      "Hear what / I do" does. */
   .milk-player__center .milk-k-head__title {
    max-width: 270px;
-   font-size: 40px;
+   font-size: calc(40px * var(--site-heading-scale));
   }
 
   .milk-player__sub {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
   }
 
   .milk-player__bar {

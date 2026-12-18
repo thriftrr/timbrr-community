@@ -59,7 +59,7 @@
   margin: 0;
   padding: 16px 22px;
   border: 2px solid transparent;
-  border-radius: var(--site-radius);
+  border-radius: var(--site-control-radius);
   font-family: var(--site-font-mono);
   font-weight: 700;
   font-size: var(--milk-t-small);

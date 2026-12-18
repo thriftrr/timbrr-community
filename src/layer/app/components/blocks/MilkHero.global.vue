@@ -114,7 +114,7 @@
 
   .milk-hero .milk-hero__title {
    gap: 12px;
-   font-size: 80px;
+   font-size: calc(80px * var(--site-heading-scale));
    letter-spacing: 0.04em;
   }
 
@@ -124,7 +124,7 @@
   }
 
   .milk-hero__tag {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
    letter-spacing: 0.2em;
   }
 

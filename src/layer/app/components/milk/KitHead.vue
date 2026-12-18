@@ -107,7 +107,7 @@
   }
 
   .milk-k-head__title--h2 {
-   font-size: 36px;
+   font-size: calc(36px * var(--site-heading-scale));
   }
 
   /* The phone frame's "All clothes →" under a heading: small, with a

@@ -110,7 +110,7 @@
  }
 
  .milk-cta__title {
-  font-size: clamp(38px, 5vw, 64px);
+  font-size: calc(clamp(38px, 5vw, 64px) * var(--site-heading-scale));
   line-height: 0.9;
   color: var(--milk-paper-ink);
  }
@@ -145,7 +145,7 @@
 
  .milk-cta__quote {
   margin: 0;
-  font-size: clamp(36px, 5vw, 64px);
+  font-size: calc(clamp(36px, 5vw, 64px) * var(--site-heading-scale));
   white-space: pre-line;
   color: var(--milk-paper-ink);
  }
@@ -202,6 +202,7 @@
  }
 
  .milk-cta__table {
+  border-radius: var(--site-radius);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 14px 28px;
@@ -282,11 +283,11 @@
   }
 
   .milk-cta__title {
-   font-size: 38px;
+   font-size: calc(38px * var(--site-heading-scale));
   }
 
   .milk-cta__text {
-   font-size: 16px;
+   font-size: calc(16 * var(--milk-u));
   }
 
   .milk-cta__card {
@@ -306,7 +307,7 @@
   }
 
   .milk-cta__lead {
-   font-size: 17px;
+   font-size: calc(17 * var(--milk-u));
   }
 
   .milk-cta__table {

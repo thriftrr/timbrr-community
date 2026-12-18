@@ -242,7 +242,7 @@
  }
 
  .milk-events__big {
-  font-size: clamp(44px, 6.25vw, 80px);
+  font-size: calc(clamp(44px, 6.25vw, 80px) * var(--site-heading-scale));
   line-height: 0.86;
   color: var(--milk-paper-ink);
  }
@@ -328,9 +328,9 @@
  .milk-events__title {
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 30px;
+  font-size: calc(30px * var(--site-heading-scale));
   line-height: 0.95;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;
   color: var(--site-heading);
  }
@@ -395,7 +395,7 @@
   }
 
   .milk-events__words {
-   font-size: 16px;
+   font-size: calc(16 * var(--milk-u));
   }
 
   .milk-events__rows {
@@ -414,7 +414,7 @@
   }
 
   .milk-events__title {
-   font-size: 26px;
+   font-size: calc(26px * var(--site-heading-scale));
   }
 
   .milk-events__go {

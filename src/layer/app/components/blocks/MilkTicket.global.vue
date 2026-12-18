@@ -298,7 +298,7 @@
 
 <style>
  .milk-k-block.milk-ticket {
-  padding-block: var(--site-space-above, 72px) var(--site-space-below, var(--milk-space));
+  padding-block: var(--site-space-above, calc(72px * var(--site-space-scale, 1))) var(--site-space-below, var(--milk-space));
  }
 
  .milk-ticket__head {
@@ -410,7 +410,7 @@
   margin: 0;
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 112px;
+  font-size: calc(112px * var(--site-heading-scale));
   line-height: 0.85;
   letter-spacing: -0.04em;
  }
@@ -420,7 +420,7 @@
   max-width: 11.5em;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 34px;
+  font-size: calc(34px * var(--site-heading-scale));
   line-height: 1;
   letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;
@@ -589,7 +589,7 @@
   color: var(--milk-red-ink);
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 11px;
+  font-size: calc(11 * var(--milk-u));
   letter-spacing: 0.12em;
   text-transform: uppercase;
  }
@@ -681,7 +681,7 @@
   }
 
   .milk-ticket__amount {
-   font-size: 88px;
+   font-size: calc(88px * var(--site-heading-scale));
   }
  }
 
@@ -700,11 +700,11 @@
   }
 
   .milk-ticket__title.milk-k-h {
-   font-size: 52px;
+   font-size: calc(52px * var(--site-heading-scale));
   }
 
   .milk-ticket__lead {
-   font-size: 16px;
+   font-size: calc(16 * var(--milk-u));
   }
 
   .milk-ticket__paperwrap {
@@ -729,11 +729,11 @@
   }
 
   .milk-ticket__lbl {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
   }
 
   .milk-ticket__num {
-   font-size: 15px;
+   font-size: calc(15 * var(--milk-u));
    letter-spacing: 0;
   }
 
@@ -755,7 +755,7 @@
   }
 
   .milk-ticket__amount {
-   font-size: 64px;
+   font-size: calc(64px * var(--site-heading-scale));
    line-height: 1;
    letter-spacing: -0.03em;
   }
@@ -763,7 +763,7 @@
   .milk-ticket__to {
    max-width: none;
    margin-top: 2px;
-   font-size: 24px;
+   font-size: calc(24px * var(--site-heading-scale));
    line-height: 0.9;
   }
 
@@ -778,13 +778,13 @@
   }
 
   .milk-ticket__small {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
    line-height: 1.5;
   }
 
   .milk-ticket__note {
    padding: 12px;
-   font-size: 17px;
+   font-size: calc(17 * var(--milk-u));
   }
 
   .milk-ticket__cell {
@@ -793,7 +793,7 @@
 
   .milk-ticket__copy {
    padding: 0 14px;
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
    letter-spacing: 0.1em;
   }
 
@@ -819,7 +819,7 @@
 
   .milk-ticket__phoneonly {
    display: block;
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
   }
 
   /* The phone copy, where it's filled in, replaces the desktop words. */
@@ -838,7 +838,7 @@
   }
 
   .milk-ticket__shipline {
-   font-size: 13px;
+   font-size: calc(13 * var(--milk-u));
   }
 
   .milk-ticket__next {

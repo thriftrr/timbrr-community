@@ -31,6 +31,7 @@
 
 <style>
  .milk-k-paper {
+  border-radius: var(--site-radius);
   --site-heading: var(--milk-paper-ink);
   --site-ink: var(--milk-paper-ink);
   --site-body: var(--milk-paper-muted);

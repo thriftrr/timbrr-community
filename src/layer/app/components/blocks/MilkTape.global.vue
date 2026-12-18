@@ -331,7 +331,7 @@
  }
 
  .milk-tape .milk-tape__title {
-  font-size: clamp(40px, 5vw, 64px);
+  font-size: calc(clamp(40px, 5vw, 64px) * var(--site-heading-scale));
   line-height: 0.9;
  }
 
@@ -413,7 +413,7 @@
  }
 
  .milk-tape .milk-tape__paneltitle {
-  font-size: 28px;
+  font-size: calc(28px * var(--site-heading-scale));
   line-height: 0.9;
   color: var(--milk-paper-ink);
  }
@@ -421,7 +421,7 @@
  .milk-tape__panelprice {
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 28px;
+  font-size: calc(28px * var(--site-heading-scale));
   line-height: 1.5;
   white-space: nowrap;
   color: var(--milk-paper-ink);

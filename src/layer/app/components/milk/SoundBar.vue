@@ -118,6 +118,7 @@
   width: 100%;
   min-height: 120px;
   border: 2px solid var(--site-heading);
+  border-radius: var(--site-radius);
   background: var(--site-bg);
   color: var(--site-heading);
   text-align: left;
@@ -132,7 +133,8 @@
   padding: 0;
   border: 0;
   border-right: 2px solid var(--site-heading);
-  border-radius: 0;
+  /* The bar's inner corners, so the red fills its rounded left edge. */
+  border-radius: max(0px, var(--site-radius) - 2px) 0 0 max(0px, var(--site-radius) - 2px);
   background: var(--milk-red);
   color: var(--milk-red-ink);
   cursor: pointer;
@@ -205,7 +207,7 @@
  .milk-bar__title {
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 30px;
+  font-size: calc(30px * var(--site-heading-scale));
   line-height: 1;
   letter-spacing: -0.01em;
   text-transform: uppercase;
@@ -297,7 +299,7 @@
   }
 
   .milk-bar__title {
-   font-size: 20px;
+   font-size: calc(20px * var(--site-heading-scale));
   }
 
   .milk-bar__wave {

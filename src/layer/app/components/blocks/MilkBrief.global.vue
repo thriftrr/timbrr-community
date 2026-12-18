@@ -181,6 +181,7 @@
  }
 
  .milk-brief__box {
+  border-radius: var(--site-radius);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -314,7 +315,7 @@
   }
 
   .milk-brief__title {
-   font-size: 36px;
+   font-size: calc(36px * var(--site-heading-scale));
   }
 
   .milk-brief__pair,

@@ -71,7 +71,7 @@
 
  /* The stand-in's printed word is sized for a flyer: scaled to the thumb. */
  .milk-bagline__thumb .milk-k-art__print {
-  font-size: 13px;
+  font-size: calc(13 * var(--milk-u));
  }
 
  .milk-bagline__text {
@@ -85,7 +85,7 @@
  .milk-bagline__name {
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 18px;
+  font-size: calc(18px * var(--site-heading-scale));
   line-height: 1;
   letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;

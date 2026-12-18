@@ -85,7 +85,7 @@
   margin: 0;
   padding: 14px 16px;
   border: 2px solid var(--site-border);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-control-radius);
   background: var(--site-surface);
   color: var(--site-ink);
   font-family: var(--site-font-body);

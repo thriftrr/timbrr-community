@@ -216,7 +216,7 @@
   margin: 0;
   padding: 0;
   border: 2px solid var(--site-heading);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-control-radius);
   background: transparent;
   color: var(--site-heading);
   cursor: pointer;
@@ -342,6 +342,8 @@
  }
 
  .milk-offers__panel {
+  border-radius: var(--site-radius);
+  box-shadow: var(--site-shadow);
   position: relative;
   flex: none;
   width: min(720px, 100vw - 2 * var(--milk-gutter) - 40px);
@@ -381,7 +383,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 64px;
+  font-size: calc(64px * var(--site-heading-scale));
   line-height: 0.88;
   letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;
@@ -458,7 +460,7 @@
   }
 
   .milk-offers__title {
-   font-size: 40px;
+   font-size: calc(40px * var(--site-heading-scale));
   }
 
   .milk-offers__text {
