@@ -224,6 +224,7 @@
   display: inline-block;
   padding: 6px 8px 5px;
   border: 1.5px solid transparent;
+  border-radius: var(--site-control-radius);
   font-family: var(--site-font-mono);
   font-weight: 700;
   font-size: calc(11 * var(--milk-u));

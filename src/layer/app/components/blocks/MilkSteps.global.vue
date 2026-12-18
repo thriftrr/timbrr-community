@@ -58,6 +58,7 @@
  }
 
  .milk-steps--boxed .milk-steps__frame {
+  border-radius: var(--site-radius);
   padding: 48px;
   border: 2px solid var(--site-border);
   background: var(--site-surface);

@@ -219,6 +219,7 @@
  }
 
  .milk-services__bar {
+  border-radius: var(--site-radius);
   display: flex;
   align-items: center;
   justify-content: space-between;
