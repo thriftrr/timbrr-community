@@ -166,12 +166,12 @@
  /* The page's own colors, kept on the block's root before a Brand or Dark
     band repaints the --site-* variables for what's inside (site.css, § The
     look of a block). The photo's frame keeps them, as the Prices & visit
-    tiles do; the hard offset shadow is the gym's own. On a band the part of
+    tiles do; the hard offset shadow is the page's heading color. On a band the part of
     the frame that would be lost against the fill takes the band's ink. */
  .nw-x {
   --nw-x-paper: var(--site-bg);
   --nw-x-ink: var(--site-heading);
-  --nw-x-edge: var(--site-eyebrow);
+  --nw-x-edge: var(--site-heading);
   --nw-x-drop: 8px;
  }
 
@@ -241,7 +241,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-size: clamp(23px, 1vw + 17px, 28px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1.15;
   color: var(--site-heading);
  }
@@ -284,7 +284,7 @@
 
  .nw-x__fact-value {
   margin-left: 0.3em;
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   white-space: nowrap;
  }
 
@@ -440,8 +440,8 @@
 
  .nw-x--rows .nw-x__photo {
   grid-area: photo;
-  --nw-x-drop: 6px;
-  margin-bottom: 6px;
+  --nw-x-drop: 5px;
+  margin-bottom: 5px;
  }
 
  .nw-x--rows .nw-x__title {
@@ -541,7 +541,7 @@
  .nw-x__number {
   font-family: var(--site-font-display);
   font-size: 28px;
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   line-height: 1.1;
   color: var(--site-eyebrow);
  }

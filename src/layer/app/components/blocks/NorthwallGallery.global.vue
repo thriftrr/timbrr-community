@@ -477,7 +477,7 @@
  }
 
  .nw-gal__open:focus-visible {
-  outline: 3px solid var(--site-link);
+  outline: 3px solid var(--site-accent);
   outline-offset: -3px;
  }
 
@@ -561,7 +561,7 @@
   width: 26px;
   height: 26px;
   border: 3px solid color-mix(in srgb, var(--site-heading) 22%, transparent);
-  border-top-color: var(--site-link);
+  border-top-color: var(--site-accent);
   border-radius: 50%;
   animation: nw-gal-spin 0.8s linear infinite;
  }
@@ -570,8 +570,8 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  border-color: rgb(255 255 255 / 0.25);
-  border-top-color: #fff;
+  border-color: color-mix(in srgb, var(--site-dark-ink) 25%, transparent);
+  border-top-color: var(--site-dark-ink);
  }
 
  /* The button's spinner sits where its arrow does, at the arrow's size. */
@@ -628,8 +628,8 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: rgb(30 24 26 / 0.96);
-  color: #fff;
+  background: color-mix(in srgb, var(--site-dark) 97%, transparent);
+  color: var(--site-dark-ink);
  }
 
  .nw-gal__box[open] {
@@ -638,7 +638,7 @@
  }
 
  .nw-gal__box::backdrop {
-  background: rgb(30 24 26 / 0.6);
+  background: color-mix(in srgb, var(--site-dark) 70%, transparent);
  }
 
  .nw-gal__boxtop {
@@ -696,17 +696,17 @@
   width: 48px;
   height: 48px;
   padding: 0;
-  border: 2px solid rgb(255 255 255 / 0.6);
+  border: 2px solid color-mix(in srgb, var(--site-dark-ink) 60%, transparent);
   border-radius: var(--site-control-radius);
   background: transparent;
-  color: #fff;
+  color: var(--site-dark-ink);
   cursor: pointer;
  }
 
  .nw-gal__btn:hover,
  .nw-gal__btn:focus-visible {
-  border-color: #fff;
-  background: var(--site-link);
+  border-color: var(--site-dark-ink);
+  background: var(--site-accent);
  }
 
  .nw-gal__btn svg {
@@ -755,7 +755,7 @@
   max-width: 62ch;
   font-size: 16px;
   line-height: 1.5;
-  color: rgb(255 255 255 / 0.86);
+  color: color-mix(in srgb, var(--site-dark-ink) 86%, transparent);
  }
 
  .nw-gal__boxcap b {
@@ -766,7 +766,7 @@
 
  .nw-gal__tag {
   padding: 5px 9px;
-  border: 1px solid rgb(255 255 255 / 0.45);
+  border: 1px solid color-mix(in srgb, var(--site-dark-ink) 45%, transparent);
   font-family: var(--site-font-display);
   font-weight: 600;
   font-size: 11px;
@@ -776,7 +776,7 @@
 
  .nw-gal__credit {
   font-size: 13px;
-  color: rgb(255 255 255 / 0.6);
+  color: color-mix(in srgb, var(--site-dark-ink) 72%, transparent);
  }
 
  /* ── Tiles coming and going: a chip pick, or more loading. ── */

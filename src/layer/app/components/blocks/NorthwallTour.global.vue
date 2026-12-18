@@ -230,8 +230,17 @@
 </template>
 
 <style>
+ /* The hard offset shadow is the page's heading color, kept on the block's
+    root before a Brand or Dark band repaints the --site-* variables for
+    what's inside (site.css, § The look of a block), so it stays charcoal on
+    the blue band; on the charcoal band, where it would vanish, the brand color. */
  .nw-tour {
   --nw-tour-drop: clamp(10px, 1.3vw, 18px);
+  --nw-tour-shade: var(--site-heading);
+ }
+
+ .nw-tour.tb-look--dark {
+  --nw-tour-shade: var(--site-accent);
  }
 
  .nw-tour[hidden] {
@@ -315,7 +324,7 @@
  }
 
  .nw-tour__play:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--site-dark-ink);
   outline-offset: 3px;
  }
 
@@ -329,7 +338,7 @@
   color: var(--site-dark-ink, #fff);
   font-family: var(--site-font-display);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--site-heading-weight);
   line-height: 1;
  }
 
@@ -351,7 +360,7 @@
 
  .nw-tour--beside .nw-tour__stage {
   overflow: visible;
-  box-shadow: var(--nw-tour-drop) var(--nw-tour-drop) 0 var(--site-border);
+  box-shadow: var(--nw-tour-drop) var(--nw-tour-drop) 0 var(--nw-tour-shade);
  }
 
  .nw-tour--beside .nw-tour__stage > * {
@@ -425,7 +434,7 @@
  .nw-tour--chapters .nw-tour__stage {
   overflow: visible;
   border: 2px solid var(--site-heading);
-  box-shadow: calc(var(--nw-tour-drop) * 0.6) calc(var(--nw-tour-drop) * 0.6) 0 var(--site-heading);
+  box-shadow: calc(var(--nw-tour-drop) * 0.6) calc(var(--nw-tour-drop) * 0.6) 0 var(--nw-tour-shade);
  }
 
  .nw-tour--chapters .nw-tour__stage > * {
@@ -479,7 +488,7 @@
  .nw-tour__number {
   font-family: var(--site-font-display);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1;
   color: var(--site-heading);
   font-variant-numeric: tabular-nums;

@@ -314,7 +314,7 @@
  .nw-pidx__price {
   margin: 0;
   font-family: var(--site-font-display);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   font-size: 1.05rem;
   line-height: 1.35;
   color: var(--site-heading);
@@ -353,7 +353,7 @@
   background: var(--site-accent);
   color: var(--site-accent-ink);
   font-family: var(--site-font-display);
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   font-size: 2rem;
   line-height: 1;
   text-align: center;

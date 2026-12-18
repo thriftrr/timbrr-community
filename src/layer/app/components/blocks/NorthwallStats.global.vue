@@ -150,12 +150,17 @@
  /* The page's own colors, kept on the block's root before a Brand or Dark band
     repaints the --site-* variables for what's inside (site.css, § The look of
     a block). Tiles keep them, so they stay paper on any band; the hard offset
-    shadow is the gym's own (as northwall_prices_visit). */
+    shadow is the page's heading color, or the brand color on the charcoal
+    band, where charcoal would vanish (as northwall_prices_visit). */
  .nw-st {
   --nw-st-paper: var(--site-bg);
   --nw-st-ink: var(--site-heading);
   --nw-st-body: var(--site-body);
-  --nw-st-edge: var(--site-eyebrow);
+  --nw-st-edge: var(--site-heading);
+ }
+
+ .nw-st.tb-look--dark {
+  --nw-st-edge: var(--site-accent);
  }
 
  .nw-st[hidden] {
@@ -226,7 +231,7 @@
   font-family: var(--site-font-display);
   font-size: clamp(36px, 2.4vw + 22px, 56px);
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   letter-spacing: -0.03em;
   line-height: 1;
   color: var(--site-heading);
@@ -292,7 +297,7 @@
   border-radius: var(--site-radius);
   padding: clamp(20px, 2vw, 28px) clamp(18px, 2vw, 26px);
   background: var(--nw-st-paper);
-  box-shadow: 8px 8px 0 var(--nw-st-edge);
+  box-shadow: 5px 5px 0 var(--nw-st-edge);
  }
 
  .nw-st--tiles .nw-st__value {
