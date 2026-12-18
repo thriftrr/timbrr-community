@@ -89,6 +89,10 @@ export default defineBlock({
   panel_text: z.string().max(400).default(''),
   add_label: z.string().max(40).default('Grab the tape'),
   panel_small: z.string().max(200).default(''),
+  crumbs: z
+   .array(z.object({ label: z.string().max(60).default(''), to: z.string().max(2000).default('') }))
+   .max(5)
+   .default([]),
   back_label: z.string().max(40).default('← All beats'),
   back_to: z.string().max(2000).default('/beats'),
   product_id: z.string().max(80).default(''),
@@ -108,8 +112,21 @@ export default defineBlock({
    ],
    help: 'Feature box: the tape boxed on another page, with a Buy button that goes to its page. Tape page: the top of its own page, with the pick-your-price panel.',
   },
-  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, when: { layout: 'page' } },
-  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, when: { layout: 'page' } },
+  {
+   key: 'crumbs',
+   label: 'Breadcrumb',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 5,
+   when: { layout: 'page' },
+   help: 'As on the item pages: "Sound / Beats / Basement Hymns". Leave the last label empty in the Releases page design and it says the release’s title. Shown instead of the back link.',
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', inline: true },
+    { key: 'to', label: 'Goes to', widget: 'text', link: true },
+   ],
+  },
+  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, when: { layout: 'page', crumbs: { filled: false } } },
+  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, when: { layout: 'page', crumbs: { filled: false } } },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true },
   { key: 'title', label: 'Title', widget: 'text', inline: true },
   { key: 'artist', label: 'By', widget: 'text', inline: true, placeholder: 'LUCI', help: 'Drawn as “by LUCI” before the line below.' },
@@ -203,6 +220,7 @@ export default defineBlock({
   product_id: 'basement-hymns',
  },
  wys: {
+  'crumbs.*.label': [],
   eyebrow: [],
   title: [],
   artist: [],

@@ -32,6 +32,8 @@
  const NuxtLink = resolveComponent('NuxtLink');
 
  const page = computed(() => d.value.layout === 'page');
+ // The breadcrumb (as on the item pages) wins over the older back link.
+ const hasCrumbs = computed(() => (d.value.crumbs ?? []).length > 0);
  const tags = computed(() => (Array.isArray(d.value.tags) ? d.value.tags : []));
 
  const now = computed(() => ({ ...(d.value.now ?? {}), id: milkTrackId(scope, 'now') }));
@@ -104,7 +106,10 @@
 
 <template>
  <MilkKitBlock class="milk-tape" :class="`milk-tape--${page ? 'page' : 'feature'}`">
-  <div v-if="page && shows('back_label', d.back_label)" class="milk-k-wrap milk-tape__back">
+  <div v-if="page && hasCrumbs" class="milk-k-wrap milk-tape__back">
+   <MilkKitCrumbs :data="d" :current="d.title" />
+  </div>
+  <div v-else-if="page && shows('back_label', d.back_label)" class="milk-k-wrap milk-tape__back">
    <component :is="linkOf(d.back_to, d.back_to_new_tab).is" v-bind="linkOf(d.back_to, d.back_to_new_tab).attrs" class="milk-tape__backlink"><TbText :data="d" field="back_label" /></component>
   </div>
 

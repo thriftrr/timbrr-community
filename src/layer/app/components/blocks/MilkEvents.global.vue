@@ -40,6 +40,8 @@
  const feature = computed(() => (d.value.feature?.on ? d.value.feature : null));
  const onItsPage = computed(() => hasWords(d.value.current));
  const detailsTo = computed(() => (onItsPage.value ? '' : safeHref(feature.value?.to) || ''));
+ // The breadcrumb (as on the item pages) wins over the older back link.
+ const hasCrumbs = computed(() => (d.value.crumbs ?? []).length > 0);
  const backTo = computed(() => (onItsPage.value && hasWords(d.value.back_label) ? safeHref(d.value.back_to) || '' : ''));
  const rows = computed(() => (d.value.items ?? []).map((item, index) => ({ item, index, href: safeHref(item.to) })).filter(({ item }) => canvas || hasWords(item.title) || hasWords(item.date)));
  const tags = computed(() => (feature.value?.tags ?? []).map((tag, index) => ({ tag, index })).filter(({ tag, index }) => shows(`feature.tags.${index}.text`, tag.text)));
@@ -119,7 +121,10 @@
 <template>
  <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': d.past, 'milk-events--swipe': d.phone === 'swipe' }">
   <div class="milk-k-wrap">
-   <p v-if="(backTo && !canvas) || (canvas && onItsPage && shows('back_label', d.back_label))" class="milk-events__back">
+   <div v-if="onItsPage && hasCrumbs" class="milk-events__back">
+    <MilkKitCrumbs :data="d" :current="feature?.title ?? ''" />
+   </div>
+   <p v-else-if="(backTo && !canvas) || (canvas && onItsPage && shows('back_label', d.back_label))" class="milk-events__back">
     <NuxtLink v-if="!canvas" :to="backTo" class="milk-k-link"><TbText :data="d" field="back_label" /></NuxtLink>
     <TbText v-else :data="d" field="back_label" class="milk-k-link" />
    </p>
