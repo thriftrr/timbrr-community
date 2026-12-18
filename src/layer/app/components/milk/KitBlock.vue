@@ -79,6 +79,7 @@
   --milk-paper-deep: #dcd4c4;
   --milk-paper-field: #f6f2ea;
   --milk-tape: #cbbf96;
+  --milk-paper-line: #cfc6b4;
   --milk-paper-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.7);
   /* Type follows the brand. Text sizes are steps of --milk-u, one design px
      at the brand Body size (LUCI: 17px, so 1px), so the whole text scale
@@ -101,13 +102,12 @@
  /* ── The page behind the blocks ──
     A MILK page is the wall colour all the way down: between sections (wall
     blocks are see-through), past the end of a short page and under the
-    footer. The brand's --site-* variables reach the blocks from .tb-page's
-    own style; the head's :root copy can lose to site.css's defaults (#fff),
-    so html and body get the design's wall colour here. The platform's
+    footer, in the brand's Page colour (the head writes the brand on
+    :root:root, so html and body see it). The platform's
     "Report this site" line under the footer carries on the footer's dark. */
  html:has(.milk-k-block),
  html:has(.milk-k-block) body {
-  background: #0d0d0c;
+  background: var(--site-bg);
  }
 
  .tb-page:has(.milk-k-block) {

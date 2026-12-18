@@ -199,7 +199,7 @@
   grid-template-columns: 130px minmax(0, 1fr);
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #cfc6b4;
+  border-bottom: 1px solid var(--milk-paper-line);
   line-height: 1.5;
  }
 

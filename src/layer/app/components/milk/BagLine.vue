@@ -127,7 +127,7 @@
  }
 
  .milk-bagline--paper {
-  border-bottom-color: #cfc6b4;
+  border-bottom-color: var(--milk-paper-line);
  }
 
  .milk-bagline--paper .milk-bagline__name,

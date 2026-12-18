@@ -693,7 +693,7 @@
   z-index: 2;
   inset: 0;
   padding: calc(116px + var(--milk-strip-h, 0px)) 32px 32px;
-  background: rgba(13, 13, 12, 0.72);
+  background: color-mix(in srgb, var(--site-bg) 72%, transparent);
   overflow-y: auto;
   overscroll-behavior: contain;
  }
@@ -889,7 +889,7 @@
   position: fixed;
   z-index: 5;
   inset: 0;
-  background: rgba(0, 0, 0, 0.66);
+  background: color-mix(in srgb, var(--site-dark) 66%, transparent);
  }
 
  .milk-header__drawer {
