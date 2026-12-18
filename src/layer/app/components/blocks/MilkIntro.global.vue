@@ -14,6 +14,13 @@
  // window for milk_flyers and shows itself picked. Nothing is sent on the
  // canvas. On a phone everything stacks, the tabs scroll sideways and the
  // chips wrap under the strip.
+ //
+ // Tabs with a `panel` (a section's anchor on this page) are in-place tabs
+ // (Jon, 18 Dec, like shadcn's Tabs): a click shows that section and hides the
+ // other panels, and the address becomes the tab's `to` (history.pushState,
+ // no page load). Every such address is a page with the same sections, so a
+ // fresh load or a shared link lands on the right tab, drawn on the server.
+ // The red underline slides to the new tab and the section fades up.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
@@ -39,9 +46,12 @@
  const syncHash = () => (hash.value = window.location.hash);
  const tabs = computed(() => (parts.value ? (props.data.tabs ?? []).flatMap((tab, index) => (canvas || hasWords(tab.label) ? [{ tab, index }] : [])) : []));
  const trim = (path) => String(path ?? '').replace(/\/+$/, '') || '/';
+ // The address the tabs go by: the route's, or the one a panel tab pushed.
+ const shownPath = ref(trim(route.path));
+ watch(() => route.path, (path) => (shownPath.value = trim(path)));
  const current = computed(() => {
   const list = tabs.value;
-  const here = trim(route.path);
+  const here = shownPath.value;
   const byPath =
    list.find(({ tab }) => !String(tab.to).startsWith('#') && trim(String(tab.to).split(/[?#]/)[0]) === here) ??
    list.find(({ tab }) => (tab.match ?? []).some((path) => String(path).startsWith('/') && trim(path) === here));
@@ -51,11 +61,63 @@
   const now = hash.value || route.hash || '';
   return (hashes.find(({ tab }) => tab.to === now) ?? hashes[0]).index;
  });
+ // ── In-place tabs (panels) ──
+ const panelOf = (tab) => String(tab?.panel ?? '').trim().replace(/^#/, '').replace(/[^A-Za-z0-9_-]/g, '');
+ const panels = computed(() => (canvas ? [] : tabs.value.filter(({ tab }) => panelOf(tab) && /^\/(?![/\\])/.test(safeHref(tab.to) || ''))));
+ const panelMode = computed(() => panels.value.length > 1);
+ const swapped = ref(false); // a tab was clicked: the section fades up
+ // Hide every panel but the current tab's, server-drawn so a deep link never
+ // flashes the wrong section. No current panel tab: the first one shows.
+ const panelCss = computed(() => {
+  if (!panelMode.value) return '';
+  const on = panels.value.find(({ index }) => index === current.value) ?? panels.value[0];
+  const hide = panels.value.filter((one) => one !== on).map(({ tab }) => `#${panelOf(tab)}`);
+  const show = `#${panelOf(on.tab)}`;
+  return [hide.length ? `${hide.join(',')}{display:none!important}` : '', swapped.value ? `${show}{animation:milk-panel-in .32s cubic-bezier(.2,.7,.2,1) both}@media (prefers-reduced-motion:reduce){${show}{animation:none}}` : ''].join('');
+ });
+ const uid = useId();
+ useHead(() => ({ style: panelMode.value ? [{ key: `milk-panels-${uid}`, innerHTML: panelCss.value }] : [] }));
+ function pickTab(event, tab) {
+  if (!panelMode.value || !panelOf(tab)) return;
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const to = safeHref(tab.to);
+  if (!to) return;
+  event.preventDefault();
+  const path = trim(to.split(/[?#]/)[0]);
+  if (path === shownPath.value) return;
+  swapped.value = true;
+  shownPath.value = path;
+  // Keep vue-router's own state so Back still works; only the address moves.
+  window.history.pushState({ ...(window.history.state ?? {}), milkTab: path }, '', to);
+ }
+ const onPop = () => {
+  if (panelMode.value) shownPath.value = trim(window.location.pathname);
+ };
+
+ // The sliding underline: measured once mounted; until then each tab's own border shows.
+ const nav = ref(null);
+ const ink = ref(null); // { x, w } or null
+ function measureInk() {
+  const el = nav.value?.querySelector('.milk-intro__tab--on');
+  ink.value = el ? { x: el.offsetLeft, w: el.offsetWidth } : null;
+ }
+ watch(current, () => nextTick(measureInk));
+ let resize = null;
  onMounted(() => {
   syncHash();
   window.addEventListener('hashchange', syncHash);
+  window.addEventListener('popstate', onPop);
+  nextTick(measureInk);
+  if (typeof ResizeObserver !== 'undefined' && nav.value) {
+   resize = new ResizeObserver(measureInk);
+   resize.observe(nav.value);
+  }
  });
- onBeforeUnmount(() => window.removeEventListener('hashchange', syncHash));
+ onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', syncHash);
+  window.removeEventListener('popstate', onPop);
+  resize?.disconnect();
+ });
 
  // ── Strip: bold up to the first colon ──
  const strip = computed(() => {
@@ -139,13 +201,14 @@
     </MilkKitPaper>
    </div>
 
-   <nav v-if="tabs.length" class="milk-intro__tabs" :aria-label="data.title ? `${data.title}: sections` : 'Sections'">
+   <nav v-if="tabs.length" ref="nav" class="milk-intro__tabs" :class="{ 'milk-intro__tabs--ink': ink }" :aria-label="data.title ? `${data.title}: sections` : 'Sections'">
     <component
-     :is="linkTo(tab.to, tab.to_new_tab).is"
+     :is="panelMode && panelOf(tab) ? 'a' : linkTo(tab.to, tab.to_new_tab).is"
      v-for="{ tab, index } in tabs"
      :key="index"
-     v-bind="linkTo(tab.to, tab.to_new_tab).attrs"
+     v-bind="panelMode && panelOf(tab) ? { href: safeHref(tab.to), 'aria-controls': panelOf(tab) } : linkTo(tab.to, tab.to_new_tab).attrs"
      class="milk-intro__tab"
+     @click="pickTab($event, tab)"
      :style="{ '--milk-i': index }"
      :class="{ 'milk-intro__tab--on': index === current }"
      :aria-current="index === current ? (String(tab.to).startsWith('#') ? 'location' : 'page') : undefined"
@@ -153,6 +216,7 @@
      <TbText :data="data" :field="`tabs.${index}.label`" />
      <TbText v-if="shows(`tabs.${index}.count`, tab.count)" :data="data" :field="`tabs.${index}.count`" class="milk-intro__count" />
     </component>
+    <span v-if="ink" class="milk-intro__ink" aria-hidden="true" :style="{ width: `${ink.w}px`, transform: `translateX(${ink.x}px)` }"></span>
    </nav>
 
    <div v-if="hasStrip || chips.length" class="milk-intro__strip">
@@ -263,6 +327,7 @@
 
  /* ── Tabs, strip, chips ── */
  .milk-intro__tabs {
+  position: relative;
   display: flex;
   margin-top: 56px;
   border-bottom: 1px solid var(--site-border);
@@ -297,6 +362,42 @@
 
  .milk-intro__tab--on {
   border-bottom-color: var(--milk-red);
+ }
+
+ /* Once measured, one red bar slides between the tabs instead of each tab's own border. */
+ .milk-intro__tabs--ink .milk-intro__tab--on {
+  border-bottom-color: transparent;
+ }
+
+ .milk-intro__ink {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--milk-red);
+  transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1), width 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+ }
+
+ .milk-intro__tab {
+  transition: color 0.2s ease;
+ }
+
+ @keyframes milk-panel-in {
+  from {
+   opacity: 0;
+   transform: translateY(14px);
+  }
+  to {
+   opacity: 1;
+   transform: none;
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .milk-intro__ink {
+   transition: none;
+  }
  }
 
  .milk-intro__count {
