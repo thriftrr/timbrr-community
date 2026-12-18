@@ -67,7 +67,7 @@
   flex: none;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 28px;
+  font-size: calc(28px * var(--site-heading-scale));
   line-height: 1;
   color: var(--milk-red-text);
  }
@@ -117,7 +117,7 @@
   color: var(--site-bg);
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 10px;
+  font-size: calc(10 * var(--milk-u));
   letter-spacing: 0.14em;
   text-transform: uppercase;
  }
@@ -152,7 +152,7 @@
   }
 
   .milk-flow__n {
-   font-size: 22px;
+   font-size: calc(22px * var(--site-heading-scale));
   }
 
   .milk-flow__here {

@@ -315,7 +315,7 @@
   }
 
   .milk-flyers--grid4 .milk-flyer__name {
-   font-size: 17px;
+   font-size: calc(17 * var(--milk-u));
   }
 
   .milk-flyers--grid4 .milk-flyer__stamp {

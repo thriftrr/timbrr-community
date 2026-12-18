@@ -64,7 +64,7 @@
 
  @media (max-width: 600px) {
   .milk-k-crumbs {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
   }
 
   .milk-k-crumbs__last {

@@ -49,7 +49,7 @@
   margin: 0;
   padding: 0 16px;
   border: 2px solid var(--site-border);
-  border-radius: var(--site-radius);
+  border-radius: var(--site-control-radius);
   background: transparent;
   color: var(--site-heading);
   font-family: var(--site-font-mono);

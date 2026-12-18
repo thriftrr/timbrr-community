@@ -505,7 +505,7 @@
  }
 
  .milk-intro--hero .milk-intro__title {
-  font-size: clamp(44px, 6.875vw, 88px);
+  font-size: calc(clamp(44px, 6.875vw, 88px) * var(--site-heading-scale));
   line-height: 0.86;
  }
 
@@ -554,7 +554,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 36px;
+  font-size: calc(36px * var(--site-heading-scale));
   line-height: 0.9;
   letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;
@@ -571,7 +571,7 @@
  .milk-intro__note-small {
   margin: 0;
   font-family: var(--site-font-mono);
-  font-size: 10px;
+  font-size: calc(10 * var(--milk-u));
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--milk-paper-muted);
@@ -584,7 +584,7 @@
  }
 
  .milk-intro--giant .milk-intro__title {
-  font-size: clamp(120px, 18.4vw, 236px);
+  font-size: calc(clamp(120px, 18.4vw, 236px) * var(--site-heading-scale));
   line-height: 0.78;
   letter-spacing: -0.03em;
  }
@@ -639,7 +639,7 @@
 
  .milk-intro--quote .milk-intro__title {
   max-width: 13ch;
-  font-size: clamp(52px, 8.125vw, 104px);
+  font-size: calc(clamp(52px, 8.125vw, 104px) * var(--site-heading-scale));
   line-height: 0.86;
  }
 

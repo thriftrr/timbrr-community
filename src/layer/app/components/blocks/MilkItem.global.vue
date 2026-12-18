@@ -433,7 +433,7 @@
  }
 
  .milk-item .milk-item__name {
-  font-size: 56px;
+  font-size: calc(56px * var(--site-heading-scale));
   line-height: 0.9;
  }
 
@@ -441,7 +441,7 @@
   margin: 0;
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 28px;
+  font-size: calc(28px * var(--site-heading-scale));
   line-height: 1.2;
   color: var(--site-heading);
  }
@@ -735,23 +735,23 @@
   }
 
   .milk-item .milk-item__name {
-   font-size: 40px;
+   font-size: calc(40px * var(--site-heading-scale));
    line-height: 0.92;
   }
 
   .milk-item__price {
    flex: none;
-   font-size: 22px;
+   font-size: calc(22 * var(--milk-u));
   }
 
   .milk-item__specs {
    gap: 8px 18px;
    padding: 16px 0;
-   font-size: 13px;
+   font-size: calc(13 * var(--milk-u));
   }
 
   .milk-item__specs dt {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
   }
 
   .milk-item__hold {
@@ -770,7 +770,7 @@
   }
 
   .milk-item__how-row b {
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
   }
 
   .milk-item__story {
@@ -813,7 +813,7 @@
 
   .milk-item__bar-note {
    font-family: var(--site-font-mono);
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
    letter-spacing: 0.08em;
    text-transform: uppercase;
    color: var(--site-muted);
@@ -822,7 +822,7 @@
   .milk-item__bar-price {
    font-family: var(--site-font-mono);
    font-weight: 700;
-   font-size: 18px;
+   font-size: calc(18 * var(--milk-u));
    color: var(--site-heading);
   }
 

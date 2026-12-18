@@ -74,6 +74,8 @@
  }
 
  .milk-rates__card {
+  border-radius: var(--site-radius);
+  box-shadow: var(--site-shadow);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -114,7 +116,7 @@
  .milk-rates__price b {
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 40px;
+  font-size: calc(40px * var(--site-heading-scale));
   line-height: 1;
   color: var(--site-heading);
  }

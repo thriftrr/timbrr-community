@@ -169,7 +169,7 @@
 
  .milk-about__stat b {
   display: block;
-  font-size: 44px;
+  font-size: calc(44px * var(--site-heading-scale));
   line-height: 0.9;
  }
 
@@ -266,6 +266,8 @@
  }
 
  .milk-about__card {
+  border-radius: var(--site-radius);
+  box-shadow: var(--site-shadow);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -324,11 +326,11 @@
   }
 
   .milk-about__lead {
-   font-size: 19px;
+   font-size: calc(19 * var(--milk-u));
   }
 
   .milk-about__stat b {
-   font-size: 34px;
+   font-size: calc(34px * var(--site-heading-scale));
   }
  }
 

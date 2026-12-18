@@ -56,6 +56,7 @@
 
 <style>
  .milk-k-art {
+  border-radius: var(--site-radius);
   position: relative;
   display: block;
   width: 100%;
@@ -70,7 +71,7 @@
  .milk-k-art--r1x1 { aspect-ratio: 1 / 1; }
  .milk-k-art--r3x2 { aspect-ratio: 3 / 2; }
  .milk-k-art--r16x9 { aspect-ratio: 16 / 9; }
- .milk-k-art--rfill { height: 100%; }
+ .milk-k-art--rfill { height: 100%; border-radius: 0; }
 
  .milk-k-art--paper {
   background: var(--milk-paper-deep);

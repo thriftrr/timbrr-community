@@ -124,6 +124,7 @@
   gap: 12px;
   padding: 22px;
   border: 2px solid var(--site-border);
+  border-radius: var(--site-radius);
  }
 
  .milk-footer__pay p,
@@ -149,7 +150,7 @@
  .milk-footer__big {
   margin: 56px 0 0;
   font-family: var(--site-font-display);
-  font-weight: 900;
+  font-weight: var(--site-heading-weight);
   font-size: min(26vw, 330px);
   line-height: 0.78;
   letter-spacing: -0.03em;

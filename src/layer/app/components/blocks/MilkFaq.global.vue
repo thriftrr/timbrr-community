@@ -61,7 +61,7 @@
   display: block;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 20px;
+  font-size: calc(20px * var(--site-heading-scale));
   line-height: 1.05;
   letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;

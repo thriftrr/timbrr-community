@@ -191,7 +191,7 @@
   margin-top: auto;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 30px;
+  font-size: calc(30px * var(--site-heading-scale));
   line-height: 0.95;
   letter-spacing: -0.01em;
   text-transform: uppercase;
@@ -219,6 +219,7 @@
  }
 
  .milk-services__bar {
+  border-radius: var(--site-radius);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -268,7 +269,7 @@
 
   .milk-services__title {
    margin-top: 8px;
-   font-size: 26px;
+   font-size: calc(26px * var(--site-heading-scale));
   }
 
   .milk-services__bar {

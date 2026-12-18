@@ -79,16 +79,22 @@
   --milk-paper-deep: #dcd4c4;
   --milk-paper-field: #f6f2ea;
   --milk-tape: #cbbf96;
+  --milk-paper-line: #cfc6b4;
   --milk-paper-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.7);
-  --milk-t-label: 12px;
-  --milk-t-small: 14px;
+  /* Type follows the brand. Text sizes are steps of --milk-u, one design px
+     at the brand Body size (LUCI: 17px, so 1px), so the whole text scale
+     moves with Body size. Headings scale with Heading size. */
+  --milk-u: calc(var(--site-text-size) / 17);
+  --milk-t-label: calc(12 * var(--milk-u));
+  --milk-t-small: calc(14 * var(--milk-u));
   --milk-t-body: var(--site-text-size);
-  --milk-t-lead: 21px;
-  --milk-t-h3: 24px;
-  --milk-t-h2: clamp(34px, 3.75vw, 48px);
-  --milk-t-h1: clamp(44px, 5.625vw, 72px);
-  --milk-t-display: clamp(96px, 15.6vw, 200px);
-  --milk-space: clamp(64px, 8.75vw, 112px);
+  --milk-t-lead: calc(21 * var(--milk-u));
+  --milk-t-h3: calc(24px * var(--site-heading-scale));
+  --milk-t-h2: calc(clamp(34px, 3.75vw, 48px) * var(--site-heading-scale));
+  --milk-t-h1: calc(clamp(44px, 5.625vw, 72px) * var(--site-heading-scale));
+  --milk-t-display: calc(clamp(96px, 15.6vw, 200px) * var(--site-heading-scale));
+  /* Section spacing follows the brand Section spacing (×). */
+  --milk-space: calc(clamp(64px, 8.75vw, 112px) * var(--site-space-scale, 1));
   --milk-gutter: clamp(20px, 6.875vw, 88px);
   --milk-wall-w: clamp(64px, calc((100vw - var(--site-max)) / 2 - 24px), calc((100vw - 1152px) / 2));
  }
@@ -96,13 +102,12 @@
  /* ── The page behind the blocks ──
     A MILK page is the wall colour all the way down: between sections (wall
     blocks are see-through), past the end of a short page and under the
-    footer. The brand's --site-* variables reach the blocks from .tb-page's
-    own style; the head's :root copy can lose to site.css's defaults (#fff),
-    so html and body get the design's wall colour here. The platform's
+    footer, in the brand's Page colour (the head writes the brand on
+    :root:root, so html and body see it). The platform's
     "Report this site" line under the footer carries on the footer's dark. */
  html:has(.milk-k-block),
  html:has(.milk-k-block) body {
-  background: #0d0d0c;
+  background: var(--site-bg);
  }
 
  .tb-page:has(.milk-k-block) {
@@ -219,9 +224,10 @@
   display: inline-block;
   padding: 6px 8px 5px;
   border: 1.5px solid transparent;
+  border-radius: var(--site-control-radius);
   font-family: var(--site-font-mono);
   font-weight: 700;
-  font-size: 11px;
+  font-size: calc(11 * var(--milk-u));
   line-height: 1;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -376,7 +382,7 @@
    background: var(--site-surface);
    font-family: var(--site-font-mono);
    font-weight: 700;
-   font-size: 11px;
+   font-size: calc(11 * var(--milk-u));
    letter-spacing: 0.4em;
    text-transform: uppercase;
    white-space: nowrap;

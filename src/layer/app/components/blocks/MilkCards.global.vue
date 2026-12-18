@@ -104,6 +104,7 @@
  }
 
  .milk-cards__card {
+  border-radius: var(--site-radius);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -176,7 +177,7 @@
   place-items: center;
   border: 1.5px solid var(--site-muted);
   font-family: var(--site-font-mono);
-  font-size: 11px;
+  font-size: calc(11 * var(--milk-u));
   color: var(--site-muted);
  }
 
@@ -205,8 +206,8 @@
 
  .milk-cards__mark {
   font-family: var(--site-font-display);
-  font-weight: 900;
-  font-size: 16px;
+  font-weight: var(--site-heading-weight);
+  font-size: calc(16px * var(--site-heading-scale));
   line-height: 1.2;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -242,7 +243,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 22px;
+  font-size: calc(22px * var(--site-heading-scale));
   line-height: 1;
   text-transform: uppercase;
   color: var(--site-heading);
@@ -275,7 +276,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 20px;
+  font-size: calc(20px * var(--site-heading-scale));
   line-height: 0.9;
   letter-spacing: var(--site-heading-tracking);
   text-transform: uppercase;

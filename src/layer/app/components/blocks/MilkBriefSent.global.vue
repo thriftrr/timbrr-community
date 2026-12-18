@@ -123,7 +123,7 @@
  }
 
  .milk-sent__title {
-  font-size: clamp(52px, 7.5vw, 96px);
+  font-size: calc(clamp(52px, 7.5vw, 96px) * var(--site-heading-scale));
   line-height: 0.9;
   white-space: pre-line;
  }
@@ -199,7 +199,7 @@
   grid-template-columns: 130px minmax(0, 1fr);
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #cfc6b4;
+  border-bottom: 1px solid var(--milk-paper-line);
   line-height: 1.5;
  }
 

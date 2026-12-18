@@ -77,6 +77,8 @@
  }
 
  .milk-signup__box {
+  border-radius: var(--site-radius);
+  box-shadow: var(--site-shadow);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.29fr);
   gap: 76px;
@@ -94,7 +96,7 @@
  }
 
  .milk-signup__title {
-  font-size: 36px;
+  font-size: calc(36px * var(--site-heading-scale));
   line-height: 0.9;
  }
 
@@ -169,7 +171,7 @@
   }
 
   .milk-signup__title {
-   font-size: 30px;
+   font-size: calc(30px * var(--site-heading-scale));
   }
 
   .milk-signup__form {

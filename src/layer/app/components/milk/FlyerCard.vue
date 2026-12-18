@@ -254,7 +254,7 @@
 
  .milk-flyer__stamp--sold {
   padding: 8px 12px 7px;
-  font-size: 14px;
+  font-size: calc(14 * var(--milk-u));
  }
 
  .milk-flyer__meta {
@@ -276,7 +276,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 20px;
+  font-size: calc(20px * var(--site-heading-scale));
   line-height: 1;
   letter-spacing: -0.01em;
   text-transform: uppercase;

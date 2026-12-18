@@ -640,7 +640,7 @@
  }
 
  .milk-bag__total b {
-  font-size: 40px;
+  font-size: calc(40px * var(--site-heading-scale));
   line-height: 1;
   letter-spacing: 0;
  }

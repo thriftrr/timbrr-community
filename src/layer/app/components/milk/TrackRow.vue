@@ -118,7 +118,7 @@
   overflow: hidden;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: 20px;
+  font-size: calc(20px * var(--site-heading-scale));
   line-height: 1;
   text-transform: uppercase;
   text-overflow: ellipsis;
@@ -160,7 +160,7 @@
   margin: 0;
   padding: 9px 12px;
   border: 2px solid var(--site-heading);
-  border-radius: 0;
+  border-radius: var(--site-control-radius);
   background: transparent;
   font-family: var(--site-font-mono);
   font-weight: 700;
