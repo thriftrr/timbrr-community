@@ -605,6 +605,39 @@
   border-bottom-color: var(--milk-red);
  }
 
+ /* Stash: the same hover as the CTA (red words, red rule under them), and the bag lifts. */
+ .milk-header .milk-header__bag .milk-header__word {
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+ }
+
+ .milk-header .milk-header__bag svg {
+  transition: transform 0.15s ease, color 0.15s ease;
+ }
+
+ .milk-header .milk-header__bag:hover,
+ .milk-header .milk-header__bag:focus-visible {
+  color: var(--milk-red-text);
+ }
+
+ .milk-header .milk-header__bag:hover .milk-header__word,
+ .milk-header .milk-header__bag:focus-visible .milk-header__word {
+  border-bottom-color: var(--milk-red);
+ }
+
+ .milk-header .milk-header__bag:hover svg,
+ .milk-header .milk-header__bag:focus-visible svg {
+  transform: translateY(-2px) rotate(-4deg);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .milk-header .milk-header__bag:hover svg,
+  .milk-header .milk-header__bag:focus-visible svg {
+   transform: none;
+  }
+ }
+
  .milk-header__count {
   display: inline-grid;
   place-items: center;

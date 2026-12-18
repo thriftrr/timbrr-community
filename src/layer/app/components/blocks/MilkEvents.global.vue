@@ -18,6 +18,8 @@
  const fromCollection = computed(() => props.data.from === 'collection');
  const { entries, standIn } = await useMilkEntries(() => (fromCollection.value ? props.data.source : null), MILK_EVENT_KEYS);
  useMilkReadOnly(fromCollection);
+ const route = useRoute();
+ const trimPath = (path) => String(path ?? '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
  const today = milkToday(site?.value?.details?.timezone || 'America/Chicago');
  const d = computed(() => {
   const data = props.data;
@@ -27,13 +29,18 @@
    const one = milkCurrentEntry(entries.value, data.current, { canvas: Boolean(canvas) });
    return { ...data, feature: one ? milkEventFeature(one, data.feature) : off, items: [], about: one ? milkRich(one, 'about') : null };
   }
-  const list = milkEventsWhen(entries.value, today, data.past);
+  // On an event's own page a list leaves that event out ("More coming up").
+  const here = trimPath(route.path);
+  const list = milkEventsWhen(entries.value, today, data.past).filter((entry) => !entry?.path || trimPath(entry.path) !== here);
   const lead = data.feature?.on && !data.past ? (list.find((entry) => milkSwitch(entry, 'featured')) ?? list[0] ?? null) : null;
   const rest = list.filter((entry) => entry !== lead);
   return { ...data, feature: lead ? milkEventFeature(lead, data.feature) : off, items: (data.max > 0 ? rest.slice(0, data.max) : rest).map((entry) => milkEventRow(entry, { action: data.action_label })) };
  });
 
  const feature = computed(() => (d.value.feature?.on ? d.value.feature : null));
+ const onItsPage = computed(() => hasWords(d.value.current));
+ const detailsTo = computed(() => (onItsPage.value ? '' : safeHref(feature.value?.to) || ''));
+ const backTo = computed(() => (onItsPage.value && hasWords(d.value.back_label) ? safeHref(d.value.back_to) || '' : ''));
  const rows = computed(() => (d.value.items ?? []).map((item, index) => ({ item, index, href: safeHref(item.to) })).filter(({ item }) => canvas || hasWords(item.title) || hasWords(item.date)));
  const tags = computed(() => (feature.value?.tags ?? []).map((tag, index) => ({ tag, index })).filter(({ tag, index }) => shows(`feature.tags.${index}.text`, tag.text)));
  const facts = computed(() => (feature.value?.facts ?? []).map((fact, index) => ({ fact, index })).filter(({ fact }) => canvas || hasWords(fact.label) || hasWords(fact.value)));
@@ -112,6 +119,10 @@
 <template>
  <MilkKitBlock class="milk-events" :class="{ 'milk-events--feature': feature, 'milk-events--past': d.past, 'milk-events--swipe': d.phone === 'swipe' }" :wall="d.wall">
   <div class="milk-k-wrap">
+   <p v-if="(backTo && !canvas) || (canvas && onItsPage && shows('back_label', d.back_label))" class="milk-events__back">
+    <NuxtLink v-if="!canvas" :to="backTo" class="milk-k-link"><TbText :data="d" field="back_label" /></NuxtLink>
+    <TbText v-else :data="d" field="back_label" class="milk-k-link" />
+   </p>
    <MilkKitPaper v-if="feature" tag="article" :tilt="-0.6" tape="corners" class="milk-events__flyer">
     <MilkKitArt :image="feature.image" field="feature.image" :kind="feature.art_kind" tone="red" ratio="4x5" :caption="feature.art_caption" :alt="feature.title" sizes="(min-width: 1100px) 420px, 90vw" class="milk-events__poster" />
     <div class="milk-events__about">
@@ -128,6 +139,7 @@
       </template>
      </dl>
      <div class="milk-events__buttons">
+      <MilkKitButton v-if="(detailsTo || (canvas && !onItsPage)) && shows('details_label', d.details_label)" :to="detailsTo" :data="d" field="details_label" />
       <MilkKitButton v-if="shows('feature.calendar_label', feature.calendar_label)" tone="ink" type="button" :arrow="false" :disabled="!canvas && !canCalendar" :data="d" field="feature.calendar_label" @click="calendar" />
       <MilkKitButton v-if="shows('feature.directions_label', feature.directions_label) && (directions || canvas)" tone="ink" :to="feature.directions_to" :new-tab="feature.directions_to_new_tab ?? null" :data="d" field="feature.directions_label" />
      </div>
@@ -161,6 +173,10 @@
 </template>
 
 <style>
+ .milk-events__back {
+  margin: 0 0 28px;
+ }
+
  .milk-k-block.milk-events {
   padding-top: var(--site-space-above, 0px);
  }

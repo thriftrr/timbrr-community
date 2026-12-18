@@ -113,7 +113,7 @@ export default defineBlock({
   meta: z.string().max(160).default(''),
   draft_note: z.string().max(240).default(''),
   tabs: z
-   .array(z.object({ label: z.string().max(40).default(''), count: z.string().max(8).default(''), to: z.string().max(2000).default('') }))
+   .array(z.object({ label: z.string().max(40).default(''), count: z.string().max(8).default(''), to: z.string().max(2000).default(''), match: z.array(z.string().max(200)).max(8).default([]) }))
    .max(8)
    .default([]),
   strip: z.string().max(200).default(''),
@@ -156,6 +156,7 @@ export default defineBlock({
     { key: 'label', label: 'Label', widget: 'text', inline: true, placeholder: 'One-off clothing' },
     { key: 'count', label: 'Count', widget: 'text', inline: true, placeholder: '5' },
     { key: 'to', label: 'Goes to', widget: 'text', link: true, placeholder: '/wear/one-offs or #prints' },
+    { key: 'match', label: 'Also current on', widget: 'tags', placeholder: '/art', help: 'Other pages this tab is underlined on, by exact path, as /art for Originals.' },
    ],
   },
   { key: 'strip', label: 'Buying note', widget: 'text', inline: true, when: { layout: WITH_PARTS }, help: 'A typed line under the tabs. The words before the first colon are bold.' },

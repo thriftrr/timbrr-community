@@ -144,7 +144,7 @@ assert.equal(milkProductItem({ title: 'Saint', fields: [f('kind', 'select', 'ori
 assert.deepEqual(one.tags, [{ text: '1 of 1', tone: 'brand' }]);
 assert.equal(one.back_to, '/wear/one-offs');
 assert.equal(one.gallery.length, 1, 'no photos: one stand-in');
-assert.equal(milkProductItem(print, 'art', {}).crumbs[1].to, '/art#prints');
+assert.equal(milkProductItem(print, 'art', {}).crumbs[1].to, '/art/prints');
 assert.equal(milkProductItem({ title: 'Sold one', fields: [f('state', 'select', 'sold'), f('kind', 'select', 'original')] }, 'art', {}).sold, true);
 
 // ── Events ──
