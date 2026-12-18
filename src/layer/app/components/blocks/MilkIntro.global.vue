@@ -157,7 +157,9 @@
  const note = computed(() => props.data.note ?? {});
  const hasNote = computed(() => ['hero', 'giant'].includes(layout.value) && ['eyebrow', 'title', 'text'].some((key) => shows(`note.${key}`, note.value[key])));
  const photo = computed(() => Boolean(safeSrc(props.data.image?.src)));
- const back = computed(() => (parts.value && shows('back_label', props.data.back_label) ? linkTo(props.data.back_to, props.data.back_to_new_tab) : null));
+ // The breadcrumb (as on the item pages) wins over the older back link.
+ const hasCrumbs = computed(() => parts.value && (props.data.crumbs ?? []).some((crumb) => canvas || hasWords(crumb?.label)));
+ const back = computed(() => (parts.value && !hasCrumbs.value && shows('back_label', props.data.back_label) ? linkTo(props.data.back_to, props.data.back_to_new_tab) : null));
 </script>
 
 <template>
@@ -179,7 +181,8 @@
   <div class="milk-k-wrap milk-intro__wrap">
    <div class="milk-intro__top">
     <div class="milk-intro__main">
-     <component :is="back.is" v-if="back" v-bind="back.attrs" class="milk-intro__back"><span aria-hidden="true">← </span><TbText :data="data" field="back_label" /></component>
+     <MilkKitCrumbs v-if="hasCrumbs" :data="data" class="milk-intro__crumbs" />
+     <component :is="back.is" v-else-if="back" v-bind="back.attrs" class="milk-intro__back"><span aria-hidden="true">← </span><TbText :data="data" field="back_label" /></component>
      <MilkKitEyebrow v-if="layout !== 'giant' || shows('eyebrow', data.eyebrow)" :data="data" field="eyebrow" />
      <component :is="heading" v-if="layout === 'quote'" class="milk-k-h milk-intro__title" :style="wordStyle">
       <span class="milk-intro__bracket" aria-hidden="true">[</span><TbText :data="data" field="title" /><span class="milk-intro__bracket" aria-hidden="true">]</span>

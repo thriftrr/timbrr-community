@@ -82,7 +82,6 @@
  };
 
  // ── Words ──
- const crumbs = computed(() => (d.value.crumbs ?? []).flatMap((crumb, index) => (canvas || hasWords(crumb.label) ? [{ crumb, index }] : [])));
  const tags = computed(() => (d.value.tags ?? []).flatMap((tag, index) => (canvas || hasWords(tag.text) ? [{ tag, index }] : [])));
  const specs = computed(() => (d.value.specs ?? []).flatMap((spec, index) => (canvas || hasWords(spec.value) ? [{ spec, index }] : [])));
  const delivery = computed(() => (d.value.delivery ?? []).flatMap((row, index) => (canvas || hasWords(row.text) ? [{ row, index }] : [])));
@@ -207,13 +206,7 @@
   </div>
 
   <div class="milk-k-wrap">
-   <nav v-if="crumbs.length" class="milk-item__crumbs" aria-label="Breadcrumb">
-    <template v-for="({ crumb, index }, at) in crumbs" :key="index">
-     <span v-if="at > 0" class="milk-item__sep" :class="{ 'milk-item__last': at === crumbs.length - 1 }" aria-hidden="true"> / </span>
-     <b v-if="at === crumbs.length - 1" class="milk-item__last" aria-current="page"><TbText :data="d" :field="`crumbs.${index}.label`" /></b>
-     <component :is="linkTo(crumb.to, crumb.to_new_tab).is" v-else v-bind="linkTo(crumb.to, crumb.to_new_tab).attrs" class="milk-item__crumb"><TbText :data="d" :field="`crumbs.${index}.label`" /></component>
-    </template>
-   </nav>
+   <MilkKitCrumbs :data="d" class="milk-item__crumbs" />
 
    <div class="milk-item__grid">
     <!-- Wide: the big photo and the thumbnails -->
@@ -360,29 +353,6 @@
  .milk-item {
   padding-top: var(--site-space-above, 40px);
   padding-bottom: var(--site-space-below, clamp(56px, 7.5vw, 96px));
- }
-
- /* ── Breadcrumb ── */
- .milk-item__crumbs {
-  font-family: var(--site-font-mono);
-  font-size: var(--milk-t-label);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--site-muted);
- }
-
- .milk-item__crumb {
-  color: var(--site-muted);
-  text-decoration: none;
- }
-
- .milk-item__crumb:hover {
-  color: var(--site-heading);
- }
-
- .milk-item__crumbs b {
-  font-weight: 700;
-  color: var(--site-heading);
  }
 
  /* ── The two columns ── */
@@ -746,11 +716,6 @@
 
   .milk-item__crumbs {
    margin-top: 24px;
-   font-size: 11px;
-  }
-
-  .milk-item__last {
-   display: none;
   }
 
   .milk-item__grid {

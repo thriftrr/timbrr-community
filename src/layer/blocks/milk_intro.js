@@ -10,7 +10,7 @@ import { defineBlock, imageSchema } from '../schema/define.js';
 // pages or anchors, the "How buying works" strip and filter chips that the
 // Flyer wall listens to.
 const note = (fields = {}) => ({ eyebrow: '', title: '', text: '', button_label: '', button_to: '', small: '', ...fields });
-const NONE = { tabs: [], strip: '', chips: [], back_label: '', back_to: '', meta: '', draft_note: '', wall: false, image: { src: '', alt: '' }, note: note() };
+const NONE = { tabs: [], strip: '', chips: [], crumbs: [], back_label: '', back_to: '', meta: '', draft_note: '', wall: false, image: { src: '', alt: '' }, note: note() };
 const WITH_PARTS = ['split', 'stack', 'hero'];
 
 export default defineBlock({
@@ -132,13 +132,30 @@ export default defineBlock({
    })
    .default(note()),
   image: imageSchema.default({ src: '', alt: '' }),
+  crumbs: z
+   .array(z.object({ label: z.string().max(60).default(''), to: z.string().max(2000).default('') }))
+   .max(5)
+   .default([]),
   back_label: z.string().max(60).default(''),
   back_to: z.string().max(2000).default(''),
   wall: z.boolean().default(false),
  }),
  fields: [
-  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, placeholder: 'Back to Wear', when: { layout: WITH_PARTS } },
-  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, when: { layout: WITH_PARTS, back_label: { filled: true } } },
+  {
+   key: 'crumbs',
+   label: 'Breadcrumb',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 5,
+   when: { layout: WITH_PARTS },
+   help: 'As on the item pages: "Art / Commissions / Commission a piece". The last one is this page (bold, hidden on phones). Shown instead of the back link.',
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', inline: true },
+    { key: 'to', label: 'Goes to', widget: 'text', link: true },
+   ],
+  },
+  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, placeholder: 'Back to Wear', when: { layout: WITH_PARTS, crumbs: { filled: false } } },
+  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, when: { layout: WITH_PARTS, crumbs: { filled: false }, back_label: { filled: true } } },
   { key: 'eyebrow', label: 'Eyebrow', widget: 'text', inline: true, placeholder: 'Wear' },
   { key: 'title', label: 'Heading', widget: 'textarea', inline: true, help: 'The page’s main heading. A new line breaks it there.' },
   { key: 'lead', label: 'Lead', widget: 'textarea', inline: true, when: { layout: WITH_PARTS } },
@@ -222,11 +239,13 @@ export default defineBlock({
   ],
   note: note(),
   image: { src: '', alt: '' },
+  crumbs: [],
   back_label: '',
   back_to: '',
   wall: false,
  },
  wys: {
+  'crumbs.*.label': [],
   back_label: [],
   eyebrow: [],
   title: [],

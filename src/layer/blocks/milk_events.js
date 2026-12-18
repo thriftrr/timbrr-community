@@ -105,6 +105,10 @@ export default defineBlock({
   // a list (Jon, 18 Dec: "these should be their own detail pages"), and on
   // the event's page a way back.
   details_label: text(40, 'Details'),
+  crumbs: z
+   .array(z.object({ label: z.string().max(60).default(''), to: z.string().max(2000).default('') }))
+   .max(5)
+   .default([]),
   back_label: text(60),
   back_to: text(2000),
   eyebrow: text(60),
@@ -236,8 +240,20 @@ export default defineBlock({
    ],
   },
   { key: 'details_label', label: 'Details button', widget: 'text', inline: true, help: 'On the flyer, to the event’s own page. Not on the event’s page itself.' },
-  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, placeholder: '← All news & events', help: 'On an event’s page, above the flyer. Empty: none.' },
-  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, placeholder: '/news', when: { back_label: { filled: true } } },
+  {
+   key: 'crumbs',
+   label: 'Breadcrumb',
+   widget: 'items',
+   itemLabel: 'label',
+   max: 5,
+   help: 'On an event’s page, above the flyer, as on the item pages: "News & events / Live painting + set". Leave the last label empty in the Events page design and it says the event’s title. Shown instead of the back link.',
+   subfields: [
+    { key: 'label', label: 'Label', widget: 'text', inline: true },
+    { key: 'to', label: 'Goes to', widget: 'text', link: true },
+   ],
+  },
+  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, placeholder: '← All news & events', help: 'On an event’s page, above the flyer. Empty: none.', when: { crumbs: { filled: false } } },
+  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, placeholder: '/news', when: { crumbs: { filled: false }, back_label: { filled: true } } },
  ],
  defaults: {
   eyebrow: 'Next up',
@@ -255,6 +271,7 @@ export default defineBlock({
   ],
  },
  wys: {
+  'crumbs.*.label': [],
   eyebrow: [],
   title: [],
   aside: [],
