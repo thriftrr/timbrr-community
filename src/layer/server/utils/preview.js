@@ -57,7 +57,12 @@ export function gateUrl(event, { slug, kind }, next) {
 // Whether the token opens the site: true, false, or null when the studio
 // can't be asked, which serves nothing. A pass from a preview link
 // (docs/people.md in the studio) also sets event.context.timbrrPreviewLink
-// to { path, expiresAt }, for the banner.
+// to { path, expiresAt }, for the banner. A visit the studio calls `quiet`
+// (a guest on a try or outreach preview: an owner looking round a draft we
+// built for them, or the one-time pass that takes the preview's screenshots),
+// or a read-only link, sets event.context.timbrrPreviewQuiet: the site is
+// drawn alone, with no note, comments or Edit (server/plugins/preview-banner.js).
+// An older studio sends no `quiet`, which is the same as false.
 export async function previewAllowed(event, slug, token) {
  if (!token) return false;
  try {
@@ -68,6 +73,7 @@ export async function previewAllowed(event, slug, token) {
   if (res.status === 200) {
    const body = await res.json().catch(() => null);
    if (body?.link) event.context.timbrrPreviewLink = body.link;
+   if (previewQuiet(body)) event.context.timbrrPreviewQuiet = true;
    return true;
   }
   if (res.status === 401) return false;
@@ -76,6 +82,11 @@ export async function previewAllowed(event, slug, token) {
   console.error(`[timbrr] Couldn't check access to ${slug} with the studio: ${error.message}`);
   return null;
  }
+}
+
+// Whether the studio's answer to an access check says to draw the site alone.
+export function previewQuiet(body) {
+ return body?.quiet === true || body?.link?.readOnly === true;
 }
 
 // Swap a one-time code for the token, as { token, maxAge }, or null.
