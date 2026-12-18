@@ -40,6 +40,7 @@ const FEATURE_OFF = {
  calendar_label: 'Add to calendar',
  directions_label: 'Directions',
  directions_to: '',
+ to: '',
 };
 
 export default defineBlock({
@@ -100,6 +101,12 @@ export default defineBlock({
   current: z.string().max(200).default(''),
   max: z.int().min(0).max(24).default(0),
   action_label: text(30, 'Details'),
+  // The flyer's own page (an event from the collection): a Details button on
+  // a list (Jon, 18 Dec: "these should be their own detail pages"), and on
+  // the event's page a way back.
+  details_label: text(40, 'Details'),
+  back_label: text(60),
+  back_to: text(2000),
   eyebrow: text(60),
   title: text(120),
   aside: text(120),
@@ -131,6 +138,7 @@ export default defineBlock({
     calendar_label: text(40),
     directions_label: text(40),
     directions_to: text(2000),
+    to: text(2000),
    })
    .default(FEATURE_OFF),
   items: z
@@ -225,8 +233,12 @@ export default defineBlock({
     { key: 'calendar_label', label: 'Calendar button', widget: 'text', inline: true, when: { on: true }, help: 'Needs the date above.' },
     { key: 'directions_label', label: 'Directions button', widget: 'text', inline: true, when: { on: true } },
     { key: 'directions_to', label: 'Directions link', widget: 'text', link: true, placeholder: 'https://maps.google.com/…', when: { on: true } },
+    { key: 'to', label: 'Details link', widget: 'text', link: true, placeholder: '/news/live-painting-set', when: { on: true }, help: 'From the collection: the event’s own page.' },
    ],
   },
+  { key: 'details_label', label: 'Details button', widget: 'text', inline: true, help: 'On the flyer, to the event’s own page. Not on the event’s page itself.' },
+  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, placeholder: '← All news & events', help: 'On an event’s page, above the flyer. Empty: none.' },
+  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, placeholder: '/news', when: { back_label: { filled: true } } },
  ],
  defaults: {
   eyebrow: 'Next up',
@@ -261,5 +273,7 @@ export default defineBlock({
   'feature.facts.*.value': [],
   'feature.calendar_label': [],
   'feature.directions_label': [],
+  details_label: [],
+  back_label: [],
  },
 });

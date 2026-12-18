@@ -126,7 +126,7 @@ const STATE_TAG = { new: { text: 'New', tone: 'brand' }, oneofone: { text: '1 of
 // breadcrumb and the back link on its page.
 export const MILK_CATEGORY_PAGES = {
  wear: { label: 'Wear', to: '/wear', categories: { 'Tees & hoodies': '/wear', 'One-offs': '/wear/one-offs', Stickers: '/wear/stickers' } },
- art: { label: 'Art', to: '/art', categories: { Originals: '/art#originals', Prints: '/art#prints' } },
+ art: { label: 'Art', to: '/art', categories: { Originals: '/art/originals', Prints: '/art/prints' } },
 };
 
 function productArt(entry) {
@@ -326,6 +326,7 @@ export function milkEventFeature(entry, feature = {}) {
   // The event's tickets or RSVP link takes the second button.
   directions_to: milkAddress(entry, 'tickets') || feature.directions_to || '',
   directions_label: (milkAddress(entry, 'tickets') && milkText(entry, 'link_label')) || feature.directions_label || '',
+  to: String(entry?.path ?? ''),
  };
 }
 

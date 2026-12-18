@@ -42,7 +42,9 @@
  const current = computed(() => {
   const list = tabs.value;
   const here = trim(route.path);
-  const byPath = list.find(({ tab }) => !String(tab.to).startsWith('#') && trim(String(tab.to).split(/[?#]/)[0]) === here);
+  const byPath =
+   list.find(({ tab }) => !String(tab.to).startsWith('#') && trim(String(tab.to).split(/[?#]/)[0]) === here) ??
+   list.find(({ tab }) => (tab.match ?? []).some((path) => String(path).startsWith('/') && trim(path) === here));
   if (byPath) return byPath.index;
   const hashes = list.filter(({ tab }) => String(tab.to).startsWith('#'));
   if (!hashes.length) return -1;
