@@ -113,7 +113,7 @@ export default defineBlock({
   meta: z.string().max(160).default(''),
   draft_note: z.string().max(240).default(''),
   tabs: z
-   .array(z.object({ label: z.string().max(40).default(''), count: z.string().max(8).default(''), to: z.string().max(2000).default(''), match: z.array(z.string().max(200)).max(8).default([]) }))
+   .array(z.object({ label: z.string().max(40).default(''), count: z.string().max(8).default(''), to: z.string().max(2000).default(''), match: z.array(z.string().max(200)).max(8).default([]), panel: z.string().max(60).default('') }))
    .max(8)
    .default([]),
   strip: z.string().max(200).default(''),
@@ -157,6 +157,7 @@ export default defineBlock({
     { key: 'count', label: 'Count', widget: 'text', inline: true, placeholder: '5' },
     { key: 'to', label: 'Goes to', widget: 'text', link: true, placeholder: '/wear/one-offs or #prints' },
     { key: 'match', label: 'Also current on', widget: 'tags', placeholder: '/art', help: 'Other pages this tab is underlined on, by exact path, as /art for Originals.' },
+    { key: 'panel', label: 'Shows section', widget: 'text', inline: true, placeholder: 'prints', help: 'The anchor of the section on this page that this tab shows. With panels, a tab swaps the section in place and changes the address without loading a page; the other panels hide. Every address a tab goes to must be a page with the same sections.' },
    ],
   },
   { key: 'strip', label: 'Buying note', widget: 'text', inline: true, when: { layout: WITH_PARTS }, help: 'A typed line under the tabs. The words before the first colon are bold.' },
