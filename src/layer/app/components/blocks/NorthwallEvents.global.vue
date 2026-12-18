@@ -826,7 +826,7 @@
 
  .nw-ev__name {
   font-family: var(--site-font-display);
-  font-weight: 600;
+  font-weight: var(--site-heading-weight);
   font-size: 1.25rem;
   line-height: 1.25;
   color: var(--site-heading);
@@ -973,7 +973,7 @@
  }
 
  .nw-ev__sheet::backdrop {
-  background: rgb(30 24 26 / 0.55);
+  background: color-mix(in srgb, var(--site-dark) 65%, transparent);
  }
 
  .nw-ev__sheetin {
@@ -1138,7 +1138,7 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--site-bg, #fff);
  }
 
  .nw-ev__loading {

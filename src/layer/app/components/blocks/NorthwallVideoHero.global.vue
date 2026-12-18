@@ -194,7 +194,7 @@
  /* Small caps over a busy photo: a soft shadow keeps them readable. */
  .nw-vhero .tb-eyebrow {
   margin-bottom: 14px;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  text-shadow: 0 1px 3px color-mix(in srgb, var(--site-dark) 70%, transparent);
  }
 
  .nw-vhero .nw-vhero__headline {

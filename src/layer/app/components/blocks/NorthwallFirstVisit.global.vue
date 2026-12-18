@@ -128,16 +128,22 @@
  /* The page's own colors, kept on the block's root before a Brand or Dark
     band repaints the --site-* variables for what's inside (site.css, § The
     look of a block). Cards and the picture's frame keep them, so they stay
-    paper on any band; the hard offset shadow is the gym's own (as
+    paper on any band; the hard offset shadow is the page's heading color (as
     northwall_prices_visit). Route, List and Timeline take the band's. */
  .nw-fv {
   --nw-fv-paper: var(--site-bg);
   --nw-fv-ink: var(--site-heading);
   --nw-fv-body: var(--site-body);
   --nw-fv-edge: var(--site-eyebrow);
-  --nw-fv-shadow: 8px 8px 0 var(--nw-fv-edge);
+  --nw-fv-drop: var(--nw-fv-ink);
+  --nw-fv-shadow: 5px 5px 0 var(--nw-fv-drop);
   --nw-fv-mark: 72px;
   --nw-fv-gap: clamp(28px, 3vw, 48px);
+ }
+
+ /* On the charcoal band a charcoal shadow would vanish: the brand color. */
+ .nw-fv.tb-look--dark {
+  --nw-fv-drop: var(--site-accent);
  }
 
  .nw-fv[hidden] {
@@ -232,7 +238,7 @@
  .nw-fv__number {
   position: relative;
   font-family: var(--site-font-display);
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   line-height: 1;
   letter-spacing: -0.03em;
  }
@@ -258,7 +264,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-size: clamp(19px, 0.6vw + 16px, 24px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--site-heading);
@@ -347,7 +353,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(18px, 2.2vw, 28px);
   /* Room for the shadow, so the row ends where the page's measure does. */
-  padding: 0 8px 8px 0;
+  padding: 0 5px 5px 0;
  }
 
  .nw-fv--cards.nw-fv--1 .nw-fv__steps {
@@ -386,7 +392,7 @@
 
  .nw-fv--cards .nw-fv__number {
   font-size: clamp(52px, 3.4vw + 26px, 72px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 0.95;
  }
 
@@ -472,13 +478,13 @@
   width: 56px;
   height: 56px;
   margin-bottom: 22px;
-  border: 2px solid var(--site-eyebrow);
+  border: 2px solid var(--site-heading);
   border-radius: 50%;
   color: var(--site-heading);
  }
 
  .nw-fv--timeline .nw-fv__step:first-child .nw-fv__marker {
-  background: var(--site-eyebrow);
+  background: var(--site-heading);
   color: var(--site-bg);
  }
 
@@ -514,7 +520,7 @@
  /* ── With a picture: a framed photo, the note pinned to its corner ── */
  .nw-fv__picture {
   position: relative;
-  padding: 0 10px 10px 0;
+  padding: 0 8px 8px 0;
  }
 
  .nw-fv .nw-fv__photo {
@@ -522,7 +528,7 @@
   width: 100%;
   border: 2px solid var(--nw-fv-ink);
   border-radius: var(--site-radius);
-  box-shadow: 10px 10px 0 var(--nw-fv-edge);
+  box-shadow: 8px 8px 0 var(--nw-fv-drop);
   object-fit: cover;
  }
 
@@ -535,7 +541,7 @@
   border: 2px solid var(--nw-fv-ink);
   padding: 14px 18px;
   background: var(--nw-fv-paper);
-  box-shadow: 6px 6px 0 var(--nw-fv-ink);
+  box-shadow: var(--nw-fv-shadow);
   font-size: 15px;
   line-height: 1.45;
   color: var(--nw-fv-ink);
@@ -584,7 +590,7 @@
   }
 
   .nw-fv--cards .nw-fv__step {
-   box-shadow: 5px 5px 0 var(--nw-fv-edge);
+   box-shadow: var(--nw-fv-shadow);
   }
 
   .nw-fv--route .nw-fv__copy {

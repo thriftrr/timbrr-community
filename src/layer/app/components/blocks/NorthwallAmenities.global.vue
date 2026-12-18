@@ -142,7 +142,7 @@
  .nw-am__title {
   font-family: var(--site-font-display);
   font-size: clamp(17px, 0.4vw + 15px, 19px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1.25;
   color: var(--site-heading);
  }

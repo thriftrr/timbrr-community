@@ -233,19 +233,26 @@
 </template>
 
 <style>
- /* The page's own eyebrow color, kept on the block's root before a Brand or
+ /* The page's own colors, kept on the block's root before a Brand or
     Dark band repaints the --site-* variables for what's inside (site.css,
-    § The look of a block). A card's hard offset shadow is drawn in it, so
-    it's the gym's own on any band, like Prices & visit's tiles. */
+    § The look of a block). A card's hard offset shadow is the page's heading
+    color, so it's the same on any band; on a charcoal card, or the charcoal
+    band, where charcoal would vanish, it's the brand color. */
  .nw-carousel {
   --nw-c-edge: var(--site-eyebrow);
-  --nw-c-shadow: 6px 6px 0 var(--nw-c-edge);
   --nw-c-paper: var(--site-bg);
   --nw-c-heading: var(--site-heading);
+  --nw-c-drop: var(--nw-c-heading);
+  --nw-c-shadow: 8px 8px 0 var(--nw-c-drop);
   --nw-c-body: var(--site-body);
   --nw-c-muted: var(--site-muted);
   --nw-c-link: var(--site-accent);
   --nw-c-border: var(--site-border);
+ }
+
+ .nw-carousel--charcoal,
+ .nw-carousel.tb-look--dark {
+  --nw-c-drop: var(--nw-c-link);
  }
 
  .nw-carousel__empty {

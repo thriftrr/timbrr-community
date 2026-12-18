@@ -285,7 +285,7 @@
  .nw-psheet__price {
   margin: 0;
   font-family: var(--site-font-display);
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   font-size: 2.1rem;
   line-height: 1.1;
  }

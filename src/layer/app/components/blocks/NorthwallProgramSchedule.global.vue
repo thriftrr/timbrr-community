@@ -142,7 +142,7 @@
 
  .nw-psched__name {
   font-family: var(--site-font-display);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   font-size: 1.1rem;
   color: var(--site-heading);
  }
@@ -201,7 +201,7 @@
  .nw-psched__prices td {
   padding-left: 16px;
   font-family: var(--site-font-display);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   font-size: 1.1rem;
   text-align: right;
   white-space: nowrap;

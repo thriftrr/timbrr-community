@@ -321,7 +321,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-size: clamp(17px, 0.4vw + 14.5px, 19px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1.3;
   color: var(--site-heading);
  }
@@ -372,7 +372,7 @@
   padding: clamp(26px, 3.2vw, 44px);
   background: var(--site-accent);
   color: var(--nw-rate-ink);
-  box-shadow: clamp(8px, 1vw, 14px) clamp(8px, 1vw, 14px) 0 color-mix(in srgb, var(--site-accent) 16%, var(--site-bg));
+  box-shadow: 8px 8px 0 var(--site-heading);
  }
 
  .tb-in-column .nw-rate__card {
@@ -516,7 +516,7 @@
 
  .nw-rate__amount {
   font-size: clamp(52px, 3vw + 38px, 72px);
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   line-height: 1;
   letter-spacing: -0.03em;
  }
@@ -586,7 +586,7 @@
  .nw-rate__row-amount {
   font-family: var(--site-font-display);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
  }
 
  .nw-rate__period {
@@ -625,7 +625,7 @@
 
  /* On the blue, the brand's solid button turns white with blue words. */
  .nw-rate .tb-button--solid {
-  --tb-button-fill: color-mix(in srgb, var(--site-accent) 12%, #fff);
+  --tb-button-fill: color-mix(in srgb, var(--site-accent) 12%, var(--nw-rate-ink));
   background-color: var(--nw-rate-ink);
   color: var(--site-accent);
  }
@@ -708,7 +708,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-size: clamp(26px, 1.2vw + 18px, 34px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--site-heading);

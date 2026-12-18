@@ -168,7 +168,7 @@
   margin: 0;
   font-family: var(--site-font-display);
   font-size: clamp(21px, 0.6vw + 18px, 26px);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1.15;
   color: var(--site-heading);
  }
@@ -193,7 +193,7 @@
  }
 
  .nw-rm__fact-value {
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   color: var(--site-heading);
  }
 
@@ -262,7 +262,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgb(30 24 26 / 0) 55%, rgb(30 24 26 / 0.72));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--site-dark) 0%, transparent) 55%, color-mix(in srgb, var(--site-dark) 82%, transparent));
  }
 
  .nw-rm--plan .nw-rm__photo .nw-rm__size {
@@ -270,7 +270,7 @@
   left: 20px;
   bottom: 16px;
   z-index: 1;
-  color: #fff;
+  color: var(--site-dark-ink);
  }
 
  .nw-rm--plan .nw-rm__lead {
@@ -293,7 +293,7 @@
   justify-content: space-between;
   min-height: clamp(420px, 42vw, 600px);
   padding: 28px;
-  color: #fff;
+  color: var(--site-dark-ink);
  }
 
  .nw-rm--panels .nw-rm__photo {
@@ -302,7 +302,7 @@
  }
 
  .nw-rm--panels .nw-rm__photo::after {
-  background: linear-gradient(180deg, rgb(30 24 26 / 0.55) 0%, rgb(30 24 26 / 0) 28%, rgb(30 24 26 / 0) 40%, rgb(30 24 26 / 0.9) 78%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--site-dark) 62%, transparent) 0%, color-mix(in srgb, var(--site-dark) 0%, transparent) 28%, color-mix(in srgb, var(--site-dark) 0%, transparent) 40%, color-mix(in srgb, var(--site-dark) 94%, transparent) 78%);
  }
 
  .nw-rm--panels .nw-rm__photo .nw-rm__size {
@@ -311,7 +311,7 @@
   left: 28px;
   z-index: 1;
   font-size: clamp(30px, 1.4vw + 20px, 40px);
-  color: #fff;
+  color: var(--site-dark-ink);
  }
 
  .nw-rm--panels .nw-rm__words {
@@ -321,11 +321,11 @@
  }
 
  .nw-rm--panels :is(.nw-rm__title, .nw-rm__fact-value) {
-  color: #fff;
+  color: var(--site-dark-ink);
  }
 
  .nw-rm--panels :is(.nw-rm__summary, .nw-rm__facts) {
-  color: rgb(255 255 255 / 0.86);
+  color: color-mix(in srgb, var(--site-dark-ink) 86%, transparent);
  }
 
 

@@ -271,13 +271,19 @@
  /* The page's own colors, kept on the block's root before a Brand or Dark
     band repaints the --site-* variables for what's inside (site.css, § The
     look of a block). Tiles and the large row keep them, so they stay paper
-    on any band; the hard offset shadow is the gym's own. */
+    on any band. The hard offset shadow is the page's heading color; under
+    the charcoal Large row, where charcoal would vanish, it's the brand color. */
  .nw-pv {
   --nw-pv-paper: var(--site-bg);
   --nw-pv-ink: var(--site-heading);
   --nw-pv-muted: var(--site-muted);
-  --nw-pv-edge: var(--site-eyebrow);
-  --nw-pv-shadow: 8px 8px 0 var(--nw-pv-edge);
+  --nw-pv-accent: var(--site-accent);
+  --nw-pv-drop: var(--nw-pv-ink);
+  --nw-pv-shadow: 5px 5px 0 var(--nw-pv-drop);
+ }
+
+ .nw-pv.tb-look--dark {
+  --nw-pv-drop: var(--nw-pv-accent);
  }
 
  .nw-pv[hidden] {
@@ -377,7 +383,7 @@
   margin-top: 12px;
   font-family: var(--site-font-body);
   font-size: 15px;
-  font-weight: 800;
+  font-weight: var(--site-heading-weight);
   color: var(--nw-pv-ink);
  }
 
@@ -432,7 +438,7 @@
 
  .nw-pv__amount {
   font-family: var(--site-font-display);
-  font-weight: 700;
+  font-weight: var(--site-heading-weight);
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -460,7 +466,7 @@
   padding: clamp(18px, 2vw, 24px) clamp(20px, 2.4vw, 32px);
   background: var(--nw-pv-ink);
   color: var(--nw-pv-paper);
-  box-shadow: var(--nw-pv-shadow);
+  box-shadow: 8px 8px 0 var(--nw-pv-accent);
  }
 
  .nw-pv.tb-look--dark .nw-pv__large {
@@ -499,8 +505,8 @@
   flex: none;
   border-radius: var(--site-control-radius);
   padding: 5px 10px;
-  background: var(--nw-pv-edge);
-  color: var(--nw-pv-paper);
+  background: color-mix(in srgb, var(--nw-pv-accent) 14%, var(--nw-pv-paper));
+  color: var(--nw-pv-accent);
   font-family: var(--site-font-display);
   font-size: 12px;
   font-weight: 600;
@@ -557,12 +563,7 @@
    linear-gradient(var(--nw-pv-map-line) 1px, transparent 1px),
    linear-gradient(90deg, var(--nw-pv-map-line) 1px, transparent 1px);
   background-size: var(--nw-pv-map-cell) var(--nw-pv-map-cell);
-  box-shadow: 8px 8px 0 var(--nw-pv-ink);
- }
-
- .nw-pv.tb-look--brand .nw-pv__map,
- .nw-pv.tb-look--dark .nw-pv__map {
-  box-shadow: var(--nw-pv-shadow);
+  box-shadow: 8px 8px 0 var(--nw-pv-drop);
  }
 
  /* Visit alone has the whole width: the map gets wider, not taller. */
@@ -594,7 +595,7 @@
   border: 2px solid var(--nw-pv-ink);
   padding: 3px 10px;
   background: var(--nw-pv-paper);
-  box-shadow: 3px 3px 0 var(--nw-pv-ink);
+  box-shadow: 3px 3px 0 var(--nw-pv-drop);
   font-family: var(--site-font-display);
   font-size: 13px;
   font-weight: 600;
@@ -848,16 +849,15 @@
   .nw-pv--tiles .nw-pv__price {
    min-height: 0;
    padding: 16px 6px 14px;
-   box-shadow: 5px 5px 0 var(--nw-pv-edge);
+   box-shadow: var(--nw-pv-shadow);
   }
 
-  .nw-pv__large,
-  .nw-pv__map {
-   box-shadow: 5px 5px 0 var(--nw-pv-edge);
+  .nw-pv__large {
+   box-shadow: 5px 5px 0 var(--nw-pv-accent);
   }
 
   .nw-pv__map {
-   box-shadow: 5px 5px 0 var(--nw-pv-ink);
+   box-shadow: 5px 5px 0 var(--nw-pv-drop);
   }
  }
 
