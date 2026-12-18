@@ -91,4 +91,5 @@ check:
 	cd src && node layer/scripts/check-tests.mjs
 	cd src && node layer/scripts/check-own-blocks.mjs
 	cd src && node layer/scripts/check-texting.mjs
+	cd src && node layer/scripts/check-preview-quiet.mjs
 	cd src && node layer/scripts/check-community.mjs
