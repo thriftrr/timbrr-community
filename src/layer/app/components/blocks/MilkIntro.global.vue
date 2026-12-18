@@ -89,9 +89,13 @@
   shownPath.value = path;
   // Keep vue-router's own state so Back still works; only the address moves.
   window.history.pushState({ ...(window.history.state ?? {}), milkTab: path }, '', to);
+  // The shown panel moved every wall block below it: re-slice the side art.
+  nextTick(milkWallRemeasure);
  }
  const onPop = () => {
-  if (panelMode.value) shownPath.value = trim(window.location.pathname);
+  if (!panelMode.value) return;
+  shownPath.value = trim(window.location.pathname);
+  nextTick(milkWallRemeasure);
  };
 
  // The sliding underline: measured once mounted; until then each tab's own border shows.
