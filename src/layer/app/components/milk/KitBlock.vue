@@ -21,11 +21,14 @@
  });
 
  const pad = computed(() => (['none', 'top', 'bottom'].includes(props.pad) ? props.pad : 'normal'));
+ const root = ref(null);
+ onMounted(() => props.wall && milkWallTrack(root.value?.$el ?? root.value));
+ onBeforeUnmount(() => props.wall && milkWallUntrack(root.value?.$el ?? root.value));
  const wallStyle = computed(() => (props.wall ? { '--milk-k-wall-l': milkWallArt('left'), '--milk-k-wall-r': milkWallArt('right') } : undefined));
 </script>
 
 <template>
- <component :is="tag" class="milk milk-k-block" :class="[`milk-k-block--${pad}`, { 'milk-wall': wall }]" :style="wallStyle">
+ <component :is="tag" ref="root" class="milk milk-k-block" :class="[`milk-k-block--${pad}`, { 'milk-wall': wall }]" :style="wallStyle">
   <span v-if="anchor" :id="anchor" class="milk-k-anchor"></span>
   <template v-if="wall">
    <span class="milk-k-wall milk-k-wall--l" aria-hidden="true"><span class="milk-k-wall__label">Background art</span></span>
@@ -249,7 +252,8 @@
  /* ── The gutter wall ──
     Two strips in the side gutters, 64px at 1280 and wider on a wider window,
     over the block's content (a scroller runs under the right one, as on Home).
-    The art is fixed to the window, so wall blocks one after another join up.
+    The art is one drawing as tall as the page (utils/milk-wall.js), so wall
+    blocks one after another join up; fixed to the window until measured.
     --milk-wall-art (set by milk_header from its Wall art) covers the window
     over the kit's own drawing. */
  .milk-k-wall {
@@ -298,6 +302,15 @@
    background-image: var(--milk-k-wall-r);
    background-position: right top;
    background-size: var(--milk-wall-w) 220vh;
+  }
+
+  /* Measured (utils/milk-wall.js): the drawing is as tall as the page and each
+     strip shows its own slice, so the line runs on unbroken from section to section. */
+  .milk-wall-paged .milk-k-wall--l::before,
+  .milk-wall-paged .milk-k-wall--r::before {
+   background-attachment: scroll;
+   background-size: var(--milk-wall-w) var(--milk-doc-h, 220vh);
+   background-position-y: calc(-1 * var(--milk-k-top, 0px));
   }
 
   .milk-k-wall::after {
