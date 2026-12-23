@@ -3,7 +3,10 @@
  // (every --bpt-* variable, read from the site's brand where Timbrr has a key)
  // and holds the CSS primitives the blocks share: .bpt-wrap, .bpt-eb, .bpt-h1,
  // .bpt-h2, .bpt-lede, .bpt-meta, .bpt-btn, .bpt-badge, .bpt-card, .bpt-fig,
- // .bpt-felt, .bpt-sr.
+ // .bpt-felt, .bpt-sr, and the signature pieces: .bpt-sights (the rail's
+ // diamonds), .bpt-head (a section's opening), .bpt-em (the italic phrase),
+ // .bpt-ball (a numbered ball), .bpt-tag (a table's number), .bpt-well (a
+ // framed photo) and .bpt-more (the quiet link that ends a section).
  //
  // Attributes fall through to the root, so the look classes and the anchor id
  // TbBlockScope hands the block land here.
@@ -19,6 +22,10 @@
  });
  const tone = computed(() => (props.tone === 'felt' ? 'felt' : 'page'));
  const pad = computed(() => (['none', 'head'].includes(props.pad) ? props.pad : 'normal'));
+ // The brand loads its heading font upright only. Bar Pool Tables sets one
+ // phrase of a headline in the italic (.bpt-em), so the kit asks for that
+ // face itself: one request per page, whichever blocks are on it.
+ useHead({ link: [{ key: 'bpt-display-italic', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,400..700&display=swap' }] });
 </script>
 
 <template>
@@ -88,7 +95,12 @@
 
  /* ── Night felt: the one dark surface ── */
  .bpt-felt {
-  background: var(--bpt-felt);
+  /* Cloth under a lamp: a soft pool of light from above, and the faintest
+     nap in the weave. */
+  background:
+   radial-gradient(120% 70% at 50% -12%, color-mix(in srgb, var(--bpt-felt-ink) 11%, transparent), transparent 62%),
+   repeating-linear-gradient(118deg, color-mix(in srgb, var(--bpt-felt-ink) 2.2%, transparent) 0 1px, transparent 1px 4px),
+   var(--bpt-felt);
   color: var(--bpt-felt-muted);
   --site-accent: var(--bpt-brass);
   --site-accent-ink: var(--bpt-brass-ink);
@@ -315,6 +327,171 @@
 
  .bpt-felt .bpt-fig figcaption {
   color: var(--bpt-felt-muted);
+ }
+
+ /* ── Signature pieces ── */
+
+ /* Rail sights: the three diamonds inlaid in a table's rail. They open a
+    section and close a band. <span class="bpt-sights" aria-hidden="true"><i></i><i></i><i></i></span> */
+ .bpt-sights {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--bpt-accent);
+  line-height: 0;
+ }
+
+ .bpt-sights i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  transform: rotate(45deg);
+  border-radius: 1px;
+ }
+
+ .bpt-felt .bpt-sights {
+  color: var(--bpt-brass);
+ }
+
+ /* A section's opening: sights, eyebrow, heading, a line. Always from the
+    left edge; the heading keeps a readable measure. */
+ .bpt-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 44rem;
+  margin-bottom: clamp(24px, 3vw, 40px);
+ }
+
+ .bpt-head .bpt-sights {
+  margin-bottom: 6px;
+ }
+
+ /* The one phrase of a headline set in the italic. */
+ .bpt-em {
+  font-family: var(--site-font-display);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--bpt-accent);
+  letter-spacing: -0.015em;
+ }
+
+ .bpt-felt .bpt-em {
+  color: var(--bpt-brass);
+ }
+
+ /* A numbered ball: the colour, and the number on its white spot. */
+ .bpt-ball {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--bpt-accent) 78%, #ffffff), var(--bpt-accent) 58%);
+ }
+
+ .bpt-ball > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--bpt-card);
+  color: var(--bpt-heading);
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  line-height: 1;
+ }
+
+ .bpt-felt .bpt-ball {
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--bpt-brass) 70%, #ffffff), var(--bpt-brass) 58%);
+ }
+
+ .bpt-felt .bpt-ball > span {
+  background: var(--bpt-felt-ink);
+  color: var(--bpt-brass-ink);
+ }
+
+ /* A table's number, as stamped on its tag. */
+ .bpt-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--bpt-line-strong);
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--bpt-ink);
+  white-space: nowrap;
+ }
+
+ .bpt-felt .bpt-tag {
+  border-color: var(--bpt-felt-line);
+  color: var(--bpt-felt-ink);
+ }
+
+ /* A framed photo: a thin mat, like a print on the shop wall. */
+ .bpt-well {
+  padding: 6px;
+  background: var(--bpt-card);
+  border: 1px solid var(--bpt-line);
+  border-radius: calc(var(--bpt-r-card) + 6px);
+ }
+
+ .bpt-well img,
+ .bpt-well .tb-image {
+  display: block;
+  width: 100%;
+  border-radius: var(--bpt-r-card);
+ }
+
+ .bpt-felt .bpt-well {
+  background: var(--bpt-felt-raised);
+  border-color: var(--bpt-felt-line);
+ }
+
+ /* The quiet link that ends a section: words, a rule that grows, an arrow. */
+ .bpt-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 800;
+  font-size: var(--bpt-t-sm);
+  letter-spacing: 0.02em;
+  color: var(--bpt-accent);
+  text-decoration: none;
+ }
+
+ .bpt-more::after {
+  content: '';
+  width: 28px;
+  height: 1.5px;
+  background: currentColor;
+  transition: width 0.25s ease;
+ }
+
+ .bpt-more:hover::after {
+  width: 44px;
+ }
+
+ .bpt-felt .bpt-more {
+  color: var(--bpt-brass);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-more::after {
+   transition: none;
+  }
  }
 
  .bpt-sr {

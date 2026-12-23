@@ -1,12 +1,21 @@
 <script setup>
- // Bar Pool Tables: the night-felt page head (Doop NhY-Q2CgNP, frame "Home ·
- // phone"; "Section head" size page for the inner pages).
+ // Bar Pool Tables: the night-felt page head, lit from above.
  //
- // Phones, top to bottom: eyebrow, the h1, a line, the button at full width, a
- // table's photo in a 4:3 well with its caption, then up to three numbers in a
- // row above a thin line. From 900px a photo sits beside the words (the
- // button and the numbers stay under them); with no photo the words keep one
- // column of a readable measure.
+ // Phones, top to bottom: the rail's sights, eyebrow, the h1 (its last phrase
+ // in the italic when Headline, in italic is filled), a line, the button at
+ // full width, the photo in its mat (a table's number stamped on its corner,
+ // the caption in the mat under it), then up to three numbers: big brass
+ // numerals over small labels, a thin felt line between each, hanging from a
+ // hairline.
+ //
+ // From 900px a photo sits beside the words, the numbers under them. On Home
+ // the photo hangs 48px over the felt's bottom edge when a block follows
+ // (the block keeps that much margin below, so the photo lands on the page's
+ // ground and covers nothing). With no photo the words keep one column of a
+ // readable measure.
+ //
+ // Photo shape: 'well' crops to 4:3; 'whole' keeps the photo's own shape and
+ // never crops it (a crop zoom kept from before is left out, too).
  //
  // Size: Home is the big hero, Page an inner page's head, Compact the Tables
  // page's (20px above, 24px below). Space above and below, when set, win.
@@ -20,25 +29,33 @@
 
  const size = computed(() => (['page', 'compact'].includes(props.data.size) ? props.data.size : 'home'));
  const hasPhoto = computed(() => Boolean(safeSrc(props.data.image?.src)));
+ const whole = computed(() => props.data.image_fit === 'whole');
+ const photo = computed(() => (whole.value ? { ...props.data.image, zoom: undefined } : props.data.image));
+ // The studio's canvas frames each block by its own box, so the photo stays inside it there.
+ const hangs = computed(() => size.value === 'home' && hasPhoto.value && !canvas);
  const buttons = computed(() => (props.data.buttons ?? []).flatMap((button, index) => (shows(`buttons.${index}.label`, button.label) ? [index] : [])));
  const stats = computed(() => (props.data.stats ?? []).flatMap((item, index) => (canvas || hasWords(item.value) || hasWords(item.label) ? [{ item, index }] : [])));
 </script>
 
 <template>
- <BptKitBlock tone="felt" pad="none" class="bpt-hero" :class="[`bpt-hero--${size}`, { 'bpt-hero--photo': hasPhoto }]">
+ <BptKitBlock tone="felt" pad="none" class="bpt-hero" :class="[`bpt-hero--${size}`, { 'bpt-hero--photo': hasPhoto, 'bpt-hero--hang': hangs }]">
   <div class="bpt-wrap bpt-hero-in">
    <div class="bpt-hero-words">
+    <span class="bpt-sights bpt-hero-sights" aria-hidden="true"><i></i><i></i><i></i></span>
     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" />
-    <TbText :data="data" field="headline" :tag="headingTag" class="bpt-h1 bpt-hero-h" />
+    <component :is="headingTag" class="bpt-h1 bpt-hero-h"><TbText :data="data" field="headline" /> <TbText v-if="shows('headline_em', data.headline_em)" :data="data" field="headline_em" tag="em" class="bpt-em" /></component>
     <TbText v-if="shows('body', data.body)" :data="data" field="body" tag="p" class="bpt-lede" multiline />
     <div v-if="buttons.length" class="bpt-hero-btns">
      <TbButton v-for="index in buttons" :key="index" :data="data" :field="`buttons.${index}`" />
     </div>
    </div>
 
-   <figure v-if="hasPhoto" class="bpt-fig bpt-hero-fig">
-    <TbImage :image="data.image" field="image" eager sizes="(min-width: 900px) 50vw, 100vw" />
-    <TbText v-if="shows('caption', data.caption)" :data="data" field="caption" tag="figcaption" />
+   <figure v-if="hasPhoto" class="bpt-well bpt-hero-fig" :class="{ 'bpt-hero-fig--whole': whole }">
+    <div class="bpt-hero-ph">
+     <TbImage :image="photo" field="image" :ratio="whole ? 'auto' : '4 / 3'" eager sizes="(min-width: 900px) 50vw, 100vw" />
+     <TbText v-if="shows('image_tag', data.image_tag)" :data="data" field="image_tag" tag="p" class="bpt-tag bpt-hero-tag" />
+    </div>
+    <TbText v-if="shows('caption', data.caption)" :data="data" field="caption" tag="figcaption" class="bpt-hero-cap" />
    </figure>
 
    <ul v-if="stats.length" class="bpt-hero-stats" role="list">
@@ -54,7 +71,7 @@
 <style>
  /* ── Room around it, by size ── */
  .bpt-hero--home {
-  --bpt-hero-top: 28px;
+  --bpt-hero-top: 32px;
   --bpt-hero-bottom: var(--bpt-space);
  }
 
@@ -69,19 +86,21 @@
  }
 
  .bpt-k.bpt-hero {
-  padding-block: var(--site-space-above, var(--bpt-hero-top)) var(--site-space-below, var(--bpt-hero-bottom));
+  --bpt-hero-pad-bottom: var(--site-space-below, var(--bpt-hero-bottom));
+  padding-block: var(--site-space-above, var(--bpt-hero-top)) var(--bpt-hero-pad-bottom);
  }
 
  /* ── Phones: one column, in reading order ── */
  .bpt-hero-in {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
  }
 
  .bpt-hero-words {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 16px;
   min-width: 0;
  }
@@ -91,15 +110,25 @@
   gap: 10px;
  }
 
+ .bpt-hero-sights {
+  margin-bottom: 4px;
+ }
+
+ .bpt-hero--compact .bpt-hero-sights {
+  margin-bottom: 2px;
+ }
+
  .bpt-hero-h {
+  max-width: 100%;
   overflow-wrap: break-word;
  }
 
  .bpt-hero-btns {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
   gap: 12px;
-  margin-top: 4px;
+  margin-top: 8px;
  }
 
  .bpt-hero--page .bpt-hero-btns,
@@ -116,12 +145,56 @@
   line-height: 1;
  }
 
+ /* ── The photo: a print in its mat, the caption on the mat's lower edge ── */
+ .bpt-hero-fig {
+  margin: 0;
+  min-width: 0;
+ }
+
+ .bpt-hero-ph {
+  position: relative;
+ }
+
+ .bpt-hero-ph .tb-image {
+  height: auto;
+  object-fit: cover;
+  background-color: var(--bpt-felt-raised);
+ }
+
+ .bpt-hero-fig--whole .bpt-hero-ph .tb-image {
+  object-fit: contain;
+ }
+
+ /* A table's number, stamped on the photo's top corner. */
+ .bpt-hero .bpt-hero-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--bpt-felt);
+  border-color: var(--bpt-felt-line);
+  color: var(--bpt-felt-ink);
+ }
+
+ .bpt-hero-cap {
+  padding: 12px 8px 7px;
+  font-weight: 500;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.45;
+  color: var(--bpt-felt-muted);
+ }
+
+ /* ── The numbers: brass numerals hanging from a hairline, a felt line
+    between each ── */
  .bpt-hero-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 0;
-  padding: 24px 0 0;
+  padding: 0;
   border-top: 1px solid var(--bpt-felt-line);
   list-style: none;
  }
@@ -129,32 +202,50 @@
  .bpt-hero-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
+  padding: 20px 12px 2px;
+ }
+
+ .bpt-hero-stat:first-child {
+  padding-left: 0;
+ }
+
+ .bpt-hero-stat:last-child {
+  padding-right: 0;
+ }
+
+ .bpt-hero-stat + .bpt-hero-stat {
+  border-left: 1px solid var(--bpt-felt-line);
  }
 
  .bpt-hero-v {
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: var(--bpt-t-3xl);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: calc(clamp(30px, 8.6vw, 46px) * var(--site-heading-scale));
+  font-variant-numeric: lining-nums;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
   color: var(--bpt-brass);
+  overflow-wrap: break-word;
  }
 
  .bpt-hero-l {
   margin: 0;
-  font-weight: 600;
-  font-size: var(--bpt-t-sm);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1.35;
   color: var(--bpt-felt-muted);
+  overflow-wrap: break-word;
  }
 
  /* ── From 900px ── */
  @media (min-width: 900px) {
   .bpt-hero--home {
-   --bpt-hero-top: clamp(48px, 6vw, 80px);
+   --bpt-hero-top: clamp(56px, 7vw, 96px);
   }
 
   .bpt-hero--page {
@@ -169,12 +260,12 @@
 
   /* No photo: one column of a readable measure, set left on the page's line. */
   .bpt-hero-in {
-   gap: 40px;
+   gap: 44px;
   }
 
   .bpt-hero-words,
   .bpt-hero-stats {
-   max-width: 760px;
+   max-width: 800px;
   }
 
   .bpt-hero-words {
@@ -186,58 +277,93 @@
    gap: 12px;
   }
 
+  .bpt-hero-sights {
+   margin-bottom: 8px;
+  }
+
   .bpt-hero-btns {
    flex-direction: row;
    flex-wrap: wrap;
-   margin-top: 8px;
+   align-self: auto;
+   margin-top: 12px;
   }
 
   .bpt-hero-stats {
-   gap: 24px;
    width: 100%;
   }
 
-  /* A photo: words, button and numbers on the left, the photo on the right. */
+  .bpt-hero-stat {
+   padding: 24px 24px 2px;
+  }
+
+  .bpt-hero-v {
+   font-size: var(--bpt-t-3xl);
+  }
+
+  /* A photo: words on the left with the numbers under them, the photo on
+     the right, its foot level with theirs. */
   .bpt-hero--photo .bpt-hero-in {
    display: grid;
-   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+   grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+   grid-template-rows: auto 1fr;
    grid-template-areas:
     'words photo'
     'stats photo';
-   column-gap: clamp(40px, 5vw, 72px);
-   row-gap: 40px;
-   align-items: center;
+   column-gap: clamp(40px, 5vw, 80px);
+   row-gap: 48px;
   }
 
   .bpt-hero--photo .bpt-hero-words {
    grid-area: words;
-   align-self: end;
+   align-self: start;
    max-width: none;
   }
 
   .bpt-hero--photo .bpt-hero-fig {
    grid-area: photo;
+   align-self: end;
   }
 
   .bpt-hero--photo .bpt-hero-stats {
    grid-area: stats;
-   align-self: start;
+   align-self: end;
    max-width: none;
   }
 
-  /* A photo and no numbers: the words sit level with the photo's middle. */
+  /* An inner page's head: the photo is level with the words' middle. */
+  .bpt-hero--page.bpt-hero--photo .bpt-hero-fig,
+  .bpt-hero--compact.bpt-hero--photo .bpt-hero-fig {
+   align-self: center;
+  }
+
+  /* A photo and no numbers: the words take the whole left side. */
   .bpt-hero--photo .bpt-hero-words:nth-last-child(2) {
    grid-row: 1 / -1;
    align-self: center;
   }
 
-  .bpt-hero--photo .bpt-hero-words:nth-last-child(2) + .bpt-hero-fig {
-   grid-row: 1 / -1;
-  }
-
   /* Beside a photo the numbers step down a size, under the headline's. */
   .bpt-hero--photo .bpt-hero-v {
    font-size: var(--bpt-t-2xl);
+  }
+
+  .bpt-hero-cap {
+   padding: 14px 10px 9px;
+  }
+
+  /* Home, a photo and a block after it: a poster. The photo hangs over the
+     felt's bottom edge by --bpt-hero-hang; the block keeps that much margin
+     below, so the photo lands on the page's ground and covers nothing. */
+  .bpt-hero--hang:not(:last-child) {
+   --bpt-hero-hang: 48px;
+   --bpt-hero-bottom: clamp(48px, 5vw, 72px);
+   margin-bottom: var(--bpt-hero-hang);
+  }
+
+  .bpt-hero--hang:not(:last-child) .bpt-hero-fig {
+   position: relative;
+   z-index: 1;
+   margin-bottom: calc(-1 * (var(--bpt-hero-pad-bottom) + var(--bpt-hero-hang)));
   }
  }
 </style>

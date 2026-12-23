@@ -1,0 +1,101 @@
+import { z } from 'zod';
+import { defineBlock, imageSchema } from '../schema/define.js';
+
+// Bar Pool Tables: the top of one table's page, a buy box. The table's photo
+// in a matted well with its number stamped on the corner; then its status,
+// its name (the page's h1), the price as one very large numeral, what room
+// it needs and what was done to it, Ask Randy and Hold this table, and how
+// it gets to the buyer. From 900px the photo stays on the left while the
+// details scroll on the right.
+//
+// It is made for the Tables collection's page design ("Table page"): there
+// the words hold tokens ({title}, {price}, {availability}, {table_number},
+// {room}) that the studio fills for each table, and the photo is the
+// entry's own (`image.from` names its picture field; docs/README.md
+// § Collections, "A collection's page design"). On its own it shows one real
+// table, so it looks right before it is bound to anything.
+//
+// The status badge takes its colour from the status's own words: `hold_value`
+// and `sold_value` say which mean on hold and sold. A sold table keeps its
+// page, without Hold this table.
+const text = (max, value = '') => z.string().max(max).default(value);
+const link = (value = '') => z.string().max(2000).default(value);
+
+export default defineBlock({
+ type: 'bpt_table_head',
+ label: 'Table page head',
+ description: 'The top of one table’s page: its photo, name, price and the two buttons',
+ category: 'dynamic',
+ icon: 'product',
+ owner: 'Bar Pool Tables',
+ keywords: ['table', 'pool table', 'table page', 'buy box', 'product', 'price', 'photo', 'hold', 'ask randy', 'page head', 'title', 'collection', 'bar pool tables'],
+ // Its own left-set layout and its own text colours.
+ without: ['look_text', 'look_align'],
+ schema: z.object({
+  back_label: text(60),
+  back_to: link(),
+  image: imageSchema.default({ src: '', alt: '' }),
+  status: text(40),
+  number: text(40),
+  title: text(160),
+  price: text(20),
+  price_note: text(40),
+  fit: text(200),
+  condition: text(200),
+  button_label: text(60),
+  button_to: link(),
+  hold_label: text(60),
+  hold_to: link(),
+  hold_note: text(200),
+  delivery: text(300),
+  more_label: text(60),
+  more_to: link(),
+  hold_value: text(60, 'On hold'),
+  sold_value: text(60, 'Sold'),
+ }),
+ fields: [
+  { key: 'back_label', label: 'Back link', widget: 'text', inline: true, placeholder: 'Tables for sale', help: 'Over the photo. Leave it empty for none.' },
+  { key: 'back_to', label: 'Back link goes to', widget: 'text', link: true, placeholder: '/tables' },
+  { key: 'image', label: 'Photo', widget: 'image', help: 'A 4:3 framed well. In the Table page design it is each table’s own photo.' },
+  { key: 'number', label: 'Table number', widget: 'text', inline: true, placeholder: 'Table {table_number}', help: 'Stamped on the photo’s corner.' },
+  { key: 'status', label: 'Status', widget: 'text', inline: true, placeholder: '{availability}' },
+  { key: 'title', label: 'Name', widget: 'text', inline: true, placeholder: '{title}', help: 'The page’s title.' },
+  { key: 'price', label: 'Price', widget: 'text', inline: true, placeholder: '{price}' },
+  { key: 'price_note', label: 'Beside the price', widget: 'text', inline: true, placeholder: 'plus delivery', help: 'A small label. Leave it empty for none.' },
+  { key: 'fit', label: 'Room it needs', widget: 'text', inline: true, placeholder: 'Room it needs: {room}' },
+  { key: 'condition', label: 'What was done', widget: 'text', inline: true, placeholder: 'New cloth, rails, pockets and locks.' },
+  { key: 'button_label', label: 'Button', widget: 'text', inline: true, placeholder: 'Ask Randy' },
+  { key: 'button_to', label: 'Button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}' },
+  { key: 'hold_label', label: 'Second button', widget: 'text', inline: true, placeholder: 'Hold this table', help: 'Not shown on a sold table.' },
+  { key: 'hold_to', label: 'Second button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}&hold=yes' },
+  { key: 'hold_note', label: 'Under the buttons', widget: 'text', inline: true, placeholder: 'A deposit holds it. Randy confirms by phone.' },
+  { key: 'delivery', label: 'Delivery', widget: 'textarea', inline: true },
+  { key: 'more_label', label: 'Delivery link', widget: 'text', inline: true, placeholder: 'Delivery & fit' },
+  { key: 'more_to', label: 'Delivery link goes to', widget: 'text', link: true, placeholder: '/delivery' },
+  { key: 'hold_value', label: 'Status that means on hold', widget: 'text', placeholder: 'On hold', help: 'With this status the badge is amber.' },
+  { key: 'sold_value', label: 'Status that means sold', widget: 'text', placeholder: 'Sold', help: 'With this status the badge is dark and the second button is left out.' },
+ ],
+ defaults: {
+  back_label: 'Tables for sale',
+  back_to: '/tables',
+  image: { src: '', alt: '8-foot Valley bar pool table, light oak finish' },
+  status: 'Available',
+  number: 'Table 042524D',
+  title: '8′ Valley Light Oak',
+  price: '$1,700',
+  price_note: 'plus delivery',
+  fit: 'Room it needs: 16½′ × 13½′ or bigger',
+  condition: 'New cloth, rails, pockets and locks.',
+  button_label: 'Ask Randy',
+  button_to: '/contact?table=042524D',
+  hold_label: 'Hold this table',
+  hold_to: '/contact?table=042524D&hold=yes',
+  hold_note: 'A deposit holds it. Randy confirms by phone.',
+  delivery: 'Our crew drives it from North Carolina, carries it in and sets it up. Delivery is quoted to your door.',
+  more_label: 'Delivery & fit',
+  more_to: '/delivery',
+  hold_value: 'On hold',
+  sold_value: 'Sold',
+ },
+ wys: { back_label: [], number: [], status: [], title: [], price: [], price_note: [], fit: [], condition: [], button_label: [], hold_label: [], hold_note: [], delivery: [], more_label: [] },
+});

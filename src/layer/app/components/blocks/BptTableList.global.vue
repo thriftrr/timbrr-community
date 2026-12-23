@@ -8,6 +8,14 @@
  // so with scripts off they jump to it; with scripts on a press shows that
  // group alone. The pick is kept here, not in the address.
  //
+ // The chips are one segmented rail, the picked size filled in and marked with
+ // a rail diamond. A group opens with the rail's sights and its size as one
+ // big numeral ("7′" large, "tables" in the italic beside it: the heading's
+ // own words, split where the size ends), its measure set beside it from
+ // 900px. In the studio's editor the heading is one piece, to type into.
+ //
+ // A card is a print in its mat (.bpt-well): the photo, the table's number as
+ // its stamped tag, the name, and the price in display type over the link.
  // On a phone the first card of a group is stacked (a 4:3 photo over the
  // words) and the rest are compact rows with the photo on the left. From
  // 640px every card is stacked, two across, and from 900px three across.
@@ -28,7 +36,16 @@
 
  // The chip that's on: a group's anchor, '' for all.
  const picked = ref('');
- const shown = computed(() => bptTlPicked(groups.value, picked.value));
+ // A group's heading in two parts when it opens with its size: "7′ tables" is
+ // the numeral "7′" and the word "tables". Any other heading stays whole.
+ function sizeParts(group) {
+  const size = group.index >= 0 ? group.label : '';
+  if (!size || !group.title.startsWith(size)) return null;
+  return { size, word: group.title.slice(size.length).trim() };
+ }
+ const shown = computed(() => bptTlPicked(groups.value, picked.value).map((group) => ({ ...group, parts: sizeParts(group) })));
+ // In the studio's editor the heading is typed into, so it stays one piece.
+ const typing = computed(() => Boolean(canvas?.editable?.value));
  const on = computed(() => (shown.value.length === 1 && groups.value.length > 1 ? shown.value[0].anchor : ''));
  function pick(anchor, event) {
   // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
@@ -43,7 +60,7 @@
  // Under the block's own headline the sizes are a level down.
  const sizeTag = computed(() => (shows('headline', props.data.headline) ? 'h3' : 'h2'));
  const nameTag = computed(() => (sizeTag.value === 'h3' ? 'h4' : 'h3'));
- const sizes = (first) => `(min-width: 900px) 33vw, (min-width: 640px) 50vw, ${first ? '100vw' : '136px'}`;
+ const sizes = (first) => `(min-width: 900px) 33vw, (min-width: 640px) 50vw, ${first ? '100vw' : '128px'}`;
 </script>
 
 <template>
@@ -57,25 +74,34 @@
 
   <nav v-if="chips" :id="navId" class="bpt-tl-chips" aria-label="Filter by size">
    <div class="bpt-wrap bpt-tl-chips__row">
-    <a class="bpt-tl-chip" :href="`#${navId}`" :aria-current="on === '' ? 'true' : undefined" @click="pick('', $event)">
-     <span>All</span><span class="bpt-tl-chip__n">{{ tables.length }}</span>
-    </a>
-    <a v-for="group in groups" :key="group.anchor" class="bpt-tl-chip" :href="`#${group.anchor}`" :aria-current="on === group.anchor ? 'true' : undefined" @click="pick(group.anchor, $event)">
-     <span>{{ group.label }}</span><span class="bpt-tl-chip__n">{{ group.tables.length }}</span>
-    </a>
+    <div class="bpt-tl-rail">
+     <a class="bpt-tl-chip" :href="`#${navId}`" :aria-current="on === '' ? 'true' : undefined" @click="pick('', $event)">
+      <span class="bpt-tl-chip__l">All</span><span class="bpt-tl-chip__n">{{ tables.length }}</span>
+     </a>
+     <a v-for="group in groups" :key="group.anchor" class="bpt-tl-chip" :href="`#${group.anchor}`" :aria-current="on === group.anchor ? 'true' : undefined" @click="pick(group.anchor, $event)">
+      <span class="bpt-tl-chip__l">{{ group.label }}</span><span class="bpt-tl-chip__n">{{ group.tables.length }}</span>
+     </a>
+    </div>
    </div>
   </nav>
 
   <section v-for="(group, at) in shown" :id="group.anchor" :key="group.anchor" class="bpt-tl-group" :class="{ 'bpt-tl-group--sunk': at % 2 === 1 }" :aria-busy="pending ? 'true' : undefined">
    <div class="bpt-wrap bpt-tl-group__in">
     <header class="bpt-tl-sz">
-     <TbText v-if="group.index >= 0 && shows(`groups.${group.index}.title`, data.groups[group.index]?.title)" :data="data" :field="`groups.${group.index}.title`" :tag="sizeTag" class="bpt-tl-sz__t" />
-     <component :is="sizeTag" v-else class="bpt-tl-sz__t">{{ group.title }}</component>
+     <div class="bpt-tl-sz__lead">
+      <span class="bpt-sights" aria-hidden="true"><i /><i /><i /></span>
+      <component :is="sizeTag" v-if="group.parts && !typing" class="bpt-tl-sz__t bpt-tl-sz__t--size">
+       <span class="bpt-tl-sz__n">{{ group.parts.size }}</span>
+       <template v-if="group.parts.word">{{ ' ' }}<span class="bpt-em bpt-tl-sz__w">{{ group.parts.word }}</span></template>
+      </component>
+      <TbText v-else-if="group.index >= 0 && shows(`groups.${group.index}.title`, data.groups[group.index]?.title)" :data="data" :field="`groups.${group.index}.title`" :tag="sizeTag" class="bpt-tl-sz__t" :class="{ 'bpt-tl-sz__t--size': group.parts }" />
+      <component :is="sizeTag" v-else class="bpt-tl-sz__t">{{ group.title }}</component>
+     </div>
      <TbText v-if="group.index >= 0 && shows(`groups.${group.index}.detail`, data.groups[group.index]?.detail)" :data="data" :field="`groups.${group.index}.detail`" tag="p" class="bpt-tl-sz__d" />
     </header>
     <ul class="bpt-tl-cards" role="list">
      <li v-for="(table, n) in group.tables" :key="table.id" class="bpt-tl-item" :class="{ 'bpt-tl-item--rest': n > 0 }">
-      <component :is="safeHref(table.path) ? Link : 'div'" :to="safeHref(table.path)" class="bpt-card bpt-tl-card" :class="`bpt-tl-card--${table.status}`">
+      <component :is="safeHref(table.path) ? Link : 'div'" :to="safeHref(table.path)" class="bpt-well bpt-tl-card" :class="`bpt-tl-card--${table.status}`">
        <div class="bpt-tl-card__img">
         <TbImage v-if="table.image" :image="table.image" ratio="4 / 3" :sizes="sizes(n === 0)" />
         <span class="bpt-badge bpt-tl-card__badge" :class="{ 'bpt-badge--hold': table.status === 'hold' }">{{ table.badge }}</span>
@@ -83,14 +109,12 @@
        </div>
        <div class="bpt-tl-card__body">
         <div class="bpt-tl-card__words">
-         <div class="bpt-tl-card__top">
-          <component :is="nameTag" class="bpt-tl-card__name">{{ table.title }}</component>
-          <p v-if="table.price" class="bpt-tl-card__price">{{ table.price }}</p>
-         </div>
+         <p v-if="table.number" class="bpt-tag bpt-tl-card__num"><span class="bpt-sr">Table </span>{{ table.number }}</p>
+         <component :is="nameTag" class="bpt-tl-card__name">{{ table.title }}</component>
          <p v-if="table.note" class="bpt-tl-card__note">{{ table.note }}</p>
         </div>
         <div class="bpt-tl-card__foot">
-         <span class="bpt-tl-card__num"><template v-if="table.number">Table {{ table.number }}</template></span>
+         <p v-if="table.price" class="bpt-tl-card__price">{{ table.price }}</p>
          <span v-if="safeHref(table.path) || standIn" class="bpt-tl-card__go">
           <span class="bpt-tl-card__golabel">{{ data.link_label || 'View table' }}</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -131,15 +155,15 @@
   gap: 10px;
  }
 
- /* ── The chip row: one line that scrolls sideways when it must ── */
+ /* ── The chips: one segmented rail, scrolling sideways when it must ── */
  .bpt-tl-chips {
   background: var(--bpt-sunk);
+  border-block: 1px solid var(--bpt-line);
   scroll-margin-top: 80px;
  }
 
  .bpt-tl-chips__row {
   display: flex;
-  gap: 8px;
   padding-block: 12px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -149,37 +173,69 @@
   display: none;
  }
 
+ .bpt-tl-rail {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--bpt-line-strong);
+  border-radius: calc(var(--bpt-r-control) + 4px);
+  background: var(--bpt-card);
+ }
+
  .bpt-tl-chip {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  min-width: 64px;
   height: 44px;
   padding: 0 16px;
-  border-radius: 999px;
-  border: 1.5px solid var(--bpt-line-strong);
-  background: var(--bpt-card);
+  border-radius: var(--bpt-r-control);
   color: var(--bpt-ink);
   font-family: var(--site-font-body);
-  font-weight: 700;
-  font-size: var(--bpt-t-sm);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
  }
 
+ .bpt-tl-chip__l {
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+ }
+
  .bpt-tl-chip__n {
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-lg);
+  font-variant-numeric: lining-nums;
   color: var(--bpt-muted);
  }
 
+ .bpt-tl-chip:hover {
+  background: var(--bpt-sunk);
+ }
+
+ /* The picked size: filled in, behind one rail diamond. */
  .bpt-tl-chip[aria-current] {
   background: var(--bpt-heading);
-  border-color: var(--bpt-heading);
   color: var(--bpt-ground);
  }
 
+ .bpt-tl-chip[aria-current]::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: rotate(45deg);
+ }
+
  .bpt-tl-chip[aria-current] .bpt-tl-chip__n {
-  color: color-mix(in srgb, var(--bpt-ground) 72%, var(--bpt-heading));
+  color: color-mix(in srgb, var(--bpt-ground) 78%, var(--bpt-heading));
  }
 
  /* The focus ring sits inside the row, which clips what's outside it. */
@@ -200,33 +256,61 @@
  .bpt-tl-group__in {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
  }
 
+ /* The opening: the rail's sights, the size as one big numeral, its measure. */
  .bpt-tl-sz {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--bpt-line);
+ }
+
+ .bpt-tl-group--sunk .bpt-tl-sz {
+  border-bottom-color: var(--bpt-line-strong);
+ }
+
+ .bpt-tl-sz__lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
  }
 
  .bpt-tl-sz__t {
   margin: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: var(--bpt-t-xl);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  font-size: var(--bpt-t-2xl);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--bpt-heading);
+  overflow-wrap: break-word;
+ }
+
+ .bpt-tl-sz__t--size {
+  font-size: calc(var(--bpt-t-3xl) * 1.3);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
+ }
+
+ .bpt-tl-sz__w {
+  font-size: var(--bpt-t-xl);
+  line-height: 1;
  }
 
  .bpt-tl-sz__d {
   margin: 0;
-  max-width: 60ch;
+  max-width: 46ch;
   font-weight: 500;
   font-size: var(--bpt-t-base);
   line-height: 1.5;
   color: var(--bpt-body);
-  text-wrap: balance;
+  text-wrap: pretty;
  }
 
  .bpt-tl-cards {
@@ -242,12 +326,11 @@
   min-width: 0;
  }
 
- /* ── A table's card: stacked ── */
+ /* ── A table's card: a print in its mat, stacked ── */
  .bpt-tl-card {
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
   color: inherit;
   text-decoration: none;
  }
@@ -255,6 +338,7 @@
  .bpt-tl-card__img {
   position: relative;
   aspect-ratio: 4 / 3;
+  border-radius: var(--bpt-r-card);
   overflow: hidden;
   background: var(--bpt-sunk);
  }
@@ -263,7 +347,7 @@
   background: color-mix(in srgb, var(--bpt-sunk) 60%, var(--bpt-line));
  }
 
- .bpt-tl-card__img .tb-image {
+ .bpt-tl-card .bpt-tl-card__img .tb-image {
   width: 100%;
   height: 100%;
   border-radius: 0;
@@ -272,8 +356,8 @@
 
  .bpt-tl-card__badge {
   position: absolute;
-  left: 12px;
-  top: 12px;
+  left: 10px;
+  top: 10px;
  }
 
  .bpt-tl-card--available .bpt-tl-card__badge {
@@ -282,16 +366,16 @@
 
  .bpt-tl-card__pill {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 10px;
+  bottom: 10px;
   height: 26px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--bpt-heading) 82%, transparent);
   color: var(--bpt-ground);
   font-weight: 800;
   font-size: var(--bpt-t-xs);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 26px;
   white-space: nowrap;
@@ -302,7 +386,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 18px 18px 16px;
+  padding: 16px 12px 10px;
  }
 
  /* Takes the room a taller neighbour leaves, so every card's foot lines up. */
@@ -310,64 +394,65 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 10px;
   padding-bottom: 16px;
  }
 
- .bpt-tl-card__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
+ .bpt-tl-card .bpt-tl-card__num {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--bpt-muted);
  }
 
- .bpt-tl-card__name,
- .bpt-tl-card__price {
+ .bpt-tl-card__name {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
   font-size: var(--bpt-t-lg);
   line-height: 1.2;
-  color: var(--bpt-heading);
- }
-
- .bpt-tl-card__name {
-  min-width: 0;
   letter-spacing: -0.01em;
+  color: var(--bpt-heading);
   overflow-wrap: break-word;
  }
 
- .bpt-tl-card__price {
-  white-space: nowrap;
- }
-
  .bpt-tl-card__note {
-  margin: 0;
+  margin: -4px 0 0;
   font-weight: 500;
   font-size: var(--bpt-t-sm);
   line-height: 1.45;
   color: var(--bpt-body);
  }
 
+ /* The price in display type, across from the link. */
  .bpt-tl-card__foot {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--bpt-line);
  }
 
- .bpt-tl-card__num {
-  font-weight: 800;
-  font-size: var(--bpt-t-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--bpt-muted);
+ .bpt-tl-card__price {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-2xl);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums;
+  color: var(--bpt-heading);
+  white-space: nowrap;
  }
 
  .bpt-tl-card__go {
   position: relative;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -379,6 +464,7 @@
 
  .bpt-tl-card__go svg {
   flex: none;
+  align-self: center;
  }
 
  a.bpt-tl-card:hover {
@@ -419,12 +505,12 @@
    flex-direction: row;
    align-items: center;
    gap: 14px;
-   padding: 12px;
+   padding: 8px 14px 8px 8px;
   }
 
   .bpt-tl-item--rest .bpt-tl-card__img {
-   flex: 0 0 136px;
-   width: 136px;
+   flex: 0 0 128px;
+   width: 128px;
    border-radius: var(--bpt-r-thumb);
   }
 
@@ -445,14 +531,13 @@
   }
 
   .bpt-tl-item--rest .bpt-tl-card__words {
-   gap: 4px;
-   padding-bottom: 4px;
+   gap: 6px;
+   padding-bottom: 6px;
   }
 
-  .bpt-tl-item--rest .bpt-tl-card__top {
-   flex-direction: column;
-   align-items: flex-start;
-   gap: 4px;
+  .bpt-tl-item--rest .bpt-tl-card__num {
+   height: 22px;
+   padding: 0 7px;
   }
 
   .bpt-tl-item--rest .bpt-tl-card__name {
@@ -460,9 +545,18 @@
    line-height: 1.25;
   }
 
+  .bpt-tl-item--rest .bpt-tl-card__note {
+   margin-top: 0;
+  }
+
   .bpt-tl-item--rest .bpt-tl-card__foot {
+   align-items: center;
    padding-top: 0;
    border-top: 0;
+  }
+
+  .bpt-tl-item--rest .bpt-tl-card__price {
+   font-size: var(--bpt-t-xl);
   }
 
   /* The words stay for a screen reader; the arrow alone is drawn. */
@@ -484,7 +578,11 @@
   }
 
   .bpt-tl-group__in {
-   gap: 24px;
+   gap: 28px;
+  }
+
+  .bpt-tl-card__body {
+   padding: 18px 14px 12px;
   }
  }
 
@@ -499,7 +597,21 @@
   }
 
   .bpt-tl-group__in {
-   gap: 28px;
+   gap: 32px;
+  }
+
+  /* The size on the left, its measure on the right, on one baseline. */
+  .bpt-tl-sz {
+   flex-direction: row;
+   align-items: flex-end;
+   justify-content: space-between;
+   gap: 48px;
+   padding-bottom: 24px;
+  }
+
+  .bpt-tl-sz__d {
+   flex: 0 1 46ch;
+   padding-bottom: 4px;
   }
  }
 </style>
