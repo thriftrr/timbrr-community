@@ -1,136 +1,143 @@
 <script>
  // The drawings' sums, kept apart from the component so they can be checked
- // on their own. Everything is in inches: every size is drawn in a frame the
- // size of the biggest one, so two drawings shown at the same width are at
- // the same scale and the 8′ visibly outgrows the 6½′.
+ // on their own. Everything is in inches. Each option is its room from above
+ // (a thin outline) with the table in the middle of it (rail, cloth, six
+ // pockets), and the room's length and width marked along its top and right
+ // sides. Every option is drawn in a frame the size of the biggest room,
+ // standing on the frame's bottom edge from its left, so drawings shown at
+ // the same width are at one scale and stand on one baseline: the room and
+ // the table both grow from the first to the last.
  //
- // Each size is drawn twice: `tall` (lengthways down the page, centred in the
- // frame: the phone's narrow column) and `wide` (lengthways across, standing
- // on the frame's bottom edge from its left: the row of three, on one
- // baseline).
- const PAD = 1.5; // room around the frame for the rail's stroke
- const RAIL = 6.5; // outside edge to the cushion's nose
+ // An option with no room typed (or a room smaller than its table) is its
+ // table alone, to the same scale.
+ const EDGE = 1.5; // room around the frame for a stroke
+ const DIM = 7; // room above and to the right for the measure lines
+ const OFF = 4; // a measure line's distance from its wall
+ const TICK = 2; // half the tick that ends a measure line
+ const RAIL = 6.5; // the table's outside edge to the cushion's nose
  const POCKET = 2.6; // a pocket's radius
  const round = (n) => Math.round(n * 100) / 100;
  const inch = (value) => {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? n : 0;
  };
+ const longShort = (a, b) => ({ length: Math.max(a, b), width: Math.min(a, b) });
 
  function measure(size) {
-  const a = inch(size?.length);
-  const b = inch(size?.width);
-  return { length: Math.max(a, b), width: Math.min(a, b), ok: a > 0 && b > 0 };
+  const table = longShort(inch(size?.length), inch(size?.width));
+  const room = longShort(inch(size?.room_length), inch(size?.room_width));
+  const ok = table.width > 0;
+  return { table, room, ok, hasRoom: ok && room.length >= table.length && room.width >= table.width };
  }
 
- function draw(size, frame, tall) {
-  const rail = Math.min(RAIL, size.width / 5);
-  const pocket = Math.min(POCKET, rail * 0.45);
-  const play = { length: size.length - 2 * rail, width: size.width - 2 * rail };
-  // Where the table's own corner sits in the frame: `along` its length,
-  // `across` its width.
-  const along = PAD + (tall ? (frame.length - size.length) / 2 : 0);
-  const across = PAD + (tall ? (frame.width - size.width) / 2 : frame.width - size.width);
-  // Worked out lengthways (x along the table, y across it), then turned.
-  const at = (x, y) => (tall ? { x: round(across + y), y: round(along + x) } : { x: round(along + x), y: round(across + y) });
-  const box = (x, y, w, h) => ({
-   ...at(x, y),
-   width: round(tall ? h : w),
-   height: round(tall ? w : h),
-  });
-  const dot = (x, y, r) => {
-   const p = at(x, y);
-   return { cx: p.x, cy: p.y, r: round(r) };
-  };
+ // 192 → 16′, 186 → 15½′, 190 → 15′ 10″.
+ export function feet(inches) {
+  const n = inch(inches);
+  const whole = Math.floor(n / 12);
+  const rest = round(n - whole * 12);
+  if (!rest) return `${whole}′`;
+  if (rest === 6) return `${whole}½′`;
+  return `${whole}′ ${rest}″`;
+ }
 
+ function draw(size, frame, view) {
+  const { table } = size;
+  const box = size.hasRoom ? size.room : table;
+  // The room stands on the frame's bottom edge, from its left.
+  const bx = EDGE;
+  const by = DIM + frame.width - box.width;
+  // The table, in the middle of it.
+  const tx = bx + (box.length - table.length) / 2;
+  const ty = by + (box.width - table.width) / 2;
+  const rail = Math.min(RAIL, table.width / 5);
+  const pocket = Math.min(POCKET, rail * 0.45);
+  const rect = (x, y, w, h) => ({ x: round(x), y: round(y), width: round(w), height: round(h) });
   // Corner pockets sit a touch outside the cloth's corners, side pockets a
   // touch into the long rails.
   const out = pocket * 0.25;
   const side = pocket * 0.55;
   const pockets = [
    [rail - out, rail - out],
-   [size.length - rail + out, rail - out],
-   [rail - out, size.width - rail + out],
-   [size.length - rail + out, size.width - rail + out],
-   [size.length / 2, rail - side],
-   [size.length / 2, size.width - rail + side],
-  ].map(([x, y]) => dot(x, y, pocket));
+   [table.length - rail + out, rail - out],
+   [rail - out, table.width - rail + out],
+   [table.length - rail + out, table.width - rail + out],
+   [table.length / 2, rail - side],
+   [table.length / 2, table.width - rail + side],
+  ].map(([x, y]) => ({ cx: round(tx + x), cy: round(ty + y), r: round(pocket) }));
 
-  // The rail's sights: three between each pair of pockets, eighteen in all.
-  const mid = rail * 0.42;
-  const sights = [
-   ...[1, 2, 3, 5, 6, 7].flatMap((n) => {
-    const x = rail + (play.length * n) / 8;
-    return [dot(x, mid, 0.6), dot(x, size.width - mid, 0.6)];
-   }),
-   ...[1, 2, 3].flatMap((n) => {
-    const y = rail + (play.width * n) / 4;
-    return [dot(mid, y, 0.6), dot(size.length - mid, y, 0.6)];
-   }),
-  ];
-
-  // The head string, a quarter of the way down the cloth, and the foot spot.
-  const from = at(rail + play.length / 4, rail);
-  const to = at(rail + play.length / 4, size.width - rail);
-  const view = tall ? { w: frame.width, h: frame.length } : { w: frame.length, h: frame.width };
-  return {
-   viewBox: `0 0 ${round(view.w + 2 * PAD)} ${round(view.h + 2 * PAD)}`,
-   width: round(view.w + 2 * PAD),
-   height: round(view.h + 2 * PAD),
-   rail: box(0, 0, size.length, size.width),
-   cloth: box(rail, rail, play.length, play.width),
+  const drawing = {
+   ok: true,
+   hasRoom: size.hasRoom,
+   viewBox: `0 0 ${view.width} ${view.height}`,
+   width: view.width,
+   height: view.height,
+   room: size.hasRoom ? rect(bx, by, box.length, box.width) : null,
+   rail: rect(tx, ty, table.length, table.width),
+   cloth: rect(tx + rail, ty + rail, table.length - 2 * rail, table.width - 2 * rail),
    pockets,
-   sights,
-   string: { x1: from.x, y1: from.y, x2: to.x, y2: to.y },
-   spot: dot(rail + (play.length * 3) / 4, size.width / 2, 0.7),
+   dims: '',
+   labels: null,
   };
+  if (!size.hasRoom) return drawing;
+
+  // The measure lines: along the top wall and down the right one, a tick at
+  // each end. Their labels are words over the drawing, placed by where each
+  // line's middle falls in the frame (a share of its width and height).
+  const p = round;
+  const top = by - OFF;
+  const right = bx + box.length + OFF;
+  drawing.dims =
+   `M${p(bx)} ${p(top)}H${p(bx + box.length)}M${p(bx)} ${p(top - TICK)}v${2 * TICK}M${p(bx + box.length)} ${p(top - TICK)}v${2 * TICK}` +
+   `M${p(right)} ${p(by)}V${p(by + box.width)}M${p(right - TICK)} ${p(by)}h${2 * TICK}M${p(right - TICK)} ${p(by + box.width)}h${2 * TICK}`;
+  const share = (n, of) => `${round((n / of) * 100)}%`;
+  drawing.labels = {
+   top: { text: feet(box.length), left: share(bx + box.length / 2, view.width), top: share(top - TICK, view.height) },
+   side: { text: feet(box.width), left: share(right + TICK, view.width), top: share(by + box.width / 2, view.height) },
+  };
+  return drawing;
  }
 
- // What to draw for every size: { frame, items: [{ ok, length, width, tall,
- // wide }] }. A size with a measure missing is `ok: false` and isn't drawn.
- export function sizesDrawing(sizes) {
+ // What to draw for every option: { frame, items }. An option whose table
+ // has a measure missing is `{ ok: false }` and isn't drawn.
+ export function roomsDrawing(sizes) {
   const all = (Array.isArray(sizes) ? sizes : []).map(measure);
-  const drawn = all.filter((size) => size.ok);
-  const frame = {
-   length: Math.max(0, ...drawn.map((size) => size.length)),
-   width: Math.max(0, ...drawn.map((size) => size.width)),
-  };
-  return {
-   frame,
-   items: all.map((size) =>
-    size.ok
-     ? {
-        ok: true,
-        length: size.length,
-        width: size.width,
-        tall: draw(size, frame, true),
-        wide: draw(size, frame, false),
-       }
-     : { ok: false },
-   ),
-  };
+  const boxes = all.filter((size) => size.ok).map((size) => (size.hasRoom ? size.room : size.table));
+  const frame = { length: Math.max(0, ...boxes.map((box) => box.length)), width: Math.max(0, ...boxes.map((box) => box.width)) };
+  const view = { width: round(EDGE + frame.length + DIM), height: round(DIM + frame.width + EDGE) };
+  return { frame, view, items: all.map((size) => (size.ok ? draw(size, frame, view) : { ok: false })) };
  }
 </script>
 
 <script setup>
- // "Shop by size": each table size drawn from above to one scale, its size
- // as a big numeral, how many there are and from what price, and the room
- // it needs. Each one is a single link to that size's tables.
+ // "Shop by size", starting from the room. Each option is a room: a letter
+ // (A, B, C, by its place) and a small label, the smallest room as the big
+ // numeral, the table that fits it, how many there are and from what price.
+ // Beside it, that room from above with the table in it, every option to
+ // one scale. Each option is a single link to that size's tables.
  //
- // It measures itself, not the window. Narrow: a stack of rows, the table
- // drawn lengthways down the left, the words on the right. From about 820px
- // of room: a row of columns, the tables lengthways across and standing on
- // one baseline, so the difference in size reads at a glance.
+ // It measures itself, not the window. Narrow: a stack of options, the room
+ // size across the full width (always on one line), the drawing under it on
+ // the left and the answer on the right. From about 820px of room: a row of
+ // columns, the drawings on top and standing on one baseline, so the rooms
+ // and the tables growing reads at a glance.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const canvas = useCanvas();
 
  const sizes = computed(() => props.data.sizes ?? []);
- const drawing = computed(() => sizesDrawing(sizes.value));
- const KINDS = ['tall', 'wide'];
+ const drawing = computed(() => roomsDrawing(sizes.value));
+ const LETTERS = 'ABCDEFGH';
+ // How it arrives (the kit says when: KitBlock.vue § Motion): room by room,
+ // A then B then C. Each room's words rise in turn (the kit's data-bpt-rise,
+ // three steps of --i per room) while its drawing traces itself: the room's
+ // outline, the table's rail, the cloth fading in, the pockets landing (the
+ // CSS at the bottom, timed from --n, the room's place).
+ const MORE_AT = computed(() => sizes.value.length * 3 + 1);
  const hrefOf = (entry) => safeHref(entry.link);
  const photoOf = (entry) => (safeSrc(entry.photo?.src) ? entry.photo : null);
- const outside = (item) => `${item.length}″ × ${item.width}″`;
+ // The line this block drew before it led with the room: only for an option
+ // with no room size.
+ const oldRoom = (entry) => !hasWords(entry.room_size) && hasWords(entry.room);
  const moreHref = computed(() => safeHref(props.data.more_to));
  const hasHead = computed(() => ['tagline', 'headline', 'headline_em', 'lede'].some((key) => shows(key, props.data[key])));
 </script>
@@ -149,36 +156,42 @@
 
    <ul v-if="sizes.length" class="bpt-sz" role="list" :style="{ '--bpt-sz-n': sizes.length }">
     <li v-for="(entry, index) in sizes" :key="index" class="bpt-sz-i">
-     <component :is="hrefOf(entry) ? 'a' : 'div'" class="bpt-sz-c" :class="{ 'bpt-sz-c--photo': photoOf(entry) }" :href="hrefOf(entry) || undefined" v-bind="hrefOf(entry) ? tabAttrs(hrefOf(entry), entry.link_new_tab) : {}">
+     <component
+      :is="hrefOf(entry) ? 'a' : 'div'"
+      class="bpt-sz-c"
+      :class="{ 'bpt-sz-c--photo': photoOf(entry) }"
+      :style="{ '--n': index }"
+      :href="hrefOf(entry) || undefined"
+      v-bind="hrefOf(entry) ? tabAttrs(hrefOf(entry), entry.link_new_tab) : {}"
+     >
+      <p v-if="data.letters || shows('room_label', data.room_label)" class="bpt-sz-top" data-bpt-rise :style="{ '--i': index * 3 }">
+       <span v-if="data.letters" class="bpt-sz-letter">{{ LETTERS[index] }}</span>
+       <TbText v-if="shows('room_label', data.room_label)" :data="data" field="room_label" class="bpt-meta bpt-sz-label" />
+      </p>
+      <TbText v-if="shows(`sizes.${index}.room_size`, entry.room_size)" :data="data" :field="`sizes.${index}.room_size`" tag="p" class="bpt-sz-num" data-bpt-rise :style="{ '--i': index * 3 + 1 }" />
       <div class="bpt-sz-draw" aria-hidden="true">
-       <template v-if="drawing.items[index]?.ok">
-        <svg
-         v-for="kind in KINDS"
-         :key="kind"
-         class="bpt-sz-svg"
-         :class="`bpt-sz-svg--${kind}`"
-         :viewBox="drawing.items[index][kind].viewBox"
-         :width="drawing.items[index][kind].width"
-         :height="drawing.items[index][kind].height"
-         focusable="false"
-        >
-         <rect class="bpt-sz-rail" v-bind="drawing.items[index][kind].rail" rx="4.5" />
-         <rect class="bpt-sz-cloth" v-bind="drawing.items[index][kind].cloth" rx="1" />
-         <line class="bpt-sz-string" v-bind="drawing.items[index][kind].string" />
-         <circle class="bpt-sz-spot" v-bind="drawing.items[index][kind].spot" />
-         <g v-if="kind === 'wide'" class="bpt-sz-sights">
-          <circle v-for="(sight, at) in drawing.items[index][kind].sights" :key="at" v-bind="sight" />
-         </g>
+       <div v-if="drawing.items[index]?.ok" class="bpt-sz-plan">
+        <svg class="bpt-sz-svg" :viewBox="drawing.items[index].viewBox" :width="drawing.items[index].width" :height="drawing.items[index].height" focusable="false">
+         <rect v-if="drawing.items[index].room" class="bpt-sz-floor" v-bind="drawing.items[index].room" rx="1" />
+         <path v-if="drawing.items[index].dims" class="bpt-sz-dims" :d="drawing.items[index].dims" />
+         <rect class="bpt-sz-rail" v-bind="drawing.items[index].rail" rx="4.5" />
+         <rect class="bpt-sz-cloth" v-bind="drawing.items[index].cloth" rx="1" />
          <g class="bpt-sz-pockets">
-          <circle v-for="(pocket, at) in drawing.items[index][kind].pockets" :key="at" v-bind="pocket" />
+          <circle v-for="(pocket, at) in drawing.items[index].pockets" :key="at" v-bind="pocket" :style="{ '--j': at }" />
          </g>
         </svg>
-       </template>
+        <template v-if="drawing.items[index].labels">
+         <span class="bpt-sz-lbl bpt-sz-lbl--top" :style="{ left: drawing.items[index].labels.top.left, top: drawing.items[index].labels.top.top }">{{ drawing.items[index].labels.top.text }}</span>
+         <span class="bpt-sz-lbl bpt-sz-lbl--side" :style="{ left: drawing.items[index].labels.side.left, top: drawing.items[index].labels.side.top }">{{ drawing.items[index].labels.side.text }}</span>
+        </template>
+       </div>
       </div>
-      <div class="bpt-sz-txt">
-       <p class="bpt-sz-top">
-        <TbText :data="data" :field="`sizes.${index}.label`" class="bpt-sz-num" />
-        <span v-if="drawing.items[index]?.ok" class="bpt-meta bpt-sz-dim">{{ outside(drawing.items[index]) }}</span>
+      <div class="bpt-sz-txt" data-bpt-rise :style="{ '--i': index * 3 + 2 }">
+       <p class="bpt-sz-fits">
+        <span class="bpt-sz-ans">
+         <TbText v-if="shows('fits_label', data.fits_label)" :data="data" field="fits_label" />{{ ' ' }}<TbText :data="data" :field="`sizes.${index}.label`" tag="em" class="bpt-em" />{{ ' '
+         }}<TbText v-if="shows('fits_after', data.fits_after)" :data="data" field="fits_after" />
+        </span>
         <svg v-if="hrefOf(entry)" class="bpt-sz-go" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
          <path d="M4 12h15M13 6l6 6-6 6" />
         </svg>
@@ -187,17 +200,17 @@
         <TbText v-if="shows(`sizes.${index}.count`, entry.count)" :data="data" :field="`sizes.${index}.count`" class="bpt-sz-count" />
         <TbText v-if="shows(`sizes.${index}.price`, entry.price)" :data="data" :field="`sizes.${index}.price`" class="bpt-sz-price" />
        </p>
-       <TbText v-if="shows(`sizes.${index}.room`, entry.room)" :data="data" :field="`sizes.${index}.room`" tag="p" class="bpt-sz-room" />
+       <TbText v-if="oldRoom(entry)" :data="data" :field="`sizes.${index}.room`" tag="p" class="bpt-sz-room" />
       </div>
-      <div v-if="photoOf(entry)" class="bpt-well bpt-sz-ph">
+      <div v-if="photoOf(entry)" class="bpt-well bpt-sz-ph" data-bpt-rise :style="{ '--i': index * 3 + 3 }">
        <TbImage :image="photoOf(entry)" :field="`sizes.${index}.photo`" ratio="4 / 3" sizes="120px" />
       </div>
      </component>
     </li>
    </ul>
-   <p v-else-if="canvas" class="bpt-sz-hint">Add table sizes in the panel: a size, its length and width in inches, and where it links to.</p>
+   <p v-else-if="canvas" class="bpt-sz-hint">Add rooms in the panel: the smallest room, the table that fits it, their inches for the drawing, and where it links to.</p>
 
-   <p v-if="shows('more_label', data.more_label)" class="bpt-sz-more">
+   <p v-if="shows('more_label', data.more_label)" class="bpt-sz-more" data-bpt-rise :style="{ '--i': MORE_AT }">
     <a :href="moreHref" v-bind="tabAttrs(moreHref, data.more_to_new_tab)" class="bpt-more"><TbText :data="data" field="more_label" /></a>
    </p>
   </div>
@@ -210,9 +223,6 @@
  }
 
  .bpt-sz {
-  /* How wide the phone's drawing column is: every row the same, so the
-     drawings keep one scale down the stack. */
-  --bpt-sz-draw: clamp(68px, 21cqi, 104px);
   display: grid;
   margin: 0;
   padding: 0;
@@ -225,24 +235,30 @@
   border-top: 1px solid var(--bpt-line);
  }
 
- /* ── One size: the drawing down the left, the words on the right ── */
+ /* ── One option: the room size across the top, then the drawing beside
+       the answer. Every option's drawing column is the same width, so the
+       drawings keep one scale down the stack. ── */
  .bpt-sz-c {
   display: grid;
-  grid-template-columns: var(--bpt-sz-draw) minmax(0, 1fr);
-  grid-template-areas: 'draw txt';
+  grid-template-columns: clamp(132px, 46cqi, 210px) minmax(0, 1fr);
+  grid-template-areas:
+   'top top'
+   'num num'
+   'draw txt';
   align-items: center;
-  column-gap: clamp(16px, 5cqi, 28px);
+  column-gap: clamp(14px, 4cqi, 28px);
   min-height: 44px;
-  padding: 18px 0;
+  padding: 22px 0 24px;
   color: inherit;
   text-decoration: none;
  }
 
  .bpt-sz-c--photo {
   grid-template-areas:
+   'top top'
+   'num num'
    'draw txt'
-   'draw ph';
-  row-gap: 12px;
+   'ph ph';
  }
 
  .bpt .bpt-sz-c:focus-visible {
@@ -250,10 +266,57 @@
   border-radius: var(--bpt-r-thumb);
  }
 
+ .bpt-sz-c p {
+  margin: 0;
+ }
+
+ /* ── The letter and its label ── */
+ .bpt-sz-top {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+ }
+
+ .bpt-sz-letter {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--bpt-accent);
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  line-height: 1;
+  color: var(--bpt-accent);
+ }
+
+ /* ── The room: the big numeral, always on one line ── */
+ .bpt-sz-num {
+  grid-area: num;
+  padding-top: 8px;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: clamp(32px, 14cqi, 60px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--bpt-heading);
+  white-space: nowrap;
+ }
+
+ /* ── The drawing. The plan is in inches; its lines keep their weight at
+       any scale. Room above it and to its right for the two measures. ── */
  .bpt-sz-draw {
   grid-area: draw;
   min-width: 0;
+  padding: 30px 36px 0 0;
   line-height: 0;
+ }
+
+ .bpt-sz-plan {
+  position: relative;
  }
 
  .bpt-sz-svg {
@@ -263,13 +326,20 @@
   overflow: visible;
  }
 
- .bpt-sz-svg--wide {
-  display: none;
- }
-
- /* The drawing is in inches; its lines keep their weight at any scale. */
  .bpt-sz-svg * {
   vector-effect: non-scaling-stroke;
+ }
+
+ .bpt-sz-floor {
+  fill: var(--bpt-card);
+  stroke: var(--bpt-heading);
+  stroke-width: 1.25px;
+ }
+
+ .bpt-sz-dims {
+  fill: none;
+  stroke: var(--bpt-line-strong);
+  stroke-width: 1px;
  }
 
  .bpt-sz-rail {
@@ -279,92 +349,85 @@
  }
 
  .bpt-sz-cloth {
-  fill: color-mix(in srgb, var(--bpt-accent) 10%, var(--bpt-card));
+  fill: color-mix(in srgb, var(--bpt-accent) 14%, var(--bpt-card));
   stroke: var(--bpt-accent);
   stroke-width: 1px;
  }
 
- .bpt-sz-string {
-  stroke: color-mix(in srgb, var(--bpt-accent) 45%, transparent);
-  stroke-width: 1px;
-  stroke-dasharray: 2 3;
- }
-
- .bpt-sz-spot,
  .bpt-sz-pockets {
   fill: var(--bpt-accent);
  }
 
- .bpt-sz-sights {
-  fill: color-mix(in srgb, var(--bpt-accent) 55%, transparent);
- }
-
  .bpt-sz-c:hover .bpt-sz-cloth {
-  fill: color-mix(in srgb, var(--bpt-accent) 24%, var(--bpt-card));
+  fill: color-mix(in srgb, var(--bpt-accent) 32%, var(--bpt-card));
  }
 
- /* ── The words: a giant numeral against small labels ── */
+ .bpt-sz-lbl {
+  position: absolute;
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--bpt-muted);
+  white-space: nowrap;
+ }
+
+ .bpt-sz-lbl--top {
+  transform: translate(-50%, calc(-100% - 4px));
+ }
+
+ .bpt-sz-lbl--side {
+  transform: translate(5px, -50%);
+ }
+
+ /* ── The answer: which table, how many, from what price ── */
  .bpt-sz-txt {
   grid-area: txt;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  padding-top: 30px;
  }
 
- .bpt-sz-txt p {
-  margin: 0;
- }
-
- .bpt-sz-top {
+ .bpt-sz-fits {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
  }
 
- .bpt-sz-num {
+ .bpt-sz-ans {
+  min-width: 0;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: calc(clamp(46px, 15cqi, 60px) * var(--site-heading-scale, 1));
-  line-height: 0.95;
-  letter-spacing: -0.03em;
+  font-size: var(--bpt-t-lg);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--bpt-heading);
-  white-space: nowrap;
  }
 
- .bpt-sz-dim {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+ .bpt-sz-ans .bpt-em {
   white-space: nowrap;
  }
 
  .bpt-sz-go {
   flex: none;
-  align-self: center;
   margin-left: auto;
   color: var(--bpt-accent);
  }
 
  .bpt-sz-facts {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
+  flex-direction: column;
+  gap: 2px;
   font-weight: 800;
-  font-size: var(--bpt-t-base);
+  font-size: var(--bpt-t-sm);
   line-height: 1.3;
   color: var(--bpt-ink);
  }
 
  .bpt-sz-price {
   color: var(--bpt-accent);
- }
-
- /* A hairline between the two facts, like a table's tag. */
- .bpt-sz-count + .bpt-sz-price {
-  padding-left: 12px;
-  border-left: 1px solid var(--bpt-line-strong);
  }
 
  .bpt-sz-room {
@@ -378,6 +441,7 @@
  .bpt-sz-ph {
   grid-area: ph;
   width: 104px;
+  margin-top: 16px;
   padding: 4px;
   border-radius: calc(var(--bpt-r-thumb) + 4px);
  }
@@ -396,28 +460,122 @@
   color: var(--bpt-muted);
  }
 
+ /* ── Motion ── */
  @media (prefers-reduced-motion: no-preference) {
   .bpt-sz-cloth {
-   transition: fill 0.2s ease;
+   transition: fill 0.25s ease;
   }
 
+  /* Under the pointer the whole option lifts a little and its arrow slides. */
+  .bpt-sz-c,
   .bpt-sz-go {
-   transition: transform 0.2s ease;
+   transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  .bpt-sz-c:hover .bpt-sz-go {
-   transform: translateX(4px);
+  .bpt-sz-c:hover .bpt-sz-go,
+  .bpt-sz-c:focus-visible .bpt-sz-go {
+   transform: translateX(5px);
+  }
+
+  @media (hover: hover) {
+   .bpt-sz-c:hover {
+    transform: translateY(-3px);
+   }
+  }
+
+  /* Until the block is seen the drawings wait, hidden as one piece (shown
+     anyway after four seconds, should the page never wake). */
+  .bpt-js .bpt-k:not(.bpt-in) .bpt-sz-plan {
+   opacity: 0;
+   animation: bpt-failsafe 0s 4s forwards;
+  }
+
+  /* Then each room draws itself, a third of a second after the one before:
+     the outline is traced, then the table's rail, the cloth fades in, the
+     pockets land and the two measures appear. Each piece is held at its
+     start only until its turn (fill-mode backwards), so once it has played
+     nothing of the animation is left on it. Never on the studio's canvas. */
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-plan {
+   --bpt-sz-at: calc(var(--n, 0) * 320ms + 150ms);
+  }
+
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-floor {
+   animation: bpt-sz-trace-room 1.1s cubic-bezier(0.5, 0, 0.2, 1) var(--bpt-sz-at) backwards;
+  }
+
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-rail {
+   animation: bpt-sz-trace-table 0.9s cubic-bezier(0.5, 0, 0.2, 1) calc(var(--bpt-sz-at) + 0.5s) backwards;
+  }
+
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-cloth {
+   animation: bpt-sz-fade 0.7s ease calc(var(--bpt-sz-at) + 1.05s) backwards;
+  }
+
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-pockets circle {
+   transform-box: fill-box;
+   transform-origin: center;
+   animation: bpt-sz-pocket 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--bpt-sz-at) + 1.3s + var(--j, 0) * 50ms) backwards;
+  }
+
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-dims,
+  html.bpt-js:not([data-timbrr-canvas]) .bpt-k.bpt-in .bpt-sz-lbl {
+   animation: bpt-sz-fade 0.6s ease calc(var(--bpt-sz-at) + 0.8s) backwards;
   }
  }
 
- /* On the narrowest phones the numeral and the arrow keep the row. */
- @container bpt-sz (max-width: 339px) {
-  .bpt-sz-dim {
-   display: none;
+ /* A dash longer than any outline here, slid off its line: the stroke is
+    traced from its start whichever way a browser measures the dash under
+    non-scaling-stroke. */
+ @keyframes bpt-sz-trace-room {
+  from {
+   stroke-dasharray: 1400;
+   stroke-dashoffset: 1400;
+   fill-opacity: 0;
+  }
+
+  60% {
+   fill-opacity: 0;
+  }
+
+  to {
+   stroke-dasharray: 1400;
+   stroke-dashoffset: 0;
+   fill-opacity: 1;
   }
  }
 
- /* ── With room: a row of columns, the tables standing on one baseline ── */
+ @keyframes bpt-sz-trace-table {
+  from {
+   stroke-dasharray: 700;
+   stroke-dashoffset: 700;
+   fill-opacity: 0;
+  }
+
+  60% {
+   fill-opacity: 0;
+  }
+
+  to {
+   stroke-dasharray: 700;
+   stroke-dashoffset: 0;
+   fill-opacity: 1;
+  }
+ }
+
+ @keyframes bpt-sz-fade {
+  from {
+   opacity: 0;
+  }
+ }
+
+ @keyframes bpt-sz-pocket {
+  from {
+   opacity: 0;
+   transform: scale(0);
+  }
+ }
+
+ /* ── With room: a row of columns, the rooms standing on one baseline ── */
  @container bpt-sz (min-width: 820px) {
   .bpt-sz {
    grid-template-columns: repeat(var(--bpt-sz-n, 3), minmax(0, 1fr));
@@ -435,50 +593,64 @@
    grid-template-columns: minmax(0, 1fr);
    grid-template-areas:
     'draw'
+    'top'
+    'num'
     'txt';
-   grid-template-rows: auto 1fr;
+   grid-template-rows: auto auto auto 1fr;
    align-items: start;
-   row-gap: 0;
    padding: 0;
   }
 
   .bpt-sz-c--photo {
-   grid-template-columns: minmax(0, 1fr) auto;
    grid-template-areas:
-    'draw draw'
-    'txt ph';
-   column-gap: 16px;
+    'draw'
+    'top'
+    'num'
+    'txt'
+    'ph';
+   grid-template-rows: auto auto auto auto 1fr;
   }
 
   /* Every drawing has the same frame and the same width, so one scale; each
-     table stands on the frame's bottom edge, which is the rule below. */
+     room stands on the frame's bottom edge, which is the rule below. */
   .bpt-sz-draw {
-   padding-bottom: 14px;
+   padding: 20px 40px 14px 0;
    border-bottom: 1px solid var(--bpt-line-strong);
   }
 
-  .bpt-sz-svg--tall {
-   display: none;
+  .bpt-sz-plan {
+   max-width: 360px;
   }
 
-  .bpt-sz-svg--wide {
-   display: block;
-   max-width: 380px;
+  .bpt-sz-top {
+   padding-top: 22px;
+  }
+
+  /* As big as its column takes on one line: smaller when there are four. */
+  .bpt-sz-num {
+   font-size: clamp(28px, 13.5cqi / var(--bpt-sz-n, 3), 56px);
   }
 
   .bpt-sz-txt {
-   gap: 8px;
-   padding-top: 20px;
+   padding-top: 14px;
   }
 
-  .bpt-sz-num {
-   /* As big as its column takes: smaller when there are four. */
-   font-size: calc(clamp(48px, 23cqi / var(--bpt-sz-n, 3), 92px) * var(--site-heading-scale, 1));
+  .bpt-sz-ans {
+   font-size: var(--bpt-t-xl);
   }
 
-  .bpt-sz-ph {
-   margin-top: 24px;
-   width: 112px;
+  .bpt-sz-facts {
+   flex-direction: row;
+   flex-wrap: wrap;
+   align-items: baseline;
+   gap: 2px 12px;
+   font-size: var(--bpt-t-base);
+  }
+
+  /* A hairline between the two facts, like a table's tag. */
+  .bpt-sz-count + .bpt-sz-price {
+   padding-left: 12px;
+   border-left: 1px solid var(--bpt-line-strong);
   }
  }
 </style>

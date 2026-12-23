@@ -25,11 +25,45 @@
  // The brand loads its heading font upright only. Bar Pool Tables sets one
  // phrase of a headline in the italic (.bpt-em), so the kit asks for that
  // face itself: one request per page, whichever blocks are on it.
+ // ── Motion ──
+ // What is inside a bpt block arrives when the block scrolls into view: a
+ // block marks its pieces with data-bpt-rise (fade and rise), data-bpt-pop (a
+ // ball or a stamp landing), data-bpt-draw (an SVG line drawing itself; the
+ // path needs pathLength="1") or data-bpt-grow (a bar growing from the left),
+ // and orders them with style="--i: n". The CSS for all four is below.
+ //
+ // A one-line script in the head marks the page (html.bpt-js) before first
+ // paint, so marked pieces start hidden only where script runs and the
+ // visitor has not asked for less motion; this root then says when it has
+ // been seen (.bpt-in). A failsafe shows everything after four seconds should
+ // the page never hydrate. On the studio's canvas nothing is ever hidden.
+ const canvas = useCanvas();
+ const root = ref(null);
+ const seen = ref(Boolean(canvas));
+ useHead({ script: [{ key: 'bpt-js', tagPosition: 'head', innerHTML: "if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('bpt-js')" }] });
+ let watcher = null;
+ onMounted(() => {
+  const el = root.value?.$el ?? root.value;
+  if (canvas || !el || typeof IntersectionObserver === 'undefined') {
+   seen.value = true;
+   return;
+  }
+  watcher = new IntersectionObserver(
+   (entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    seen.value = true;
+    watcher?.disconnect();
+   },
+   { threshold: 0, rootMargin: '0px 0px -10% 0px' },
+  );
+  watcher.observe(el);
+ });
+ onBeforeUnmount(() => watcher?.disconnect());
  useHead({ link: [{ key: 'bpt-display-italic', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,400..700&display=swap' }] });
 </script>
 
 <template>
- <component :is="tag" class="bpt bpt-k" :class="[`bpt-k--${pad}`, { 'bpt-felt': tone === 'felt' }]">
+ <component :is="tag" ref="root" class="bpt bpt-k" :class="[`bpt-k--${pad}`, { 'bpt-felt': tone === 'felt', 'bpt-in': seen }]">
   <slot />
  </component>
 </template>
@@ -490,6 +524,103 @@
 
  @media (prefers-reduced-motion: reduce) {
   .bpt-more::after {
+   transition: none;
+  }
+ }
+
+ /* ── Motion (see the script above) ── */
+ .bpt-js .bpt-k:not(.bpt-in) [data-bpt-rise] {
+  opacity: 0;
+  transform: translateY(22px);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k [data-bpt-rise] {
+  transition:
+   opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms),
+   transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) [data-bpt-pop] {
+  opacity: 0;
+  transform: scale(0.55) rotate(-14deg);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k [data-bpt-pop] {
+  transition:
+   opacity 0.35s ease calc(var(--i, 0) * 110ms + 120ms),
+   transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i, 0) * 110ms + 120ms);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) [data-bpt-draw] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: bpt-failsafe-draw 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k [data-bpt-draw] {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 1.3s cubic-bezier(0.5, 0, 0.2, 1) calc(var(--i, 0) * 140ms + 100ms);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) [data-bpt-grow] {
+  transform: scaleX(0);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k [data-bpt-grow] {
+  transform-origin: left center;
+  transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 120ms + 150ms);
+ }
+
+ /* The rail's sights land one after another, wherever they are. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sights i {
+  opacity: 0;
+  transform: rotate(45deg) scale(0);
+  animation: bpt-failsafe-sight 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-sights i {
+  transition:
+   opacity 0.3s ease,
+   transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+ }
+
+ .bpt-js .bpt-k .bpt-sights i:nth-child(2) {
+  transition-delay: 0.12s;
+ }
+
+ .bpt-js .bpt-k .bpt-sights i:nth-child(3) {
+  transition-delay: 0.24s;
+ }
+
+ @keyframes bpt-failsafe {
+  to {
+   opacity: 1;
+   transform: none;
+  }
+ }
+
+ @keyframes bpt-failsafe-draw {
+  to {
+   stroke-dashoffset: 0;
+  }
+ }
+
+ @keyframes bpt-failsafe-sight {
+  to {
+   opacity: 1;
+   transform: rotate(45deg);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k [data-bpt-rise],
+  .bpt-k [data-bpt-pop],
+  .bpt-k [data-bpt-draw],
+  .bpt-k [data-bpt-grow],
+  .bpt-k .bpt-sights i {
    transition: none;
   }
  }

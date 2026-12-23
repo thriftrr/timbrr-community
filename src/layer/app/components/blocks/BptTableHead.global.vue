@@ -15,6 +15,12 @@
  // With no photo the details keep one column of a readable measure and the
  // number sits beside the badge.
  //
+ // Motion, as the page opens (the kit's .bpt-in; nothing is hidden without
+ // script, with reduced motion or on the canvas): the framed photo settles
+ // in; the badge and the number's tag pop; the name rises; the price rises a
+ // beat later and from further down; the facts, the buttons and the
+ // delivery lines follow in order.
+ //
  // In the Tables collection's page design the words arrive with their tokens
  // filled and the photo arrives as the entry's own (the studio fills
  // `image.src` from the field `image.from` names), so nothing here knows the
@@ -61,39 +67,39 @@
    <div v-if="hasPhoto" class="bpt-th-photo">
     <div class="bpt-well bpt-th-well">
      <TbImage :image="photo" field="image" ratio="4 / 3" eager sizes="(min-width: 900px) 55vw, 100vw" />
-     <TbText v-if="shows('number', data.number)" :data="data" field="number" tag="p" class="bpt-tag bpt-th-tag" />
+     <TbText v-if="shows('number', data.number)" :data="data" field="number" tag="p" class="bpt-tag bpt-th-tag" data-bpt-pop :style="{ '--i': 4 }" />
     </div>
    </div>
 
    <div class="bpt-th-buy">
     <div v-if="shows('status', data.status) || (!hasPhoto && shows('number', data.number))" class="bpt-th-state">
-     <TbText v-if="shows('status', data.status)" :data="data" field="status" tag="p" class="bpt-badge bpt-th-badge" :class="{ 'bpt-badge--hold': state === 'hold', 'bpt-badge--sold': sold }" />
-     <TbText v-if="!hasPhoto && shows('number', data.number)" :data="data" field="number" tag="p" class="bpt-tag" />
+     <TbText v-if="shows('status', data.status)" :data="data" field="status" tag="p" class="bpt-badge bpt-th-badge" :class="{ 'bpt-badge--hold': state === 'hold', 'bpt-badge--sold': sold }" data-bpt-pop />
+     <TbText v-if="!hasPhoto && shows('number', data.number)" :data="data" field="number" tag="p" class="bpt-tag" data-bpt-pop :style="{ '--i': 1 }" />
     </div>
 
-    <TbText :data="data" field="title" :tag="headingTag" class="bpt-h1 bpt-th-title" />
+    <TbText :data="data" field="title" :tag="headingTag" class="bpt-h1 bpt-th-title" data-bpt-rise :style="{ '--i': 1 }" />
 
-    <p v-if="shows('price', data.price) || shows('price_note', data.price_note)" class="bpt-th-price">
+    <p v-if="shows('price', data.price) || shows('price_note', data.price_note)" class="bpt-th-price" data-bpt-rise :style="{ '--i': 3 }">
      <TbText v-if="shows('price', data.price)" :data="data" field="price" class="bpt-th-price__n" />
      <TbText v-if="shows('price_note', data.price_note)" :data="data" field="price_note" class="bpt-meta bpt-th-price__l" />
     </p>
 
     <ul v-if="hasFacts" class="bpt-th-facts" role="list">
-     <li v-if="shows('fit', data.fit)" class="bpt-th-fact"><i class="bpt-th-dia" aria-hidden="true" /><TbText :data="data" field="fit" /></li>
-     <li v-if="shows('condition', data.condition)" class="bpt-th-fact"><i class="bpt-th-dia" aria-hidden="true" /><TbText :data="data" field="condition" /></li>
+     <li v-if="shows('fit', data.fit)" class="bpt-th-fact" data-bpt-rise :style="{ '--i': 5 }"><i class="bpt-th-dia" aria-hidden="true" /><TbText :data="data" field="fit" /></li>
+     <li v-if="shows('condition', data.condition)" class="bpt-th-fact" data-bpt-rise :style="{ '--i': 6 }"><i class="bpt-th-dia" aria-hidden="true" /><TbText :data="data" field="condition" /></li>
     </ul>
 
     <div v-if="hasButton || hasHold || hasNote" class="bpt-th-act">
-     <div v-if="hasButton || hasHold" class="bpt-th-btns">
+     <div v-if="hasButton || hasHold" class="bpt-th-btns" data-bpt-rise :style="{ '--i': 7 }">
       <a v-if="hasButton" :href="buttonHref" v-bind="tabAttrs(buttonHref, data.button_to_new_tab)" class="bpt-btn bpt-th-btn"><TbText :data="data" field="button_label" /></a>
       <a v-if="hasHold" :href="holdHref" v-bind="tabAttrs(holdHref, data.hold_to_new_tab)" class="bpt-btn bpt-btn--outline bpt-th-btn"><TbText :data="data" field="hold_label" /></a>
      </div>
-     <TbText v-if="hasNote" :data="data" field="hold_note" tag="p" class="bpt-th-note" />
+     <TbText v-if="hasNote" :data="data" field="hold_note" tag="p" class="bpt-th-note" data-bpt-rise :style="{ '--i': 8 }" />
     </div>
 
     <div v-if="hasDelivery" class="bpt-th-del">
      <p class="bpt-th-rule" aria-hidden="true"><span class="bpt-sights"><i /><i /><i /></span></p>
-     <TbText v-if="shows('delivery', data.delivery)" :data="data" field="delivery" tag="p" class="bpt-th-del__t" multiline />
+     <TbText v-if="shows('delivery', data.delivery)" :data="data" field="delivery" tag="p" class="bpt-th-del__t" multiline data-bpt-rise :style="{ '--i': 9 }" />
      <a v-if="hasMore" :href="moreHref" v-bind="tabAttrs(moreHref, data.more_to_new_tab)" class="bpt-more"><TbText :data="data" field="more_label" /></a>
     </div>
    </div>
@@ -400,6 +406,30 @@
 
   .bpt-th-del {
    margin-top: 20px;
+  }
+ }
+
+ /* ── Motion: the photo settles into its place; the price comes up from
+    further down than the rest ── */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-th-well {
+  opacity: 0;
+  transform: translateY(14px) scale(0.975);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-th-well {
+  transition:
+   opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+   transform 1.05s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-th-price[data-bpt-rise] {
+  transform: translateY(44px);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-th-well {
+   transition: none;
   }
  }
 

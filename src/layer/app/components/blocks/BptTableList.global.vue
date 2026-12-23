@@ -20,6 +20,14 @@
  // words) and the rest are compact rows with the photo on the left. From
  // 640px every card is stacked, two across, and from 900px three across.
  //
+ // Motion (only where script runs and less motion wasn't asked for, never on
+ // the canvas): the picked chip's fill is one pill that slides along the
+ // rail to the chip that's pressed; a group's heading and cards rise in a
+ // stagger the first time that group is seen (each group is watched by
+ // itself, the list being far taller than a screen); a press on a chip
+ // brings the new list in with a quick fade; a card lifts a little under a
+ // pointer and its arrow slides.
+ //
  // The entry's fields are read by app/utils/bpt-table-list.js, as text: never
  // as markup. In the studio's editor, stand-in cards hold the block's place
  // until its list arrives.
@@ -51,8 +59,69 @@
   // A new tab or window (ctrl/cmd/shift/alt or a middle click) leaves this one as it is.
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
   event.preventDefault();
+  // From the first press on, the list changes with a fade and nothing waits to be seen.
+  swapped.value = true;
   picked.value = anchor;
  }
+
+ // ── Motion ──
+ // The pill under the picked chip: where that chip is in the rail.
+ const rail = ref(null);
+ const pill = ref(null);
+ function placePill() {
+  const chip = rail.value?.querySelector('.bpt-tl-chip[aria-current]');
+  pill.value = chip ? { x: chip.offsetLeft, w: chip.offsetWidth } : null;
+ }
+ // The groups that have been seen, by their ids; every one counts as seen on
+ // the canvas, after a press on a chip, and where nothing can watch.
+ const list = ref(null);
+ const swapped = ref(false);
+ const seen = ref([]);
+ const seenAll = ref(Boolean(canvas));
+ const isSeen = (group) => seenAll.value || swapped.value || seen.value.includes(group.anchor);
+ let watcher = null;
+ let sizer = null;
+ function watchGroups() {
+  if (!watcher) return;
+  list.value?.querySelectorAll('.bpt-tl-group[id]').forEach((el) => {
+   if (!seen.value.includes(el.id)) watcher.observe(el);
+  });
+ }
+ function watchRail() {
+  sizer?.disconnect();
+  sizer = null;
+  if (rail.value && typeof ResizeObserver !== 'undefined') {
+   // The chips' widths change as the fonts come in.
+   sizer = new ResizeObserver(placePill);
+   sizer.observe(rail.value);
+  }
+  placePill();
+ }
+ onMounted(() => {
+  watchRail();
+  if (canvas || typeof IntersectionObserver === 'undefined') {
+   seenAll.value = true;
+   return;
+  }
+  watcher = new IntersectionObserver(
+   (entries) => {
+    for (const entry of entries) {
+     if (!entry.isIntersecting) continue;
+     seen.value = [...seen.value, entry.target.id];
+     watcher?.unobserve(entry.target);
+    }
+   },
+   { rootMargin: '0px 0px -8% 0px' },
+  );
+  watchGroups();
+ });
+ watch(rail, watchRail, { flush: 'post' });
+ watch([on, groups], () => nextTick(placePill), { flush: 'post' });
+ watch(shown, () => nextTick(watchGroups), { flush: 'post' });
+ onBeforeUnmount(() => {
+  watcher?.disconnect();
+  sizer?.disconnect();
+ });
 
  const hasHead = computed(() => shows('tagline', props.data.tagline) || shows('headline', props.data.headline));
  const chips = computed(() => props.data.chips !== false && groups.value.length > 1);
@@ -74,7 +143,8 @@
 
   <nav v-if="chips" :id="navId" class="bpt-tl-chips" aria-label="Filter by size">
    <div class="bpt-wrap bpt-tl-chips__row">
-    <div class="bpt-tl-rail">
+    <div ref="rail" class="bpt-tl-rail" :class="{ 'bpt-tl-rail--live': pill }">
+     <span v-if="pill" class="bpt-tl-rail__on" aria-hidden="true" :style="{ width: `${pill.w}px`, transform: `translateX(${pill.x}px)` }" />
      <a class="bpt-tl-chip" :href="`#${navId}`" :aria-current="on === '' ? 'true' : undefined" @click="pick('', $event)">
       <span class="bpt-tl-chip__l">All</span><span class="bpt-tl-chip__n">{{ tables.length }}</span>
      </a>
@@ -85,47 +155,49 @@
    </div>
   </nav>
 
-  <section v-for="(group, at) in shown" :id="group.anchor" :key="group.anchor" class="bpt-tl-group" :class="{ 'bpt-tl-group--sunk': at % 2 === 1 }" :aria-busy="pending ? 'true' : undefined">
-   <div class="bpt-wrap bpt-tl-group__in">
-    <header class="bpt-tl-sz">
-     <div class="bpt-tl-sz__lead">
-      <span class="bpt-sights" aria-hidden="true"><i /><i /><i /></span>
-      <component :is="sizeTag" v-if="group.parts && !typing" class="bpt-tl-sz__t bpt-tl-sz__t--size">
-       <span class="bpt-tl-sz__n">{{ group.parts.size }}</span>
-       <template v-if="group.parts.word">{{ ' ' }}<span class="bpt-em bpt-tl-sz__w">{{ group.parts.word }}</span></template>
-      </component>
-      <TbText v-else-if="group.index >= 0 && shows(`groups.${group.index}.title`, data.groups[group.index]?.title)" :data="data" :field="`groups.${group.index}.title`" :tag="sizeTag" class="bpt-tl-sz__t" :class="{ 'bpt-tl-sz__t--size': group.parts }" />
-      <component :is="sizeTag" v-else class="bpt-tl-sz__t">{{ group.title }}</component>
-     </div>
-     <TbText v-if="group.index >= 0 && shows(`groups.${group.index}.detail`, data.groups[group.index]?.detail)" :data="data" :field="`groups.${group.index}.detail`" tag="p" class="bpt-tl-sz__d" />
-    </header>
-    <ul class="bpt-tl-cards" role="list">
-     <li v-for="(table, n) in group.tables" :key="table.id" class="bpt-tl-item" :class="{ 'bpt-tl-item--rest': n > 0 }">
-      <component :is="safeHref(table.path) ? Link : 'div'" :to="safeHref(table.path)" class="bpt-well bpt-tl-card" :class="`bpt-tl-card--${table.status}`">
-       <div class="bpt-tl-card__img">
-        <TbImage v-if="table.image" :image="table.image" ratio="4 / 3" :sizes="sizes(n === 0)" />
-        <span class="bpt-badge bpt-tl-card__badge" :class="{ 'bpt-badge--hold': table.status === 'hold' }">{{ table.badge }}</span>
-        <span v-if="data.pill" class="bpt-tl-card__pill">{{ data.pill }}</span>
-       </div>
-       <div class="bpt-tl-card__body">
-        <div class="bpt-tl-card__words">
-         <p v-if="table.number" class="bpt-tag bpt-tl-card__num"><span class="bpt-sr">Table </span>{{ table.number }}</p>
-         <component :is="nameTag" class="bpt-tl-card__name">{{ table.title }}</component>
-         <p v-if="table.note" class="bpt-tl-card__note">{{ table.note }}</p>
+  <div ref="list" :key="swapped ? `picked-${picked}` : 'first'" class="bpt-tl-groups" :class="{ 'bpt-tl-groups--swap': swapped }">
+   <section v-for="(group, at) in shown" :id="group.anchor" :key="group.anchor" class="bpt-tl-group" :class="{ 'bpt-tl-group--sunk': at % 2 === 1, 'bpt-tl-group--in': isSeen(group) }" :aria-busy="pending ? 'true' : undefined">
+    <div class="bpt-wrap bpt-tl-group__in">
+     <header class="bpt-tl-sz">
+      <div class="bpt-tl-sz__lead">
+       <span class="bpt-sights" aria-hidden="true"><i /><i /><i /></span>
+       <component :is="sizeTag" v-if="group.parts && !typing" class="bpt-tl-sz__t bpt-tl-sz__t--size">
+        <span class="bpt-tl-sz__n">{{ group.parts.size }}</span>
+        <template v-if="group.parts.word">{{ ' ' }}<span class="bpt-em bpt-tl-sz__w">{{ group.parts.word }}</span></template>
+       </component>
+       <TbText v-else-if="group.index >= 0 && shows(`groups.${group.index}.title`, data.groups[group.index]?.title)" :data="data" :field="`groups.${group.index}.title`" :tag="sizeTag" class="bpt-tl-sz__t" :class="{ 'bpt-tl-sz__t--size': group.parts }" />
+       <component :is="sizeTag" v-else class="bpt-tl-sz__t">{{ group.title }}</component>
+      </div>
+      <TbText v-if="group.index >= 0 && shows(`groups.${group.index}.detail`, data.groups[group.index]?.detail)" :data="data" :field="`groups.${group.index}.detail`" tag="p" class="bpt-tl-sz__d" />
+     </header>
+     <ul class="bpt-tl-cards" role="list">
+      <li v-for="(table, n) in group.tables" :key="table.id" class="bpt-tl-item" :class="{ 'bpt-tl-item--rest': n > 0 }" :style="{ '--i': Math.min(n, 8) + 1 }">
+       <component :is="safeHref(table.path) ? Link : 'div'" :to="safeHref(table.path)" class="bpt-well bpt-tl-card" :class="`bpt-tl-card--${table.status}`">
+        <div class="bpt-tl-card__img">
+         <TbImage v-if="table.image" :image="table.image" ratio="4 / 3" :sizes="sizes(n === 0)" />
+         <span class="bpt-badge bpt-tl-card__badge" :class="{ 'bpt-badge--hold': table.status === 'hold' }">{{ table.badge }}</span>
+         <span v-if="data.pill" class="bpt-tl-card__pill">{{ data.pill }}</span>
         </div>
-        <div class="bpt-tl-card__foot">
-         <p v-if="table.price" class="bpt-tl-card__price">{{ table.price }}</p>
-         <span v-if="safeHref(table.path) || standIn" class="bpt-tl-card__go">
-          <span class="bpt-tl-card__golabel">{{ data.link_label || 'View table' }}</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-         </span>
+        <div class="bpt-tl-card__body">
+         <div class="bpt-tl-card__words">
+          <p v-if="table.number" class="bpt-tag bpt-tl-card__num"><span class="bpt-sr">Table </span>{{ table.number }}</p>
+          <component :is="nameTag" class="bpt-tl-card__name">{{ table.title }}</component>
+          <p v-if="table.note" class="bpt-tl-card__note">{{ table.note }}</p>
+         </div>
+         <div class="bpt-tl-card__foot">
+          <p v-if="table.price" class="bpt-tl-card__price">{{ table.price }}</p>
+          <span v-if="safeHref(table.path) || standIn" class="bpt-tl-card__go">
+           <span class="bpt-tl-card__golabel">{{ data.link_label || 'View table' }}</span>
+           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </span>
+         </div>
         </div>
-       </div>
-      </component>
-     </li>
-    </ul>
-   </div>
-  </section>
+       </component>
+      </li>
+     </ul>
+    </div>
+   </section>
+  </div>
 
   <div v-if="nothing && (shows('empty', data.empty) || canvas)" class="bpt-tl-group">
    <div class="bpt-wrap">
@@ -174,6 +246,7 @@
  }
 
  .bpt-tl-rail {
+  position: relative;
   flex: none;
   display: inline-flex;
   gap: 2px;
@@ -184,19 +257,33 @@
  }
 
  .bpt-tl-chip {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 9px;
   min-width: 64px;
   height: 44px;
-  padding: 0 16px;
+  padding: 0 16px 0 25px;
   border-radius: var(--bpt-r-control);
   color: var(--bpt-ink);
   font-family: var(--site-font-body);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
+ }
+
+ /* The picked chip's fill, once script has measured the rail: one pill that
+    slides to whichever chip is pressed. */
+ .bpt-tl-rail__on {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  height: 44px;
+  border-radius: var(--bpt-r-control);
+  background: var(--bpt-heading);
+  pointer-events: none;
  }
 
  .bpt-tl-chip__l {
@@ -224,13 +311,27 @@
   color: var(--bpt-ground);
  }
 
- .bpt-tl-chip[aria-current]::before {
+ .bpt-tl-rail--live .bpt-tl-chip[aria-current] {
+  background: transparent;
+ }
+
+ /* The diamond has its place on every chip, so picking one moves nothing. */
+ .bpt-tl-chip::before {
   content: '';
-  flex: none;
+  position: absolute;
+  left: 10px;
+  top: 50%;
   width: 6px;
   height: 6px;
+  margin-top: -3px;
   border-radius: 1px;
   background: currentColor;
+  opacity: 0;
+  transform: rotate(45deg) scale(0);
+ }
+
+ .bpt-tl-chip[aria-current]::before {
+  opacity: 1;
   transform: rotate(45deg);
  }
 
@@ -476,9 +577,72 @@
   text-underline-offset: 4px;
  }
 
+ /* ── Motion ── */
+ /* A group's heading and cards rise in turn, the first time it is seen. */
+ .bpt-js .bpt-tl-group:not(.bpt-tl-group--in) .bpt-tl-sz,
+ .bpt-js .bpt-tl-group:not(.bpt-tl-group--in) .bpt-tl-item {
+  opacity: 0;
+  transform: translateY(22px);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-tl-sz,
+ .bpt-js .bpt-tl-item {
+  transition:
+   opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 80ms),
+   transform 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 80ms);
+ }
+
+ /* A chip was pressed: the list it leaves comes in with a quick fade. */
+ .bpt-js .bpt-tl-groups--swap {
+  animation: bpt-tl-swap 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+ }
+
+ @keyframes bpt-tl-swap {
+  from {
+   opacity: 0;
+   transform: translateY(10px);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-tl-sz,
+  .bpt-tl-item {
+   transition: none;
+  }
+
+  .bpt-tl-groups--swap {
+   animation: none;
+  }
+ }
+
  @media (prefers-reduced-motion: no-preference) {
+  .bpt-tl-rail__on {
+   transition:
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .bpt-tl-chip {
+   transition: color 0.3s ease;
+  }
+
+  .bpt-tl-chip::before {
+   transition:
+    opacity 0.25s ease,
+    transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
   .bpt-tl-card {
-   transition: border-color 0.15s ease;
+   transition:
+    border-color 0.15s ease,
+    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+   a.bpt-tl-card:hover {
+    transform: translateY(-3px);
+   }
   }
 
   .bpt-tl-card__go svg {

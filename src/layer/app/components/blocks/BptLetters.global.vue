@@ -31,8 +31,27 @@
   if (!hasFeature.value) return sheets;
   return featureAt.value === 'bottom' ? [...sheets, 'feature'] : ['feature', ...sheets];
  });
+ // What's on the wall: the letters, with the photo after the first of them.
+ const cells = computed(() => {
+  const all = letters.value.map((entry) => ({ kind: 'letter', ...entry }));
+  if (photo.value) all.splice(Math.min(1, all.length), 0, { kind: 'photo' });
+  return all;
+ });
  // One thing on the wall has no second column to fall into.
- const alone = computed(() => letters.value.length + (photo.value ? 1 : 0) < 2);
+ const alone = computed(() => cells.value.length < 2);
+
+ // ── Arriving (the kit's .bpt-in, bpt/KitBlock.vue) ──
+ // The large letter rises, its quote mark pops, the sentence rises a beat
+ // later, then the name is written in from the left and the postmark is
+ // stamped. The sheets are laid down one after another, each a degree or
+ // two askew until it settles. Whichever part is first on the page goes
+ // first: `--i` is each piece's place in that order.
+ const featureFirst = computed(() => parts.value[0] === 'feature');
+ const featureStep = computed(() => (featureFirst.value ? 0 : Math.min(cells.value.length, 4) + 1));
+ const sheetStep = (at) => Math.min(at, 7) + (featureFirst.value && hasFeature.value ? 4 : 0);
+ // Left a little, right a little, never the same twice running.
+ const TILTS = [-1.6, 1.2, -1, 1.8];
+ const tilt = (at) => `${TILTS[at % TILTS.length]}deg`;
 
  const hasHeadline = computed(() => shows('headline', props.data.headline) || shows('headline_em', props.data.headline_em));
  const hasHead = computed(() => hasHeadline.value || shows('tagline', props.data.tagline) || shows('lede', props.data.lede));
@@ -54,46 +73,45 @@
    <div class="bpt-lt-parts">
     <template v-for="part in parts" :key="part">
      <!-- The large letter, on night felt -->
-     <figure v-if="part === 'feature'" class="bpt-lt-feat bpt-felt">
-      <svg class="bpt-lt-feat__mark" viewBox="0 0 64 48" aria-hidden="true">
+     <figure v-if="part === 'feature'" data-bpt-rise class="bpt-lt-feat bpt-felt" :style="{ '--i': featureStep }">
+      <svg data-bpt-pop class="bpt-lt-feat__mark" viewBox="0 0 64 48" aria-hidden="true" :style="{ '--i': featureStep + 1 }">
        <path d="M4 48V30C4 13 12 3 27 0l2 8c-8 3-11 8-11 14h11v26z" fill="currentColor" />
        <path d="M37 48V30C37 13 45 3 60 0l2 8c-8 3-11 8-11 14h11v26z" fill="currentColor" />
       </svg>
       <div class="bpt-lt-feat__words">
        <blockquote class="bpt-lt-feat__quote">
-        <TbText v-if="shows('feature.lead', feature.lead)" :data="data" field="feature.lead" tag="p" class="bpt-lt-feat__lead" multiline />
-        <TbText v-if="shows('feature.body', feature.body)" :data="data" field="feature.body" tag="p" class="bpt-lt-feat__body" multiline />
+        <TbText v-if="shows('feature.lead', feature.lead)" data-bpt-rise :data="data" field="feature.lead" tag="p" class="bpt-lt-feat__lead" multiline :style="{ '--i': featureStep + 3 }" />
+        <TbText v-if="shows('feature.body', feature.body)" data-bpt-rise :data="data" field="feature.body" tag="p" class="bpt-lt-feat__body" multiline :style="{ '--i': featureStep + 4 }" />
        </blockquote>
-       <figcaption v-if="shows('feature.name', feature.name) || shows('feature.place', feature.place)" class="bpt-lt-feat__sign">
+       <figcaption v-if="shows('feature.name', feature.name) || shows('feature.place', feature.place)" class="bpt-lt-feat__sign" :style="{ '--i': featureStep + 4 }">
         <TbText v-if="shows('feature.name', feature.name)" :data="data" field="feature.name" class="bpt-lt-name" />
-        <TbText v-if="shows('feature.place', feature.place)" :data="data" field="feature.place" class="bpt-tag bpt-lt-post" />
+        <TbText v-if="shows('feature.place', feature.place)" data-bpt-pop :data="data" field="feature.place" class="bpt-tag bpt-lt-post" />
        </figcaption>
       </div>
      </figure>
 
      <!-- The sheets -->
+     <!-- Each cell is Timbrr's own item (data-motion-item); what arrives
+          by the kit is inside it, so the two never move one element. -->
      <div v-else class="bpt-lt-sheets" :class="{ 'bpt-lt-sheets--alone': alone }">
-      <template v-for="({ letter, index }, at) in letters" :key="index">
-       <figure data-motion-item class="bpt-lt-sheet">
-        <blockquote class="bpt-lt-sheet__quote">
-         <TbText v-if="shows(`letters.${index}.lead`, letter.lead)" :data="data" :field="`letters.${index}.lead`" tag="p" class="bpt-lt-sheet__lead" multiline />
-         <TbText v-if="shows(`letters.${index}.body`, letter.body)" :data="data" :field="`letters.${index}.body`" tag="p" class="bpt-lt-sheet__body" multiline />
-        </blockquote>
-        <figcaption v-if="shows(`letters.${index}.name`, letter.name) || shows(`letters.${index}.place`, letter.place)" class="bpt-lt-sheet__sign">
-         <TbText v-if="shows(`letters.${index}.name`, letter.name)" :data="data" :field="`letters.${index}.name`" class="bpt-lt-name" />
-         <TbText v-if="shows(`letters.${index}.place`, letter.place)" :data="data" :field="`letters.${index}.place`" class="bpt-tag bpt-lt-post" />
-        </figcaption>
-       </figure>
-       <!-- The photo, after the first letter -->
-       <figure v-if="photo && at === 0" data-motion-item class="bpt-lt-photo">
+      <div v-for="(cell, at) in cells" :key="cell.kind === 'photo' ? 'photo' : cell.index" data-motion-item class="bpt-lt-cell" :style="{ '--i': sheetStep(at), '--bpt-lt-tilt': tilt(at) }">
+       <figure v-if="cell.kind === 'photo'" data-bpt-rise class="bpt-lt-photo">
         <div class="bpt-well"><TbImage :image="data.image" field="image" ratio="4 / 3" sizes="(min-width: 900px) 560px, 100vw" /></div>
         <figcaption v-if="shows('caption', data.caption)"><TbText :data="data" field="caption" /></figcaption>
        </figure>
-      </template>
-      <figure v-if="photo && !letters.length" data-motion-item class="bpt-lt-photo">
-       <div class="bpt-well"><TbImage :image="data.image" field="image" ratio="4 / 3" sizes="(min-width: 900px) 560px, 100vw" /></div>
-       <figcaption v-if="shows('caption', data.caption)"><TbText :data="data" field="caption" /></figcaption>
-      </figure>
+       <div v-else class="bpt-lt-lay">
+        <figure class="bpt-lt-sheet">
+         <blockquote class="bpt-lt-sheet__quote">
+          <TbText v-if="shows(`letters.${cell.index}.lead`, cell.letter.lead)" :data="data" :field="`letters.${cell.index}.lead`" tag="p" class="bpt-lt-sheet__lead" multiline />
+          <TbText v-if="shows(`letters.${cell.index}.body`, cell.letter.body)" :data="data" :field="`letters.${cell.index}.body`" tag="p" class="bpt-lt-sheet__body" multiline />
+         </blockquote>
+         <figcaption v-if="shows(`letters.${cell.index}.name`, cell.letter.name) || shows(`letters.${cell.index}.place`, cell.letter.place)" class="bpt-lt-sheet__sign">
+          <TbText v-if="shows(`letters.${cell.index}.name`, cell.letter.name)" :data="data" :field="`letters.${cell.index}.name`" class="bpt-lt-name" />
+          <TbText v-if="shows(`letters.${cell.index}.place`, cell.letter.place)" data-bpt-pop :data="data" :field="`letters.${cell.index}.place`" class="bpt-tag bpt-lt-post" />
+         </figcaption>
+        </figure>
+       </div>
+      </div>
      </div>
     </template>
    </div>
@@ -301,6 +319,82 @@
   margin: clamp(16px, 2.4vw, 28px) 0 0;
  }
 
+ /* ── Arriving ──
+    The kit moves what's marked data-bpt-rise and data-bpt-pop; these are
+    the letters' own. Nothing here is hidden without script, or for a
+    visitor who asked for less motion (the kit sets .bpt-js for neither). */
+
+ /* A sheet laid down by hand: it comes up a little askew and settles square. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-lt-lay {
+  opacity: 0;
+  transform: translateY(26px) rotate(var(--bpt-lt-tilt, -1.5deg));
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-lt-lay {
+  transition:
+   opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 110ms),
+   transform 1s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 110ms);
+ }
+
+ /* The name, written in from the left. The clip reaches past the box at
+    rest so the italic's overhang is never cut. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-lt-name {
+  opacity: 0;
+  clip-path: inset(-0.3em 100% -0.3em -0.2em);
+  animation: bpt-lt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-lt-name {
+  clip-path: inset(-0.3em -0.4em -0.3em -0.2em);
+  transition:
+   opacity 0.3s ease calc(var(--i, 0) * 110ms + 380ms),
+   clip-path 0.9s cubic-bezier(0.3, 0.6, 0.2, 1) calc(var(--i, 0) * 110ms + 380ms);
+ }
+
+ /* The postmark, stamped once the name is down: a smaller turn than the
+    kit's, as a stamp comes down nearly straight. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-lt-post[data-bpt-pop] {
+  transform: scale(1.35) rotate(-7deg);
+ }
+
+ .bpt-js .bpt-k .bpt-lt-post[data-bpt-pop] {
+  transition:
+   opacity 0.25s ease calc(var(--i, 0) * 110ms + 900ms),
+   transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i, 0) * 110ms + 900ms);
+ }
+
+ @keyframes bpt-lt-failsafe {
+  to {
+   opacity: 1;
+   clip-path: inset(-0.3em -0.4em -0.3em -0.2em);
+  }
+ }
+
+ /* Under the pointer a sheet lifts off the page a little. */
+ @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bpt-lt-sheet {
+   transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .bpt-lt-sheet:hover {
+   transform: translateY(-4px);
+   box-shadow:
+    0 1px 0 var(--bpt-line),
+    0 14px 28px -18px color-mix(in srgb, var(--bpt-heading) 45%, transparent);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-lt-lay,
+  .bpt-k .bpt-lt-name,
+  .bpt-k .bpt-lt-post[data-bpt-pop] {
+   transition: none;
+  }
+ }
+
  /* ── With room ── */
  @media (min-width: 900px) {
   .bpt-lt-parts {
@@ -339,12 +433,8 @@
    margin-bottom: -28px;
   }
 
-  .bpt-lt-sheets > * {
+  .bpt-lt-cell {
    break-inside: avoid;
-   margin-bottom: 28px;
-  }
-
-  .bpt-lt-parts .bpt-lt-sheets > figure {
    margin-bottom: 28px;
   }
 

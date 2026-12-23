@@ -13,6 +13,9 @@
  //
  // With no photo the site draws nothing; the canvas keeps a 4:3 panel that
  // says where to add one.
+ //
+ // Motion (the kit's): the frame rises and settles, the tag lands like a
+ // stamp, then the caption rises as its short rule draws from the left.
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
  const shows = useFieldShown();
@@ -31,13 +34,13 @@
 <template>
  <BptKitBlock :tone="tone" :pad="inColumn || !(hasPhoto || canvas) ? 'none' : 'normal'" class="bpt-fg" :class="`bpt-fg--${width}`">
   <figure v-if="hasPhoto || canvas" class="bpt-fg-fig" :class="{ 'bpt-wrap': !inColumn && !bleed }">
-   <div class="bpt-fg-frame" :class="{ 'bpt-well': !bleed }">
+   <div class="bpt-fg-frame" :class="{ 'bpt-well': !bleed }" data-bpt-rise>
     <div class="bpt-fg-ph">
      <TbImage :image="photo" field="image" :ratio="whole && hasPhoto ? 'auto' : '4 / 3'" :sizes="sizes" />
-     <TbText v-if="shows('tag', data.tag)" :data="data" field="tag" tag="p" class="bpt-tag bpt-fg-tag" />
+     <TbText v-if="shows('tag', data.tag)" :data="data" field="tag" tag="p" class="bpt-tag bpt-fg-tag" data-bpt-pop :style="{ '--i': 4 }" />
     </div>
    </div>
-   <TbText v-if="shows('caption', data.caption)" :data="data" field="caption" tag="figcaption" class="bpt-fg-cap" multiline />
+   <TbText v-if="shows('caption', data.caption)" :data="data" field="caption" tag="figcaption" class="bpt-fg-cap" multiline data-bpt-rise :style="{ '--i': 3 }" />
   </figure>
  </BptKitBlock>
 </template>
@@ -121,6 +124,23 @@
   height: 1.5px;
   margin-bottom: 10px;
   background: var(--bpt-accent);
+  transform-origin: left center;
+ }
+
+ /* The rule draws from the left as the caption arrives. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-fg-cap::before {
+  transform: scaleX(0);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-fg-cap::before {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s;
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-fg-cap::before {
+   transition: none;
+  }
  }
 
  .bpt-felt .bpt-fg-cap {

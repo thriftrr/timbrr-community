@@ -409,6 +409,10 @@ variables read from the brand, and the primitives the blocks share)
 - `bpt_faq` Questions: a folding list on native details/summary.
 - `bpt_figure` Framed photo: one photo whole at its own ratio, matted, with
   its caption; or edge to edge.
+- `bpt_form` Framed form: a Timbrr form drawn by TbForm inside a paper sheet or
+  a felt card, with a head and a few lines beside it.
+- `bpt_gallery` Photo prints: a table's photos as matted prints, one large or
+  an even grid, opening large in a viewer.
 - `bpt_prose` Story: a few paragraphs of plain words from the page's left
   line, with an optional head.
 - `bpt_closing` Closing band: a felt band with a headline, one button and the
@@ -420,6 +424,14 @@ The kit also holds the pieces that make the set its own: `.bpt-sights` (the
 three diamonds of a rail), `.bpt-head` (a section's opening), `.bpt-em` (the
 one italic phrase of a headline; the kit loads that face), `.bpt-ball`,
 `.bpt-tag`, `.bpt-well` and `.bpt-more`.
+
+Motion: a bpt block's root gains `.bpt-in` when it scrolls into view, and a
+line of script in the head marks the page `html.bpt-js` before first paint
+(not for a visitor who asked for less motion). A block marks its pieces
+`data-bpt-rise`, `data-bpt-pop`, `data-bpt-draw` (an SVG stroke with
+`pathLength="1"`) or `data-bpt-grow` and orders them with `--i`; the kit
+holds the CSS and a four-second failsafe, and nothing is hidden without
+script or on the studio's canvas.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
