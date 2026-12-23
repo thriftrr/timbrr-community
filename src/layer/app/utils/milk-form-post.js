@@ -152,11 +152,11 @@ async function humanToken(siteKey, el) {
  });
 }
 
-// Sends. Resolves { ok: true } or { errors: { key: message } }; throws an
-// Error whose message is what to show by the Send button.
-export async function milkPostForm({ form, values, opened, trap = '', checkEl }) {
- const answers = milkAnswers(form, values);
- const byId = Object.fromEntries(Object.entries(milkFormKeys(form)).map(([key, field]) => [field.id, key]));
+// Sends answers already keyed by the form's field ids ({ fieldId: value }).
+// Resolves { ok: true } or { errors: { fieldId: message } }; throws an Error
+// whose message is what to show by the Send button. Shared with blocks that
+// match their own fields (bpt_builder).
+export async function formSendAnswers({ form, answers, opened, trap = '', checkEl }) {
  const send = async (token = '') => {
   const res = await fetch(`/__timbrr/forms/${encodeURIComponent(form.id)}`, {
    method: 'POST',
@@ -165,13 +165,21 @@ export async function milkPostForm({ form, values, opened, trap = '', checkEl })
   });
   const answer = await res.json().catch(() => null);
   if (res.status === 428 && answer?.siteKey && !token && checkEl) return send(await humanToken(answer.siteKey, checkEl));
-  if (res.status === 422 && answer?.errors) {
-   const errors = {};
-   for (const [id, message] of Object.entries(answer.errors)) errors[byId[id] ?? '_'] = String(message);
-   return { errors };
-  }
+  if (res.status === 422 && answer?.errors) return { errors: Object.fromEntries(Object.entries(answer.errors).map(([id, message]) => [id, String(message)])) };
   if (!res.ok || !answer?.ok) throw new Error(answer?.message ?? { 413: 'That is too much to send in one go.', 429: 'Lots of sends right now. Try again in a minute.' }[res.status] ?? "Couldn't send that. Try again in a minute.");
   return { ok: true };
  };
  return send();
+}
+
+// Sends. Resolves { ok: true } or { errors: { key: message } }; throws an
+// Error whose message is what to show by the Send button.
+export async function milkPostForm({ form, values, opened, trap = '', checkEl }) {
+ const answers = milkAnswers(form, values);
+ const byId = Object.fromEntries(Object.entries(milkFormKeys(form)).map(([key, field]) => [field.id, key]));
+ const result = await formSendAnswers({ form, answers, opened, trap, checkEl });
+ if (!result.errors) return result;
+ const errors = {};
+ for (const [id, message] of Object.entries(result.errors)) errors[byId[id] ?? '_'] = message;
+ return { errors };
 }

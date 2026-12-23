@@ -419,6 +419,11 @@ variables read from the brand, and the primitives the blocks share)
   phone number set large.
 - `bpt_marquee` Makers strip: a slim line of names in the italic, still or
   drifting.
+- `bpt_builder` Order a table: the buyer picks a size, maker, finish (photos
+  of tables that sold), cloth and coin box, ticks the package, and sends it
+  to the picked form by its questions' words. Links can pre-pick (?size=7′).
+- `bpt_marketplace` Marketplace link: the Facebook mark and a brass button
+  out to Randy's Facebook Marketplace listings, as a card or a wide band.
 
 The kit also holds the pieces that make the set its own: `.bpt-sights` (the
 three diamonds of a rail), `.bpt-head` (a section's opening), `.bpt-em` (the
