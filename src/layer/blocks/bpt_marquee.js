@@ -24,7 +24,7 @@ export default defineBlock({
    .default([]),
   label: z.string().max(80).default('Makers we restore'),
   tone: z.enum(['page', 'felt']).default('page'),
-  motion: z.boolean().default(false),
+  motion: z.boolean().default(true),
  }),
  fields: [
   {
@@ -52,7 +52,7 @@ export default defineBlock({
   items: [{ text: 'Valley' }, { text: 'Dynamo' }, { text: 'Great American' }, { text: 'Shelti' }, { text: 'Venture' }],
   label: 'Makers we restore',
   tone: 'page',
-  motion: false,
+  motion: true,
  },
  wys: { 'items.*.text': [] },
 });

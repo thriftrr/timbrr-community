@@ -19,6 +19,9 @@
  const has = (value) => String(value ?? '').trim().length > 0;
  const items = computed(() => (props.data.items ?? []).map((item, index) => ({ item, index })).filter(({ item }) => canvas || has(item.question) || has(item.answer)));
  const startsOpen = (at) => props.data.open_first !== false && at === 0;
+ // Arriving (the kit's .bpt-in): the rows rise one after another. What
+ // rises is inside each row; the row itself is Timbrr's own item.
+ const step = (at) => Math.min(at, 8);
 
  const hasHeadline = computed(() => shows('headline', props.data.headline) || shows('headline_em', props.data.headline_em));
  const hasHead = computed(() => hasHeadline.value || shows('tagline', props.data.tagline) || shows('lede', props.data.lede));
@@ -47,12 +50,12 @@
        </div>
        <div class="bpt-fq-a"><TbText :data="data" :field="`items.${index}.answer`" tag="p" multiline /></div>
       </div>
-      <details v-else data-motion-item class="bpt-fq-item" :open="startsOpen(at)">
-       <summary class="bpt-fq-sum">
+      <details v-else data-motion-item class="bpt-fq-item" :open="startsOpen(at)" :style="{ '--i': step(at) }">
+       <summary data-bpt-rise class="bpt-fq-sum">
         <TbText :data="data" :field="`items.${index}.question`" tag="h3" class="bpt-fq-q" />
         <span class="bpt-fq-pm" aria-hidden="true"></span>
        </summary>
-       <div class="bpt-fq-a"><TbText :data="data" :field="`items.${index}.answer`" tag="p" multiline /></div>
+       <div data-bpt-rise class="bpt-fq-a"><TbText :data="data" :field="`items.${index}.answer`" tag="p" multiline /></div>
       </details>
      </template>
     </div>
@@ -149,7 +152,7 @@
   margin: -1px 0 0 -6px;
   border-radius: 1px;
   background: currentColor;
-  transition: transform 0.25s ease;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
  }
 
  .bpt-fq-pm::after {
@@ -191,6 +194,33 @@
 
  .bpt-fq-more {
   margin: 20px 0 0;
+ }
+
+ /* ── Opening and folding ──
+    Where the browser can animate to a height it works out itself, the
+    answer opens and folds smoothly. Anywhere else these rules mean nothing
+    and the answer is simply there, as <details> has always done. */
+ @supports (interpolate-size: allow-keywords) {
+  @media (prefers-reduced-motion: no-preference) {
+   .bpt-fq-item {
+    interpolate-size: allow-keywords;
+   }
+
+   .bpt-fq-item::details-content {
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+     block-size 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+     opacity 0.35s ease,
+     content-visibility 0.5s allow-discrete;
+   }
+
+   .bpt-fq-item[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+   }
+  }
  }
 
  @media (prefers-reduced-motion: reduce) {

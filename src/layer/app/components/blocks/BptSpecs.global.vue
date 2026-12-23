@@ -24,6 +24,12 @@
  const two = computed(() => props.data.columns === 'two' && rows.value.length > 1);
  const hasTitle = computed(() => sheet.value && shows('sheet_title', props.data.sheet_title));
 
+ // ── Arriving (the kit's .bpt-in, bpt/KitBlock.vue) ──
+ // Each row's hairline is drawn from the left and its words fade up, one
+ // row after the next; a total waits for every other row, then lands with a
+ // bigger move. `--i` is a row's place in that order.
+ const step = (row, at) => (row.strong ? Math.min(rows.value.length, 8) + 1 : Math.min(at, 8));
+
  const hasHeadline = computed(() => shows('headline', props.data.headline) || shows('headline_em', props.data.headline_em));
  const hasHead = computed(() => hasHeadline.value || shows('tagline', props.data.tagline) || shows('lede', props.data.lede));
 </script>
@@ -42,14 +48,14 @@
 
    <div class="bpt-sp-box">
     <div class="bpt-sp-body" :class="{ 'bpt-card': sheet, 'bpt-sp-body--sheet': sheet, 'bpt-sp-body--titled': hasTitle }">
-     <TbText v-if="hasTitle" :data="data" field="sheet_title" tag="p" class="bpt-tag bpt-sp-title" />
+     <TbText v-if="hasTitle" data-bpt-pop :data="data" field="sheet_title" tag="p" class="bpt-tag bpt-sp-title" />
      <dl v-if="rows.length" class="bpt-sp-rows" :class="{ 'bpt-sp-rows--two': two }">
-      <div v-for="{ row, index } in rows" :key="index" class="bpt-sp-row" :class="{ 'bpt-sp-row--strong': row.strong }">
+      <div v-for="({ row, index }, at) in rows" :key="index" class="bpt-sp-row" :class="{ 'bpt-sp-row--strong': row.strong }" :style="{ '--i': step(row, at) }">
        <dt class="bpt-sp-l"><TbText :data="data" :field="`rows.${index}.label`" /></dt>
        <dd class="bpt-sp-v"><TbText :data="data" :field="`rows.${index}.value`" /></dd>
       </div>
      </dl>
-     <TbText v-if="shows('note', data.note)" :data="data" field="note" tag="p" class="bpt-sp-note" multiline />
+     <TbText v-if="shows('note', data.note)" data-bpt-rise :data="data" field="note" tag="p" class="bpt-sp-note" multiline :style="{ '--i': Math.min(rows.length, 8) + 3 }" />
     </div>
    </div>
   </div>
@@ -77,9 +83,34 @@
  }
 
  /* ── Rows: hairlines on the page ── */
+ /* Every line is a stroke laid over a clear border of the same weight, so
+    it can be drawn from the left as the rows arrive without moving a thing. */
  .bpt-sp-rows {
+  position: relative;
   margin: 0;
-  border-top: 1px solid var(--bpt-line-strong);
+  border-top: 1px solid transparent;
+ }
+
+ .bpt-sp-rows::before,
+ .bpt-sp-row::after,
+ .bpt-sp-row--strong::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--bpt-line);
+  transform-origin: left center;
+  pointer-events: none;
+ }
+
+ .bpt-sp-rows::before {
+  top: -1px;
+  background: var(--bpt-line-strong);
+ }
+
+ .bpt-sp-row::after {
+  bottom: -1px;
  }
 
  /* The label grows from a short basis, so the value sits at the right edge
@@ -91,8 +122,9 @@
   align-items: baseline;
   gap: 2px 24px;
   min-height: 52px;
+  position: relative;
   padding: 14px 0;
-  border-bottom: 1px solid var(--bpt-line);
+  border-bottom: 1px solid transparent;
  }
 
  .bpt-sp-l {
@@ -124,7 +156,13 @@
   align-items: center;
   margin-top: -1px;
   padding: 18px 0 16px;
-  border-top: 2px solid var(--bpt-heading);
+  border-top: 2px solid transparent;
+ }
+
+ .bpt-sp-row--strong::before {
+  top: -2px;
+  height: 2px;
+  background: var(--bpt-heading);
  }
 
  .bpt-sp-row--strong .bpt-sp-l {
@@ -177,9 +215,77 @@
   border-top: 0;
  }
 
+ .bpt-sp-body--sheet .bpt-sp-rows::before {
+  display: none;
+ }
+
  /* With nothing under them, the last row needs no line: the card's edge closes it. */
  .bpt-sp-body--sheet .bpt-sp-rows:last-child .bpt-sp-row:last-child {
   border-bottom: 0;
+ }
+
+ .bpt-sp-body--sheet .bpt-sp-rows:last-child .bpt-sp-row:last-child::after {
+  display: none;
+ }
+
+ /* ── Arriving ──
+    Nothing here is hidden without script, or for a visitor who asked for
+    less motion (the kit sets .bpt-js for neither). */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sp-rows::before,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sp-row::after,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sp-row--strong::before {
+  transform: scaleX(0);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-sp-rows::before {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ .bpt-js .bpt-k .bpt-sp-row::after,
+ .bpt-js .bpt-k .bpt-sp-row--strong::before {
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms + 120ms);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sp-l,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sp-v {
+  opacity: 0;
+  transform: translateY(8px);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-sp-l {
+  transition:
+   opacity 0.6s ease calc(var(--i, 0) * 90ms + 160ms),
+   transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms + 160ms);
+ }
+
+ .bpt-js .bpt-k .bpt-sp-v {
+  transition:
+   opacity 0.6s ease calc(var(--i, 0) * 90ms + 260ms),
+   transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms + 260ms);
+ }
+
+ /* The total lands last, from further off. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sp-row--strong .bpt-sp-v {
+  transform: translateY(22px) scale(0.92);
+ }
+
+ .bpt-js .bpt-k .bpt-sp-row--strong .bpt-sp-v {
+  transform-origin: right center;
+  transition:
+   opacity 0.7s ease calc(var(--i, 0) * 90ms + 320ms),
+   transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 90ms + 320ms);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-sp-rows::before,
+  .bpt-k .bpt-sp-row::before,
+  .bpt-k .bpt-sp-row::after,
+  .bpt-k .bpt-sp-l,
+  .bpt-k .bpt-sp-v {
+   transition: none;
+  }
  }
 
  /* ── With room: two columns of rows, read across ──
@@ -210,7 +316,11 @@
 
   /* Two rows can share the last line, so both keep theirs. */
   .bpt-sp-body--sheet .bpt-sp-rows--two:last-child .bpt-sp-row:last-child {
-   border-bottom: 1px solid var(--bpt-line);
+   border-bottom: 1px solid transparent;
+  }
+
+  .bpt-sp-body--sheet .bpt-sp-rows--two:last-child .bpt-sp-row:last-child::after {
+   display: block;
   }
  }
 </style>

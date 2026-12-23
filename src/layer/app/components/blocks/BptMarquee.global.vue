@@ -4,25 +4,26 @@
  // is slim. On the page's ground it has a hairline above and below; on night
  // felt it is a band, the names ivory and the diamonds brass.
  //
- // Still (the default): the names wrap from the left edge, and a diamond
- // never starts a line (each name carries the diamond before it, and the row
- // is pulled left under a clip by exactly that much).
+ // Drift slowly (on unless switched off): one line that moves right to left,
+ // the run repeated in two equal halves so it never shows a gap or a jump;
+ // the repeats are hidden from screen readers. It stops under the pointer and
+ // while the keyboard is in it. With reduced motion, and on the studio's
+ // canvas (where the names are typed into), it is still.
  //
- // Drift slowly: one line that moves right to left, the run repeated so it
- // never shows a gap; the repeats are hidden from screen readers. It stops
- // under the pointer and while the keyboard is in it. With reduced motion,
- // and on the studio's canvas (where the names are typed into), it is still.
+ // Still: the names wrap from the left edge, and a diamond never starts a
+ // line (each name carries the diamond before it, and the row is pulled left
+ // under a clip by exactly that much).
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
 
  const tone = computed(() => (props.data.tone === 'felt' ? 'felt' : 'page'));
  const items = computed(() => (props.data.items ?? []).flatMap((item, index) => (canvas || hasWords(item.text) ? [{ item, index }] : [])));
- const drifts = computed(() => props.data.motion === true && !canvas && items.value.length > 0);
+ const drifts = computed(() => props.data.motion !== false && !canvas && items.value.length > 0);
  // Enough repeats of the run to fill a wide screen twice over, in two equal
  // halves: the track slides by one half, then starts again unseen.
  const repeats = computed(() => (drifts.value ? 2 * Math.max(2, Math.ceil(10 / items.value.length)) - 1 : 0));
  // One name every few seconds, however many there are.
- const pace = computed(() => `${Math.max(24, ((repeats.value + 1) / 2) * items.value.length * 5)}s`);
+ const pace = computed(() => `${Math.max(30, ((repeats.value + 1) / 2) * items.value.length * 6)}s`);
 </script>
 
 <template>

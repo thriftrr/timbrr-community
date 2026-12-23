@@ -16,6 +16,14 @@
  // cloth. A tile is a print in a thin mat, rubber-stamped SOLD across its
  // corner; opened large it is the same print on felt.
  //
+ // Motion (only where script runs and less motion wasn't asked for, never on
+ // the canvas): once the head is seen the number counts up from 0, the bars
+ // grow from the left in turn and their counts fade in after; once the wall
+ // itself is seen (it is watched apart from the head, which is seen first)
+ // the tiles rise in a stagger and SOLD is thumped onto each just after it
+ // lands; a press on a bar brings the tiles it leaves in with a fade; a tile
+ // opened large scales in.
+ //
  // In the studio's editor nothing opens, narrows or locks: the bars are plain
  // rows and every tile shows, so their words can be typed in place.
  //
@@ -45,17 +53,62 @@
  const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  function toggle(bar) {
   const off = pickedBar.value?.index === bar.index;
+  swapped.value = true;
   picked.value = off ? '' : bar.label;
   // The wall is under the head: bring it up when most of it is out of sight.
   const top = wall.value?.getBoundingClientRect().top ?? 0;
   if (!off && top > window.innerHeight * 0.6) wall.value.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
  }
  async function reset() {
+  swapped.value = true;
   picked.value = '';
   // The button that was pressed is gone: the count line takes the focus.
   await nextTick();
   count.value?.focus({ preventScroll: true });
  }
+
+ // ── Motion ──
+ // The wall counts as seen on the canvas, after a press on a bar, and where
+ // nothing can watch it.
+ const lead = ref(null);
+ const wallSeen = ref(Boolean(canvas));
+ const swapped = ref(false);
+ let wallWatcher = null;
+ let stops = [];
+ onMounted(() => {
+  if (canvas) return;
+  if (!wall.value || typeof IntersectionObserver === 'undefined') wallSeen.value = true;
+  else {
+   wallWatcher = new IntersectionObserver(
+    (entries) => {
+     if (!entries.some((entry) => entry.isIntersecting)) return;
+     wallSeen.value = true;
+     wallWatcher?.disconnect();
+    },
+    { rootMargin: '0px 0px -8% 0px' },
+   );
+   wallWatcher.observe(wall.value);
+  }
+  // The big number counts up once, holding its width so its label stays put.
+  const number = lead.value?.querySelector('.bpt-sw-num__n');
+  if (!number || !bptMoves()) return;
+  stops.push(
+   bptWhenSeen(lead.value.closest('.bpt-k'), () => {
+    number.style.minWidth = `${Math.ceil(number.getBoundingClientRect().width)}px`;
+    stops.push(bptCountUp(number, { duration: 1400, delay: 200 }));
+    const timer = setTimeout(() => (number.style.minWidth = ''), 2200);
+    stops.push(() => {
+     clearTimeout(timer);
+     number.style.minWidth = '';
+    });
+   }),
+  );
+ });
+ onBeforeUnmount(() => {
+  wallWatcher?.disconnect();
+  stops.forEach((stop) => stop());
+  stops = [];
+ });
 
  // ── A tile opened large ──
  const dialog = ref(null);
@@ -107,20 +160,20 @@
  <BptKitBlock pad="none" class="bpt-sw">
   <div class="bpt-felt bpt-sw-head">
    <div class="bpt-wrap bpt-sw-head__in">
-    <div class="bpt-sw-lead">
+    <div ref="lead" class="bpt-sw-lead">
      <span class="bpt-sights" aria-hidden="true"><i /><i /><i /></span>
-     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" />
-     <component :is="level" v-if="hasNumber" class="bpt-sw-num">
+     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" data-bpt-rise />
+     <component :is="level" v-if="hasNumber" class="bpt-sw-num" data-bpt-rise :style="{ '--i': 1 }">
       <TbText v-if="shows('number', data.number)" :data="data" field="number" class="bpt-sw-num__n" />
       <TbText v-if="shows('number_label', data.number_label)" :data="data" field="number_label" class="bpt-em bpt-sw-num__l" />
      </component>
-     <TbText v-if="shows('lede', data.lede)" :data="data" field="lede" tag="p" class="bpt-lede bpt-sw-lede" />
+     <TbText v-if="shows('lede', data.lede)" :data="data" field="lede" tag="p" class="bpt-lede bpt-sw-lede" data-bpt-rise :style="{ '--i': 3 }" />
     </div>
 
     <div v-if="bars.length || shows('bars_heading', data.bars_heading)" class="bpt-sw-sizes">
-     <TbText v-if="shows('bars_heading', data.bars_heading)" :id="`${uid}-bars`" :data="data" field="bars_heading" tag="p" class="bpt-meta" />
+     <TbText v-if="shows('bars_heading', data.bars_heading)" :id="`${uid}-bars`" :data="data" field="bars_heading" tag="p" class="bpt-meta" data-bpt-rise :style="{ '--i': 2 }" />
      <ul v-if="bars.length" class="bpt-sw-bars" role="list" :aria-labelledby="shows('bars_heading', data.bars_heading) ? `${uid}-bars` : undefined">
-      <li v-for="bar in bars" :key="bar.index">
+      <li v-for="(bar, n) in bars" :key="bar.index" :style="{ '--i': n }">
        <component
         :is="pickable(bar) ? 'button' : 'div'"
         class="bpt-sw-bar"
@@ -137,7 +190,7 @@
           <span class="bpt-sw-bar__p">{{ bar.share }}%</span>
          </span>
         </span>
-        <span class="bpt-sw-bar__track"><span class="bpt-sw-bar__fill" :style="{ width: `${bar.width}%` }" /></span>
+        <span class="bpt-sw-bar__track"><span class="bpt-sw-bar__fill" data-bpt-grow :style="{ width: `${bar.width}%` }" /></span>
        </component>
       </li>
      </ul>
@@ -145,15 +198,15 @@
    </div>
   </div>
 
-  <div v-if="tiles.length || shows('note', data.note) || canvas" :id="`${uid}-wall`" ref="wall" class="bpt-sw-wall">
+  <div v-if="tiles.length || shows('note', data.note) || canvas" :id="`${uid}-wall`" ref="wall" class="bpt-sw-wall" :class="{ 'bpt-sw-wall--in': wallSeen || swapped }">
    <div class="bpt-wrap bpt-sw-wall__in">
     <template v-if="tiles.length">
      <div class="bpt-sw-count">
       <p ref="count" class="bpt-sw-count__line" aria-live="polite" tabindex="-1">{{ countLine }}</p>
       <button v-if="pickedBar" type="button" class="bpt-btn bpt-btn--link bpt-sw-count__all" @click="reset">{{ showAll }}</button>
      </div>
-     <ul class="bpt-sw-tiles" role="list">
-      <li v-for="{ tile, index } in shown" :key="index" class="bpt-sw-item">
+     <ul :key="swapped ? `picked-${pickedBar?.index ?? 'all'}` : 'first'" class="bpt-sw-tiles" :class="{ 'bpt-sw-tiles--swap': swapped }" role="list">
+      <li v-for="({ tile, index }, n) in shown" :key="index" class="bpt-sw-item" :style="{ '--i': Math.min(n, 11) }">
        <component :is="opens(tile) ? 'a' : 'div'" class="bpt-sw-tile" :href="opens(tile) ? safeSrc(tile.image.src) : undefined" :aria-haspopup="opens(tile) ? 'dialog' : undefined" v-on="opens(tile) ? { click: (event) => show(index, event) } : {}">
         <span class="bpt-sw-tile__img">
          <span class="bpt-sw-tile__ph">
@@ -685,6 +738,110 @@
    display: inline-flex;
    width: auto;
    min-width: 160px;
+  }
+ }
+
+ /* ── Motion ── */
+ /* A bar's count and percent fade in once it has grown; a bar that steps
+    back still dims quickly. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-sw-bar__r {
+  opacity: 0;
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-sw-bar__r {
+  transition: opacity 0.6s ease calc(var(--i, 0) * 120ms + 950ms);
+ }
+
+ .bpt-js .bpt-k .bpt-sw-bar__fill[data-bpt-grow] {
+  transition:
+   transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 120ms + 150ms),
+   opacity 0.15s ease;
+ }
+
+ /* The tiles rise in turn the first time the wall is seen. */
+ .bpt-js .bpt-sw-wall:not(.bpt-sw-wall--in) .bpt-sw-item {
+  opacity: 0;
+  transform: translateY(22px);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-sw-item {
+  transition:
+   opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 70ms),
+   transform 0.85s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 70ms);
+ }
+
+ /* SOLD is thumped on just after its tile lands: from large and askew to
+    its place, the stamp's own tilt untouched. */
+ .bpt-js .bpt-sw-wall:not(.bpt-sw-wall--in) .bpt-sw-tile__stamp {
+  opacity: 0;
+  scale: 1.6;
+  rotate: -12deg;
+  animation: bpt-sw-failsafe-stamp 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-sw-tile__stamp {
+  transition:
+   opacity 0.16s ease calc(var(--i, 0) * 70ms + 520ms),
+   scale 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i, 0) * 70ms + 520ms),
+   rotate 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i, 0) * 70ms + 520ms);
+ }
+
+ @keyframes bpt-sw-failsafe-stamp {
+  to {
+   opacity: 0.92;
+   scale: 1;
+   rotate: 0deg;
+  }
+ }
+
+ /* A bar was pressed: the tiles it leaves fade in rather than snap. */
+ .bpt-js .bpt-sw-tiles--swap {
+  animation: bpt-sw-swap 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+ }
+
+ @keyframes bpt-sw-swap {
+  from {
+   opacity: 0;
+   transform: translateY(10px);
+  }
+ }
+
+ /* A tile opened large scales in over a backdrop that fades in. */
+ .bpt-js .bpt-sw-view[open] {
+  animation: bpt-sw-view-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ .bpt-js .bpt-sw-view[open]::backdrop {
+  animation: bpt-sw-backdrop-in 0.3s ease;
+ }
+
+ @keyframes bpt-sw-view-in {
+  from {
+   opacity: 0;
+   transform: translateY(14px) scale(0.96);
+  }
+ }
+
+ @keyframes bpt-sw-backdrop-in {
+  from {
+   opacity: 0;
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-sw-bar__r,
+  .bpt-k .bpt-sw-bar__fill,
+  .bpt-sw-item,
+  .bpt-sw-tile__stamp {
+   transition: none;
+  }
+
+  .bpt-sw-tiles--swap,
+  .bpt-sw-view[open],
+  .bpt-sw-view[open]::backdrop {
+   animation: none;
   }
  }
 </style>

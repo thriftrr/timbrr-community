@@ -1,65 +1,227 @@
 <script setup>
- // The Ready-to-Play Package: one night-felt card on whatever ground the
- // page has. Photos (when there are any), a top rule that carries the rail's
- // sights, the brass rack-of-balls mark across from the price (the card's
- // one big numeral), the words, what's in it as a two-column list behind
- // brass diamonds, and one control: the
- // brass button, or, once the package is on the enquiry (state: added), the
- // outlined, ticked "Added to your table" with a small Remove link under it.
- // A filled Was is struck through above the price and a filled Offer is the
- // brass-outlined banner: Randy's deposit bonus.
+ // The Ready-to-Play set (blocks/bpt_package.js): one night-felt card on
+ // whatever ground the page has, made to read as a gift you can see and
+ // count, like a case opened on the table.
+ //
+ // Top to bottom on a phone: the drawing of the whole set under the lamp (a
+ // wooden triangle racked with all fifteen balls, the cue ball, four cues in
+ // a loose fan and a cube of chalk); a rule that carries the rail's sights;
+ // the tagline and the title with its italic phrase; the inventory, two
+ // across, each item behind its number in big brass numerals (an item with
+ // no number is a plain line behind a diamond); then the ticket: the value
+ // struck through beside the price, the condition on its stub, torn along a
+ // perforation; and one quiet link, or nothing. Once the set is on the
+ // enquiry (state: added) the link is a ticked line with a small Remove.
+ //
+ // Art: the drawing, the two photos as they were, or none.
  //
  // The card measures itself, not the window: from about 820px of room it
- // lies down, photos as the left third, and in a Split's column it stays
+ // lies open, the drawing as its left 45%; in a Split's column it stays
  // upright however wide the page is.
+ //
+ // Motion, once the card has been seen (the kit's .bpt-in; nothing is hidden
+ // without script, with reduced motion or on the studio's canvas): the rack
+ // settles onto the felt, the fifteen drop in from the apex down, the cue
+ // ball rolls up and stops, the cues slide in from the left one after
+ // another, the chalk pops; the inventory rises; and last the ticket is set
+ // down, a few degrees over, settling to its tilt. Under a pointer the
+ // ticket lifts a little.
+ //
+ // The drawing is the one place the site uses colour from outside its
+ // palette, because it is a picture of the thing: every such colour is a
+ // --bpt-pk-* property declared once on the block's root (see the styles).
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
+ const canvas = useCanvas();
  const place = useBlockPlace();
+ const uid = useId();
  const inColumn = computed(() => place.value !== 'page');
 
- const photos = computed(() => ['photo', 'photo2'].filter((key) => safeSrc(props.data[key]?.src)));
+ const art = computed(() => (['photos', 'none'].includes(props.data.art) ? props.data.art : 'drawing'));
+ const photos = computed(() => (art.value === 'photos' ? ['photo', 'photo2'].filter((key) => safeSrc(props.data[key]?.src) || canvas) : []));
  const added = computed(() => props.data.state === 'added');
  const buttonHref = computed(() => safeHref(props.data.button_to));
  const removeHref = computed(() => safeHref(props.data.remove_to));
- // The fifteen balls of a rack, row by row, on a 72 × 64 grid.
- const BALLS = [1, 2, 3, 4, 5].flatMap((row) => Array.from({ length: row }, (_, at) => ({ cx: 36 - 7 * (row - 1) + 14 * at, cy: 8 + 12 * (row - 1) })));
+
+ const hasTitle = computed(() => shows('title', props.data.title) || shows('title_em', props.data.title_em));
+ // An item with none of its words is left out on the site.
+ const items = computed(() => (props.data.items ?? []).flatMap((item, index) => (canvas || ['qty', 'text', 'note'].some((key) => shows(`items.${index}.${key}`, item[key])) ? [{ item, index }] : [])));
+ const hasTicket = computed(() => ['was', 'price', 'price_note'].some((key) => shows(key, props.data[key])));
+ const hasStub = computed(() => shows('price_note', props.data.price_note));
+
+ // ── The drawing, on a 480 × 372 grid ──
+ const R = 17; // a ball
+ const n1 = (value) => Math.round(value * 10) / 10;
+ const APEX = { x: 196, y: 66 };
+ const ROW = R * Math.sqrt(3);
+ // A legal rack: the 1 at the apex, the 8 in the middle, a solid and a stripe in the back corners.
+ const ORDER = [[1], [11, 2], [4, 8, 13], [14, 6, 15, 3], [7, 10, 5, 12, 9]];
+ const COLOURS = ['yellow', 'blue', 'red', 'purple', 'orange', 'green', 'maroon', 'black'];
+ const BALLS = ORDER.flatMap((row, k) =>
+  row.map((n, i) => ({
+   n,
+   x: n1(APEX.x - R * k + 2 * R * i),
+   y: n1(APEX.y + ROW * k),
+   colour: COLOURS[(n - 1) % 8],
+   stripe: n > 8,
+   // Each ball came to rest its own way up.
+   turn: ((n * 47) % 56) - 28,
+  })),
+ ).map((ball, at) => ({ ...ball, wait: { '--d': `${280 + at * 42}ms` } }));
+ // When each of the rest arrives, after the fifteen.
+ const WAIT = { rack: { '--d': '0ms' }, cueBall: { '--d': '1000ms' }, chalk: { '--d': '1750ms' } };
+ const cueWait = (at) => ({ '--d': `${1150 + at * 120}ms` });
+ const CUE_BALL = { x: 388, y: 124 };
+ // The stripe: the band of a ball between two chords.
+ const BAND = 'M-14.1-9.5L14.1-9.5A17 17 0 0 1 14.1 9.5L-14.1 9.5A17 17 0 0 1-14.1-9.5Z';
+ // The wooden triangle, its bead's middle 6.5 outside the balls.
+ const D = R + 6.5;
+ const RACK = `M${APEX.x} ${n1(APEX.y - 2 * D)}L${n1(APEX.x + 4 * R + D * Math.sqrt(3))} ${n1(APEX.y + 4 * ROW + D)}L${n1(APEX.x - 4 * R - D * Math.sqrt(3))} ${n1(APEX.y + 4 * ROW + D)}Z`;
+
+ // A cue lying along x, butt at 0: tapered from 4.8 either side to 2.3 at the tip.
+ function cue({ x, y, turn, length, stain }) {
+  const half = (at) => 4.8 - (2.5 * at) / length;
+  const part = (from, to) => `${from},${n1(-half(from))} ${to},${n1(-half(to))} ${to},${n1(half(to))} ${from},${n1(half(from))}`;
+  return {
+   place: `translate(${x} ${y}) rotate(${turn})`,
+   shadow: `translate(${x + 2} ${y + 6}) rotate(${turn})`,
+   whole: part(0, length),
+   stain,
+   parts: [
+    { kind: 'cap', points: part(0, 6) },
+    { kind: 'stain', points: part(6, 58) },
+    { kind: 'ring', points: part(58, 62) },
+    { kind: 'wrap', points: part(62, 132) },
+    { kind: 'ring', points: part(132, 136) },
+    { kind: 'stain', points: part(136, 176) },
+    { kind: 'ring', points: part(176, 179) },
+    { kind: 'shaft', points: part(179, length - 17) },
+    { kind: 'ferrule', points: part(length - 17, length - 6) },
+    { kind: 'tip', points: part(length - 6, length) },
+   ],
+   shine: { x1: 8, y1: n1(-half(8) * 0.45), x2: length - 8, y2: n1(-half(length - 8) * 0.45) },
+  };
+ }
+ // Four, fanned loosely from the bottom left.
+ const CUES = [
+  { x: 26, y: 318, turn: -12.5, length: 424, stain: 'maroon' },
+  { x: 14, y: 329, turn: -7.5, length: 438, stain: 'wood' },
+  { x: 24, y: 341, turn: -3, length: 428, stain: 'black' },
+  { x: 12, y: 352, turn: 1, length: 442, stain: 'green' },
+ ].map(cue);
+ const ALT = 'A drawing of the whole set on green felt: fifteen pool balls, solids and stripes, racked in a wooden triangle, the white cue ball beside it, four cues fanned out below, and a cube of blue chalk.';
 </script>
 
 <template>
  <BptKitBlock :pad="inColumn ? 'none' : 'normal'" class="bpt-pk-block">
   <div class="bpt-pk-wrap" :class="{ 'bpt-wrap': !inColumn }">
-   <div class="bpt-pk bpt-felt" :class="{ 'bpt-pk--photos': photos.length, 'bpt-pk--added': added }">
-    <div v-if="photos.length" class="bpt-pk-ph" :class="{ 'bpt-pk-ph--one': photos.length === 1 }">
-     <TbImage v-for="key in photos" :key="key" :image="data[key]" :field="key" ratio="auto" sizes="(min-width: 900px) 320px, 100vw" />
+   <div class="bpt-pk bpt-felt" :class="[`bpt-pk--${art}`, { 'bpt-pk--still': canvas, 'bpt-pk--art': art === 'drawing' || photos.length, 'bpt-pk--added': added }]">
+    <div v-if="art === 'drawing'" class="bpt-pk-art">
+     <svg class="bpt-pk-svg" viewBox="0 0 480 372" role="img" :aria-label="ALT" focusable="false">
+      <defs>
+       <radialGradient :id="`${uid}-lit`" cx="0.38" cy="0.24" r="0.82">
+        <stop offset="0" class="bpt-pk-s-shine" stop-opacity="0.62" />
+        <stop offset="0.3" class="bpt-pk-s-shine" stop-opacity="0" />
+        <stop offset="0.62" class="bpt-pk-s-shade" stop-opacity="0" />
+        <stop offset="1" class="bpt-pk-s-shade" stop-opacity="0.46" />
+       </radialGradient>
+      </defs>
+
+      <!-- What everything casts on the cloth, the lamp being overhead. -->
+      <g class="bpt-pk-d-shadow">
+       <polygon v-for="(one, at) in CUES" :key="`cs${at}`" :points="one.whole" :transform="one.shadow" class="bpt-pk-a-sh" :style="cueWait(at)" />
+       <path :d="RACK" transform="translate(2 7)" fill="none" stroke-width="10" stroke-linejoin="round" class="bpt-pk-d-shadow--line bpt-pk-a-sh" :style="WAIT.rack" />
+       <ellipse v-for="ball in BALLS" :key="`bs${ball.n}`" :cx="ball.x + 2" :cy="ball.y + 5" :rx="R" :ry="R - 1" class="bpt-pk-a-sh" :style="ball.wait" />
+       <ellipse :cx="CUE_BALL.x + 2" :cy="CUE_BALL.y + 6" :rx="R" :ry="R - 1" class="bpt-pk-a-sh" :style="WAIT.cueBall" />
+       <rect x="417" y="181" width="28" height="28" rx="4" transform="rotate(14 431 195)" class="bpt-pk-a-sh" :style="WAIT.chalk" />
+      </g>
+
+      <!-- Four cues: cap, stained butt, linen wrap, maple shaft, ferrule and a chalked tip. -->
+      <g v-for="(one, at) in CUES" :key="`c${at}`" :transform="one.place">
+       <g class="bpt-pk-a-cue" :style="cueWait(at)">
+        <polygon v-for="(part, n) in one.parts" :key="n" :points="part.points" :class="part.kind === 'stain' ? `bpt-pk-c--${one.stain}` : `bpt-pk-d-${part.kind}`" />
+        <line :x1="one.shine.x1" :y1="one.shine.y1" :x2="one.shine.x2" :y2="one.shine.y2" class="bpt-pk-d-gleam" />
+       </g>
+      </g>
+
+      <!-- The rack, and the fifteen in it. -->
+      <g class="bpt-pk-a-rack" :style="WAIT.rack">
+       <path :d="RACK" fill="none" stroke-width="10" stroke-linejoin="round" class="bpt-pk-d-rack" />
+       <path :d="RACK" fill="none" stroke-width="2.5" stroke-linejoin="round" class="bpt-pk-d-rack-lit" transform="translate(0 -1.5)" />
+      </g>
+      <g v-for="ball in BALLS" :key="ball.n" :transform="`translate(${ball.x} ${ball.y})`">
+       <g class="bpt-pk-a-ball" :style="ball.wait">
+        <circle :r="R" :class="ball.stripe ? 'bpt-pk-c--white' : `bpt-pk-c--${ball.colour}`" />
+        <g :transform="`rotate(${ball.turn})`">
+         <path v-if="ball.stripe" :d="BAND" :class="`bpt-pk-c--${ball.colour}`" />
+         <circle r="6.8" class="bpt-pk-c--white" />
+         <text class="bpt-pk-d-no" text-anchor="middle" dy="0.36em">{{ ball.n }}</text>
+        </g>
+        <circle :r="R" :fill="`url(#${uid}-lit)`" />
+       </g>
+      </g>
+
+      <!-- The cue ball, and the chalk. -->
+      <g :transform="`translate(${CUE_BALL.x} ${CUE_BALL.y})`">
+       <g class="bpt-pk-a-roll" :style="WAIT.cueBall">
+        <circle :r="R" class="bpt-pk-c--white" />
+        <circle :r="R" :fill="`url(#${uid}-lit)`" />
+       </g>
+      </g>
+      <g transform="rotate(14 429 190)">
+       <g class="bpt-pk-a-chalk" :style="WAIT.chalk">
+        <rect x="415" y="176" width="28" height="28" rx="4" class="bpt-pk-d-chalk-paper" />
+        <rect x="419.5" y="180.5" width="19" height="19" rx="2" class="bpt-pk-d-chalk" />
+        <circle cx="429" cy="190" r="5.6" class="bpt-pk-d-chalk-worn" />
+       </g>
+      </g>
+     </svg>
     </div>
+    <div v-else-if="photos.length" class="bpt-pk-ph" :class="{ 'bpt-pk-ph--one': photos.length === 1 }">
+     <TbImage v-for="key in photos" :key="key" :image="data[key]" :field="key" ratio="auto" sizes="(min-width: 900px) 420px, 100vw" />
+    </div>
+
     <div class="bpt-pk-in">
      <p class="bpt-pk-rule" aria-hidden="true"><span class="bpt-sights"><i /><i /><i /></span></p>
-     <div class="bpt-pk-top">
-      <svg class="bpt-pk-mark" width="54" height="48" viewBox="0 0 72 64" aria-hidden="true">
-       <g fill="currentColor"><circle v-for="ball in BALLS" :key="`${ball.cx}-${ball.cy}`" :cx="ball.cx" :cy="ball.cy" r="6" /></g>
-      </svg>
-      <p class="bpt-pk-pr">
-       <s v-if="shows('was', data.was)" class="bpt-pk-was"><TbText :data="data" field="was" /></s>
-       <TbText v-if="shows('price', data.price)" :data="data" field="price" class="bpt-pk-p" />
-       <TbText v-if="shows('price_note', data.price_note)" :data="data" field="price_note" class="bpt-pk-pn" />
-      </p>
-     </div>
-     <TbText v-if="shows('eyebrow', data.eyebrow)" :data="data" field="eyebrow" tag="p" class="bpt-eb" />
-     <TbText v-if="shows('title', data.title)" :data="data" field="title" :tag="inColumn ? 'h3' : 'h2'" class="bpt-pk-t" />
-     <TbText v-if="shows('body', data.body)" :data="data" field="body" tag="p" class="bpt-pk-b" multiline />
-     <TbText v-if="shows('offer', data.offer)" :data="data" field="offer" tag="p" class="bpt-pk-offer" multiline />
-     <ul v-if="data.items.length" class="bpt-pk-l">
-      <li v-for="(item, index) in data.items" :key="index"><i class="bpt-pk-dia" aria-hidden="true" /><TbText :data="data" :field="`items.${index}.text`" /></li>
+     <TbText v-if="shows('eyebrow', data.eyebrow)" :data="data" field="eyebrow" tag="p" class="bpt-eb" data-bpt-rise />
+     <component :is="inColumn ? 'h3' : 'h2'" v-if="hasTitle" class="bpt-pk-t" data-bpt-rise :style="{ '--i': 1 }">
+      <TbText v-if="shows('title', data.title)" :data="data" field="title" />{{ ' ' }}<TbText v-if="shows('title_em', data.title_em)" :data="data" field="title_em" tag="em" class="bpt-em" />
+     </component>
+     <TbText v-if="shows('body', data.body)" :data="data" field="body" tag="p" class="bpt-pk-b" multiline data-bpt-rise :style="{ '--i': 2 }" />
+
+     <ul v-if="items.length" class="bpt-pk-inv" role="list">
+      <li v-for="({ item, index }, at) in items" :key="index" class="bpt-pk-it" :class="{ 'bpt-pk-it--plain': !shows(`items.${index}.qty`, item.qty) }" data-bpt-rise :style="{ '--i': (art === 'drawing' ? 12 : 3) + at }">
+       <TbText v-if="shows(`items.${index}.qty`, item.qty)" :data="data" :field="`items.${index}.qty`" class="bpt-pk-it__n" />
+       <i v-else class="bpt-pk-dia" aria-hidden="true" />
+       <span class="bpt-pk-it__w">
+        <TbText :data="data" :field="`items.${index}.text`" class="bpt-pk-it__t" />
+        <TbText v-if="shows(`items.${index}.note`, item.note)" :data="data" :field="`items.${index}.note`" class="bpt-pk-it__note" />
+       </span>
+      </li>
      </ul>
-     <div v-if="added" class="bpt-pk-act">
+
+     <div v-if="hasTicket || shows('offer', data.offer)" class="bpt-pk-reveal">
+      <div v-if="hasTicket" class="bpt-pk-tk">
+       <p class="bpt-pk-ticket" :class="{ 'bpt-pk-ticket--stub': hasStub }">
+        <span class="bpt-pk-ticket__main">
+         <s v-if="shows('was', data.was)" class="bpt-pk-was"><TbText :data="data" field="was" /></s>
+         <TbText v-if="shows('price', data.price)" :data="data" field="price" class="bpt-pk-p" />
+        </span>
+        <TbText v-if="hasStub" :data="data" field="price_note" class="bpt-pk-ticket__stub" />
+       </p>
+      </div>
+      <TbText v-if="shows('offer', data.offer)" :data="data" field="offer" tag="p" class="bpt-pk-offer" multiline data-bpt-rise :style="{ '--i': art === 'drawing' ? 26 : 9 }" />
+     </div>
+
+     <div v-if="added" class="bpt-pk-act" data-bpt-rise :style="{ '--i': art === 'drawing' ? 28 : 10 }">
       <p class="bpt-pk-on">
        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
        <TbText :data="data" field="added_label" />
       </p>
       <a v-if="shows('remove_label', data.remove_label)" :href="removeHref" v-bind="tabAttrs(removeHref, data.remove_to_new_tab)" class="bpt-pk-rm"><TbText :data="data" field="remove_label" /></a>
      </div>
-     <div v-else-if="shows('button_label', data.button_label)" class="bpt-pk-act">
-      <a :href="buttonHref" v-bind="tabAttrs(buttonHref, data.button_to_new_tab)" class="bpt-btn bpt-btn--brass bpt-btn--wide bpt-pk-btn"><TbText :data="data" field="button_label" /></a>
+     <div v-else-if="shows('button_label', data.button_label)" class="bpt-pk-act" data-bpt-rise :style="{ '--i': art === 'drawing' ? 28 : 10 }">
+      <a :href="buttonHref" v-bind="tabAttrs(buttonHref, data.button_to_new_tab)" class="bpt-more bpt-pk-more"><TbText :data="data" field="button_label" /></a>
      </div>
     </div>
    </div>
@@ -68,14 +230,38 @@
 </template>
 
 <style>
+ /* The drawing's own colours: the balls as they are, the wood, the chalk.
+    A picture of the thing, so these are the only colours on the site from
+    outside its palette, and they are declared here and nowhere else. */
+ .bpt-pk-block {
+  --bpt-pk-ball-yellow: #f0be2c;
+  --bpt-pk-ball-blue: #1f4c9e;
+  --bpt-pk-ball-red: #c62a20;
+  --bpt-pk-ball-purple: #5a2c84;
+  --bpt-pk-ball-orange: #e8721c;
+  --bpt-pk-ball-green: #1b7a49;
+  --bpt-pk-ball-maroon: #7c2126;
+  --bpt-pk-ball-black: #17140f;
+  --bpt-pk-ball-white: #f7f1e1;
+  --bpt-pk-wood: #b27d3a;
+  --bpt-pk-wood-lit: #e0b572;
+  --bpt-pk-maple: #e9d3a3;
+  --bpt-pk-linen: #26221c;
+  --bpt-pk-leather: #5f4129;
+  --bpt-pk-chalk: #3b7fd0;
+  --bpt-pk-chalk-paper: #1d4f9c;
+ }
+
  .bpt-pk-wrap {
   container: bpt-pk / inline-size;
  }
 
+ /* The case: felt, a hairline of brass around it. */
  .bpt-pk {
-  max-width: 960px;
+  max-width: 1040px;
   margin-inline: auto;
-  border-radius: var(--bpt-r-card);
+  border: 1px solid color-mix(in srgb, var(--bpt-brass) 34%, var(--bpt-felt));
+  border-radius: calc(var(--bpt-r-card) + 4px);
   overflow: hidden;
  }
 
@@ -84,7 +270,139 @@
   outline-color: var(--bpt-brass);
  }
 
- /* ── Photos: a wide one and a narrow one, a hairline of felt between ── */
+ /* ── The drawing: the set laid out on the cloth, under the lamp ── */
+ .bpt-pk-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px 6px;
+  background:
+   radial-gradient(86% 78% at 44% 30%, color-mix(in srgb, var(--bpt-felt-ink) 17%, transparent), transparent 70%),
+   color-mix(in srgb, var(--bpt-felt) 86%, var(--bpt-brass-ink));
+  border-bottom: 1px solid var(--bpt-felt-line);
+ }
+
+ .bpt-pk-svg {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  overflow: visible;
+ }
+
+ .bpt-pk-c--yellow {
+  fill: var(--bpt-pk-ball-yellow);
+ }
+
+ .bpt-pk-c--blue {
+  fill: var(--bpt-pk-ball-blue);
+ }
+
+ .bpt-pk-c--red {
+  fill: var(--bpt-pk-ball-red);
+ }
+
+ .bpt-pk-c--purple {
+  fill: var(--bpt-pk-ball-purple);
+ }
+
+ .bpt-pk-c--orange {
+  fill: var(--bpt-pk-ball-orange);
+ }
+
+ .bpt-pk-c--green {
+  fill: var(--bpt-pk-ball-green);
+ }
+
+ .bpt-pk-c--maroon {
+  fill: var(--bpt-pk-ball-maroon);
+ }
+
+ .bpt-pk-c--black {
+  fill: var(--bpt-pk-ball-black);
+ }
+
+ .bpt-pk-c--white {
+  fill: var(--bpt-pk-ball-white);
+ }
+
+ .bpt-pk-c--wood {
+  fill: var(--bpt-pk-wood);
+ }
+
+ .bpt-pk-s-shine {
+  stop-color: var(--bpt-pk-ball-white);
+ }
+
+ .bpt-pk-s-shade {
+  stop-color: var(--bpt-pk-ball-black);
+ }
+
+ .bpt-pk-d-shadow {
+  fill: var(--bpt-pk-ball-black);
+  opacity: 0.34;
+ }
+
+ .bpt-pk-d-shadow--line {
+  stroke: var(--bpt-pk-ball-black);
+ }
+
+ .bpt-pk-d-no {
+  fill: var(--bpt-pk-ball-black);
+  font-family: var(--site-font-body);
+  font-weight: 800;
+  font-size: 8.6px;
+  letter-spacing: -0.04em;
+ }
+
+ .bpt-pk-d-rack {
+  stroke: var(--bpt-pk-wood);
+ }
+
+ .bpt-pk-d-rack-lit {
+  stroke: var(--bpt-pk-wood-lit);
+  opacity: 0.75;
+ }
+
+ .bpt-pk-d-cap,
+ .bpt-pk-d-wrap {
+  fill: var(--bpt-pk-linen);
+ }
+
+ .bpt-pk-d-ring,
+ .bpt-pk-d-ferrule {
+  fill: var(--bpt-pk-ball-white);
+ }
+
+ .bpt-pk-d-shaft {
+  fill: var(--bpt-pk-maple);
+ }
+
+ .bpt-pk-d-tip {
+  fill: var(--bpt-pk-leather);
+ }
+
+ .bpt-pk-d-gleam {
+  stroke: var(--bpt-pk-ball-white);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.34;
+ }
+
+ .bpt-pk-d-chalk-paper {
+  fill: var(--bpt-pk-chalk-paper);
+ }
+
+ .bpt-pk-d-chalk {
+  fill: var(--bpt-pk-chalk);
+ }
+
+ .bpt-pk-d-chalk-worn {
+  fill: var(--bpt-pk-chalk-paper);
+  opacity: 0.5;
+ }
+
+ /* ── Photos, for anyone who'd rather: a wide one and a narrow one ── */
  .bpt-pk-ph {
   display: grid;
   grid-template-columns: 1.7fr 1fr;
@@ -111,16 +429,22 @@
  .bpt-pk-in {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 12px;
-  padding: 20px 24px 24px;
+  padding: 22px 22px 26px;
+ }
+
+ .bpt-pk-in > * {
+  max-width: 100%;
  }
 
  /* The top rule: the rail's sights, then a hairline to the card's edge. */
  .bpt-pk-rule {
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 0 0 6px;
+  margin: 0 0 4px;
  }
 
  .bpt-pk-rule::after {
@@ -130,35 +454,155 @@
   background: var(--bpt-felt-line);
  }
 
- .bpt-pk-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 6px;
+ .bpt-pk-t {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-2xl);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--bpt-felt-ink);
+  text-wrap: balance;
  }
 
- .bpt-pk-mark {
-  display: block;
+ .bpt-pk-b {
+  margin: 0;
+  max-width: 46ch;
+  font-weight: 500;
+  font-size: var(--bpt-t-base);
+  line-height: 1.5;
+  color: var(--bpt-felt-muted);
+  text-wrap: pretty;
+ }
+
+ /* ── The inventory: count it. Two across, each behind its number ── */
+ .bpt-pk-inv {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  margin: 8px 0 0;
+  padding: 20px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--bpt-felt-line);
+ }
+
+ .bpt-pk-it {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+ }
+
+ .bpt-pk-it__n {
   flex: none;
+  min-width: 0.62em;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-3xl);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
   color: var(--bpt-brass);
  }
 
- .bpt-pk-pr {
+ .bpt-pk-it__w {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
+ }
+
+ .bpt-pk-it__t {
+  font-weight: 800;
+  font-size: var(--bpt-t-base);
+  line-height: 1.2;
+  color: var(--bpt-felt-ink);
+  overflow-wrap: anywhere;
+ }
+
+ .bpt-pk-it__note {
+  font-weight: 600;
+  font-size: var(--bpt-t-xs);
+  line-height: 1.3;
+  color: var(--bpt-felt-muted);
+  overflow-wrap: anywhere;
+ }
+
+ /* No number: a plain line behind one brass diamond. */
+ .bpt-pk-dia {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 6px 4px;
+  border-radius: 1px;
+  background: var(--bpt-brass);
+  transform: rotate(45deg);
+ }
+
+ .bpt-pk-it--plain .bpt-pk-it__t {
+  font-weight: 700;
+ }
+
+ /* ── The ticket: the value struck through, the price, the condition on
+    a stub torn along its perforation. Paper, handed to you ── */
+ .bpt-pk-reveal {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+ }
+
+ /* The shadow is on the wrapper: the ticket itself is cut by a mask. */
+ .bpt-pk-tk {
+  max-width: 100%;
+  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--bpt-brass-ink) 42%, transparent));
+  transform: rotate(-1.6deg);
+  transform-origin: 0 100%;
+ }
+
+ .bpt-pk-ticket {
+  --bpt-pk-stub: 112px;
+  display: grid;
+  grid-template-columns: minmax(0, auto);
   margin: 0;
-  text-align: right;
+  border-radius: 7px;
+  background: var(--bpt-felt-ink);
+  color: var(--bpt-felt);
+ }
+
+ .bpt-pk-ticket--stub {
+  grid-template-columns: minmax(0, auto) var(--bpt-pk-stub);
+  /* A half-round bite at each end of the perforation. */
+  -webkit-mask:
+   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 0, transparent 97%, black) intersect,
+   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 100%, transparent 97%, black);
+  mask:
+   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 0, transparent 97%, black) intersect,
+   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 100%, transparent 97%, black);
+ }
+
+ .bpt-pk-ticket__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  min-width: 0;
+  padding: 14px 20px 14px 18px;
  }
 
  .bpt-pk-was {
-  font-weight: 700;
-  font-size: var(--bpt-t-base);
-  line-height: 1;
-  color: var(--bpt-felt-muted);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--bpt-felt) 66%, var(--bpt-felt-ink));
   text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  white-space: nowrap;
  }
 
  .bpt-pk-p {
@@ -168,116 +612,55 @@
   line-height: 0.95;
   letter-spacing: -0.035em;
   font-variant-numeric: lining-nums;
-  color: var(--bpt-brass);
+  color: var(--bpt-felt);
   white-space: nowrap;
  }
 
- /* Beside the big numeral, the small label. */
- .bpt-pk-pn {
+ .bpt-pk-ticket__stub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 12px 12px 14px;
+  border-left: 2px dashed color-mix(in srgb, var(--bpt-felt) 46%, var(--bpt-felt-ink));
   font-weight: 800;
   font-size: var(--bpt-t-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   line-height: 1.3;
-  color: var(--bpt-felt-muted);
- }
-
- .bpt-pk-t {
-  margin: 0;
-  font-family: var(--site-font-display);
-  font-weight: var(--site-heading-weight);
-  font-size: var(--bpt-t-xl);
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  color: var(--bpt-felt-ink);
-  text-wrap: balance;
- }
-
- .bpt-pk-b {
-  margin: 0;
-  max-width: 52ch;
-  font-weight: 500;
-  font-size: var(--bpt-t-base);
-  line-height: 1.5;
-  color: var(--bpt-felt-muted);
- }
-
- .bpt-pk-offer {
-  margin: 4px 0 0;
-  padding: 12px 14px;
-  border: 1.5px solid var(--bpt-brass);
-  border-radius: var(--bpt-r-thumb);
-  color: var(--bpt-brass);
-  font-weight: 800;
-  font-size: var(--bpt-t-sm);
-  line-height: 1.35;
- }
-
- /* What's in it: two neat columns, each item behind one brass diamond. */
- .bpt-pk-l {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-  margin: 6px 0 0;
-  padding: 16px 0 4px;
-  list-style: none;
-  border-top: 1px solid var(--bpt-felt-line);
- }
-
- .bpt-pk-l li {
-  display: flex;
-  align-items: baseline;
-  gap: 11px;
-  min-width: 0;
-  font-weight: 700;
-  font-size: var(--bpt-t-sm);
-  line-height: 1.3;
-  color: var(--bpt-felt-ink);
+  text-align: center;
+  color: var(--bpt-felt);
   overflow-wrap: anywhere;
  }
 
- .bpt-pk-dia {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin-left: 2px;
-  border-radius: 1px;
-  background: var(--bpt-brass);
-  transform: translateY(-2px) rotate(45deg);
+ .bpt-pk-offer {
+  margin: 0;
+  max-width: 46ch;
+  font-weight: 600;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.45;
+  color: var(--bpt-felt-ink);
  }
 
- /* ── The control ── */
+ /* ── The action, kept quiet: a link, or the ticked line ── */
  .bpt-pk-act {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  margin-top: 8px;
- }
-
- /* A long label (the deposit offer's) wraps rather than run off a phone. */
- .bpt-pk .bpt-pk-btn {
-  padding: 10px 20px;
-  line-height: 1.2;
-  white-space: normal;
-  text-align: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  margin-top: 6px;
  }
 
  .bpt-pk-on {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 10px;
-  min-height: 52px;
+  min-height: 44px;
   margin: 0;
-  padding: 10px 20px;
-  border: 1.5px solid var(--bpt-brass);
-  border-radius: var(--bpt-r-control);
   color: var(--bpt-brass);
-  font-weight: 700;
-  font-size: var(--bpt-t-base);
+  font-weight: 800;
+  font-size: var(--bpt-t-sm);
+  letter-spacing: 0.02em;
   line-height: 1.2;
-  text-align: center;
  }
 
  .bpt-pk-on svg {
@@ -287,11 +670,8 @@
  .bpt-pk-rm {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: center;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 12px;
   color: var(--bpt-felt-ink);
   font-weight: 700;
   font-size: var(--bpt-t-sm);
@@ -299,11 +679,161 @@
   text-underline-offset: 4px;
  }
 
- /* ── With room: the card lies down, photos as its left third ── */
+ /* ── Motion: the set is laid out, piece by piece, once the card is seen.
+    Each piece waits its turn (--d). Start states only where script runs and
+    less motion wasn't asked for (html.bpt-js), and never on the canvas ── */
+ .bpt-pk-a-rack,
+ .bpt-pk-a-ball,
+ .bpt-pk-a-roll,
+ .bpt-pk-a-chalk {
+  transform-box: fill-box;
+  transform-origin: center;
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-sh,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-rack,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-ball,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-roll,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-cue,
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-chalk {
+  opacity: 0;
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-rack {
+  transform: translateY(-12px) scale(1.05);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-ball {
+  transform: translateY(-16px) scale(0.72);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-roll {
+  transform: translateX(30px);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-cue {
+  transform: translateX(-64px);
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk-a-chalk {
+  transform: scale(0.4) rotate(-30deg);
+ }
+
+ .bpt-js .bpt-k .bpt-pk-a-sh {
+  transition: opacity 0.5s ease calc(var(--d, 0ms) + 120ms);
+ }
+
+ .bpt-js .bpt-k .bpt-pk-a-rack {
+  transition:
+   opacity 0.4s ease var(--d, 0ms),
+   transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+ }
+
+ /* A ball drops in and gives a little on the cloth. */
+ .bpt-js .bpt-k .bpt-pk-a-ball,
+ .bpt-js .bpt-k .bpt-pk-a-chalk {
+  transition:
+   opacity 0.18s ease var(--d, 0ms),
+   transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) var(--d, 0ms);
+ }
+
+ .bpt-js .bpt-k .bpt-pk-a-roll {
+  transition:
+   opacity 0.3s ease var(--d, 0ms),
+   transform 0.95s cubic-bezier(0.15, 0.75, 0.2, 1) var(--d, 0ms);
+ }
+
+ .bpt-js .bpt-k .bpt-pk-a-cue {
+  transition:
+   opacity 0.35s ease var(--d, 0ms),
+   transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+ }
+
+ /* Last, the ticket is set down: a few degrees over, then its own tilt. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-pk:not(.bpt-pk--still) .bpt-pk-tk {
+  opacity: 0;
+  animation: bpt-pk-failsafe-ticket 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k.bpt-in .bpt-pk:not(.bpt-pk--still) .bpt-pk-tk {
+  animation: bpt-pk-land 0.85s cubic-bezier(0.3, 1.4, 0.5, 1) 1.2s both;
+ }
+
+ .bpt-js .bpt-k.bpt-in .bpt-pk--drawing:not(.bpt-pk--still) .bpt-pk-tk {
+  animation-delay: 2.15s;
+ }
+
+ @keyframes bpt-pk-land {
+  from {
+   opacity: 0;
+   transform: translateY(-30px) rotate(-7.5deg) scale(1.05);
+  }
+
+  35% {
+   opacity: 1;
+  }
+
+  to {
+   opacity: 1;
+   transform: rotate(-1.6deg);
+  }
+ }
+
+ @keyframes bpt-pk-failsafe-ticket {
+  to {
+   opacity: 1;
+  }
+ }
+
+ /* Under a pointer the ticket lifts a little off the felt. */
+ @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bpt-pk-ticket {
+   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .bpt-pk-tk:hover .bpt-pk-ticket {
+   transform: translateY(-5px) rotate(0.5deg);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-pk-a-sh,
+  .bpt-k .bpt-pk-a-rack,
+  .bpt-k .bpt-pk-a-ball,
+  .bpt-k .bpt-pk-a-roll,
+  .bpt-k .bpt-pk-a-cue,
+  .bpt-k .bpt-pk-a-chalk {
+   transition: none;
+  }
+
+  .bpt-k .bpt-pk .bpt-pk-tk {
+   animation: none;
+  }
+ }
+
+ /* A narrow card (a Split's column on a phone): the stub gives up room. */
+ @container bpt-pk (max-width: 359.98px) {
+  .bpt-pk-ticket {
+   --bpt-pk-stub: 92px;
+  }
+
+  .bpt-pk-in {
+   padding-inline: 18px;
+  }
+ }
+
+ /* ── With room: the case lies open, the drawing as its left side ── */
  @container bpt-pk (min-width: 820px) {
-  .bpt-pk--photos {
+  .bpt-pk--art {
    display: grid;
-   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+   grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  }
+
+  .bpt-pk-art {
+   padding: 32px 20px 32px 28px;
+   border-bottom: 0;
+   border-right: 1px solid var(--bpt-felt-line);
   }
 
   /* The photos take the height the words set, never the other way round:
@@ -332,34 +862,26 @@
   }
 
   .bpt-pk-in {
+   justify-content: center;
    gap: 14px;
-   padding: 32px 40px 36px;
+   padding: 40px 44px 40px 40px;
   }
 
-  .bpt-pk-l {
-   gap: 14px 32px;
-   padding-top: 20px;
+  .bpt-pk-inv {
+   gap: 22px 28px;
+   padding-top: 24px;
   }
 
-  .bpt-pk-p {
-   font-size: calc(var(--bpt-t-3xl) * 1.1);
+  .bpt-pk-reveal {
+   margin-top: 18px;
   }
 
-  .bpt-pk-act {
-   flex-direction: row;
-   flex-wrap: wrap;
-   align-items: center;
-   gap: 8px 16px;
+  .bpt-pk-ticket {
+   --bpt-pk-stub: 128px;
   }
 
-  .bpt-pk .bpt-pk-btn,
-  .bpt-pk-on {
-   width: auto;
-   min-width: 280px;
-  }
-
-  .bpt-pk .bpt-pk-btn {
-   display: inline-flex;
+  .bpt-pk-ticket__main {
+   padding: 16px 26px 16px 22px;
   }
  }
 </style>

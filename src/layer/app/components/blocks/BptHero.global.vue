@@ -20,6 +20,14 @@
  // Size: Home is the big hero, Page an inner page's head, Compact the Tables
  // page's (20px above, 24px below). Space above and below, when set, win.
  //
+ // Motion (the kit's, where script runs and less motion wasn't asked for):
+ // on load the eyebrow rises, then the headline, the body and the button, and
+ // the italic phrase fades in a touch after its headline, as the answer. The
+ // photo settles from slightly larger, its tag lands like a stamp. The
+ // hairline over the numbers draws from the left and each number counts up
+ // from 0 once (utils/bpt-motion.js; a year just arrives). A solid button
+ // gets a sheen across its brass under the pointer. None of it on the canvas.
+ //
  // Nothing empty is drawn: a number with neither value nor label is left out
  // on the site (the canvas keeps it, to type into).
  const props = defineProps({ data: { type: Object, required: true } });
@@ -34,6 +42,22 @@
  // The studio's canvas frames each block by its own box, so the photo stays inside it there.
  const hangs = computed(() => size.value === 'home' && hasPhoto.value && !canvas);
  const buttons = computed(() => (props.data.buttons ?? []).flatMap((button, index) => (shows(`buttons.${index}.label`, button.label) ? [index] : [])));
+ // The numbers count up once the block has been seen.
+ const statList = ref(null);
+ let stops = [];
+ onMounted(() => {
+  const list = statList.value;
+  if (canvas || !list || !bptMoves()) return;
+  stops.push(
+   bptWhenSeen(list.closest('.bpt-k'), () => {
+    list.querySelectorAll('.bpt-hero-v').forEach((el, at) => stops.push(bptCountUp(el, { duration: 1200, delay: 450 + at * 110 })));
+   }),
+  );
+ });
+ onBeforeUnmount(() => {
+  stops.forEach((stop) => stop());
+  stops = [];
+ });
  const stats = computed(() => (props.data.stats ?? []).flatMap((item, index) => (canvas || hasWords(item.value) || hasWords(item.label) ? [{ item, index }] : [])));
 </script>
 
@@ -42,10 +66,10 @@
   <div class="bpt-wrap bpt-hero-in">
    <div class="bpt-hero-words">
     <span class="bpt-sights bpt-hero-sights" aria-hidden="true"><i></i><i></i><i></i></span>
-    <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" />
-    <component :is="headingTag" class="bpt-h1 bpt-hero-h"><TbText :data="data" field="headline" /> <TbText v-if="shows('headline_em', data.headline_em)" :data="data" field="headline_em" tag="em" class="bpt-em" /></component>
-    <TbText v-if="shows('body', data.body)" :data="data" field="body" tag="p" class="bpt-lede" multiline />
-    <div v-if="buttons.length" class="bpt-hero-btns">
+    <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" data-bpt-rise />
+    <component :is="headingTag" class="bpt-h1 bpt-hero-h" data-bpt-rise :style="{ '--i': 1 }"><TbText :data="data" field="headline" /> <TbText v-if="shows('headline_em', data.headline_em)" :data="data" field="headline_em" tag="em" class="bpt-em bpt-hero-em" /></component>
+    <TbText v-if="shows('body', data.body)" :data="data" field="body" tag="p" class="bpt-lede" multiline data-bpt-rise :style="{ '--i': 3 }" />
+    <div v-if="buttons.length" class="bpt-hero-btns" data-bpt-rise :style="{ '--i': 4 }">
      <TbButton v-for="index in buttons" :key="index" :data="data" :field="`buttons.${index}`" />
     </div>
    </div>
@@ -53,13 +77,13 @@
    <figure v-if="hasPhoto" class="bpt-well bpt-hero-fig" :class="{ 'bpt-hero-fig--whole': whole }">
     <div class="bpt-hero-ph">
      <TbImage :image="photo" field="image" :ratio="whole ? 'auto' : '4 / 3'" eager sizes="(min-width: 900px) 50vw, 100vw" />
-     <TbText v-if="shows('image_tag', data.image_tag)" :data="data" field="image_tag" tag="p" class="bpt-tag bpt-hero-tag" />
+     <TbText v-if="shows('image_tag', data.image_tag)" :data="data" field="image_tag" tag="p" class="bpt-tag bpt-hero-tag" data-bpt-pop :style="{ '--i': 6 }" />
     </div>
     <TbText v-if="shows('caption', data.caption)" :data="data" field="caption" tag="figcaption" class="bpt-hero-cap" />
    </figure>
 
-   <ul v-if="stats.length" class="bpt-hero-stats" role="list">
-    <li v-for="{ item, index } in stats" :key="index" class="bpt-hero-stat">
+   <ul v-if="stats.length" ref="statList" class="bpt-hero-stats" role="list">
+    <li v-for="({ item, index }, at) in stats" :key="index" class="bpt-hero-stat" data-bpt-rise :style="{ '--i': 5 + at }">
      <TbText :data="data" :field="`stats.${index}.value`" tag="p" class="bpt-hero-v" />
      <TbText v-if="shows(`stats.${index}.label`, item.label)" :data="data" :field="`stats.${index}.label`" tag="p" class="bpt-hero-l" />
     </li>
@@ -193,10 +217,20 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
+  position: relative;
   margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--bpt-felt-line);
+  padding: 1px 0 0;
   list-style: none;
+ }
+
+ /* The hairline the numbers hang from: its own piece, so it can draw in. */
+ .bpt-hero-stats::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--bpt-felt-line);
+  transform-origin: left center;
  }
 
  .bpt-hero-stat {
@@ -224,7 +258,7 @@
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
   font-size: calc(clamp(30px, 8.6vw, 46px) * var(--site-heading-scale));
-  font-variant-numeric: lining-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   line-height: 0.95;
   letter-spacing: -0.03em;
   color: var(--bpt-brass);
@@ -240,6 +274,69 @@
   line-height: 1.35;
   color: var(--bpt-felt-muted);
   overflow-wrap: break-word;
+ }
+
+ /* ── Motion: what the kit's marks don't cover ── */
+ /* The italic phrase: after its headline, as the answer. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-hero-em {
+  opacity: 0;
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-hero-em {
+  transition: opacity 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s;
+ }
+
+ /* The photo settles from slightly larger. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-hero-fig {
+  opacity: 0;
+  transform: scale(1.045);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-hero-fig {
+  transition:
+   opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s,
+   transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+ }
+
+ /* The hairline draws from the left, under the numbers as they rise. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-hero-stats::before {
+  transform: scaleX(0);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-hero-stats::before {
+  transition: transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.4s;
+ }
+
+ /* A sheen crosses a solid button's brass under the pointer. */
+ @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bpt-hero-btns .tb-button--solid {
+   overflow: hidden;
+  }
+
+  .bpt-hero-btns .tb-button--solid::before {
+   content: '';
+   position: absolute;
+   inset: 0;
+   background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--bpt-felt-ink) 55%, transparent) 50%, transparent 65%);
+   transform: translateX(-110%);
+   pointer-events: none;
+  }
+
+  .bpt-hero-btns .tb-button--solid:hover::before {
+   transform: translateX(110%);
+   transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-hero-em,
+  .bpt-k .bpt-hero-fig,
+  .bpt-k .bpt-hero-stats::before {
+   transition: none;
+  }
  }
 
  /* ── From 900px ── */

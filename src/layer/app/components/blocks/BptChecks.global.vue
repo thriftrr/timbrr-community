@@ -35,6 +35,21 @@
    return canvas || rows.length || hasWords(item.title) || hasWords(item.note) ? [{ item, index, rows }] : [];
   }),
  );
+ // How it arrives (the kit says when: KitBlock.vue § Motion): line by line,
+ // down every group. Each tick draws itself (the kit's data-bpt-draw, a step
+ // of --i is 140ms) as its words rise (data-bpt-rise, a step is 90ms, so
+ // riseAt turns a line's place into the same moment). `starts` is each
+ // group's first line's place among all the lines.
+ const starts = computed(() => {
+  let n = 0;
+  return groups.value.map(({ rows }) => {
+   const at = n;
+   n += rows.length + 1;
+   return at;
+  });
+ });
+ const riseAt = (n) => (n * 140) / 90;
+ const END_AT = computed(() => groups.value.reduce((sum, { rows }) => sum + rows.length + 1, 0));
  // One group is a plain checklist: its lines arrive one by one. Several
  // arrive group by group.
  const plain = computed(() => groups.value.length <= 1);
@@ -69,24 +84,24 @@
 
      <div class="bpt-ck-body">
       <div v-if="groups.length" class="bpt-ck-groups">
-       <div v-for="{ item, index, rows } in groups" :key="index" class="bpt-ck-g" :data-motion-item="plain ? undefined : ''">
-        <TbText v-if="shows(`groups.${index}.title`, item.title)" :data="data" :field="`groups.${index}.title`" tag="h3" class="bpt-ck-t" />
+       <div v-for="({ item, index, rows }, g) in groups" :key="index" class="bpt-ck-g" :data-motion-item="plain ? undefined : ''">
+        <TbText v-if="shows(`groups.${index}.title`, item.title)" :data="data" :field="`groups.${index}.title`" tag="h3" class="bpt-ck-t" data-bpt-rise :style="{ '--i': riseAt(starts[g]) }" />
         <ul v-if="rows.length" class="bpt-ck-l" role="list">
          <li v-for="(row, at) in rows" :key="at" :data-motion-item="plain ? '' : undefined">
           <svg class="bpt-ck-tick" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-           <path class="bpt-ck-dust" d="M4.9 13.4c1.6 1 3.2 2.8 4.6 5.3 2.3-5.3 5.8-9.6 10.9-13" />
-           <path d="M4 12.6c1.7 1 3.4 2.9 4.9 5.6C11.3 12.4 14.9 8 20.2 4.6" />
+           <path class="bpt-ck-dust" d="M4.9 13.4c1.6 1 3.2 2.8 4.6 5.3 2.3-5.3 5.8-9.6 10.9-13" pathLength="1" data-bpt-draw :style="{ '--i': starts[g] + at + 1.6 }" />
+           <path d="M4 12.6c1.7 1 3.4 2.9 4.9 5.6C11.3 12.4 14.9 8 20.2 4.6" pathLength="1" data-bpt-draw :style="{ '--i': starts[g] + at + 1 }" />
           </svg>
-          <span>{{ row }}</span>
+          <span data-bpt-rise :style="{ '--i': riseAt(starts[g] + at + 1) }">{{ row }}</span>
          </li>
         </ul>
         <p v-else-if="canvas" class="bpt-ck-hint">Type this group's lines in the panel, one per row.</p>
-        <TbText v-if="shows(`groups.${index}.note`, item.note)" :data="data" :field="`groups.${index}.note`" tag="p" class="bpt-ck-note" />
+        <TbText v-if="shows(`groups.${index}.note`, item.note)" :data="data" :field="`groups.${index}.note`" tag="p" class="bpt-ck-note" data-bpt-rise :style="{ '--i': riseAt(starts[g] + rows.length + 1) }" />
        </div>
       </div>
       <p v-else-if="canvas" class="bpt-ck-hint">Add a group in the panel, then type its lines, one per row.</p>
 
-      <p v-if="shows('more_label', data.more_label)" class="bpt-ck-more">
+      <p v-if="shows('more_label', data.more_label)" class="bpt-ck-more" data-bpt-rise :style="{ '--i': riseAt(END_AT) }">
        <a :href="moreHref" v-bind="tabAttrs(moreHref, data.more_to_new_tab)" class="bpt-more"><TbText :data="data" field="more_label" /></a>
       </p>
      </div>
@@ -96,7 +111,7 @@
      <div class="bpt-well">
       <TbImage :image="data.image" field="image" ratio="4 / 3" sizes="(min-width: 900px) 50vw, 100vw" />
      </div>
-     <figcaption v-if="shows('caption', data.caption)">
+     <figcaption v-if="shows('caption', data.caption)" data-bpt-rise :style="{ '--i': 5 }">
       <TbText :data="data" field="caption" />
      </figcaption>
     </figure>
@@ -249,6 +264,23 @@
   font-size: var(--bpt-t-sm);
   line-height: 1.45;
   color: var(--bpt-muted);
+ }
+
+ /* ── Motion: the photo settles into place like a print set on the wall,
+       a touch large and askew, then square. (The ticks and the lines are
+       the kit's: data-bpt-draw and data-bpt-rise.) ── */
+ @media (prefers-reduced-motion: no-preference) {
+  .bpt-js .bpt-k:not(.bpt-in) .bpt-ck-fig .bpt-well {
+   opacity: 0;
+   transform: translateY(18px) rotate(-1.4deg) scale(1.03);
+   animation: bpt-failsafe 0s 4s forwards;
+  }
+
+  .bpt-js .bpt-k .bpt-ck-fig .bpt-well {
+   transition:
+    opacity 0.7s ease 0.2s,
+    transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+  }
  }
 
  /* ── With room ── */

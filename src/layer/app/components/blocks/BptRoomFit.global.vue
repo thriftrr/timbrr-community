@@ -60,17 +60,18 @@
   const p = (n) => round(n);
   // Over the rail, cushion to edge: drawn in the card's color.
   const on = `M${p(cloth.x + cloth.w)} ${p(cy)}H${p(right)}M${p(cloth.x)} ${p(cy)}H${p(rail.x)}M${p(cx)} ${p(cloth.y + cloth.h)}V${p(bottom)}M${p(cx)} ${p(cloth.y)}V${p(rail.y)}`;
-  // Across the floor, edge to wall, with a tick at the wall.
-  let floor = '';
+  // Across the floor, edge to wall, with a tick at the wall: one stroke for
+  // each side, each starting at the table, so it can be drawn outward.
+  const arms = [];
   if (reach.x >= TICK) {
    const east = right + reach.x;
    const west = rail.x - reach.x;
-   floor += `M${p(right)} ${p(cy)}H${p(east)}M${p(east)} ${p(cy - TICK)}v${2 * TICK}M${p(rail.x)} ${p(cy)}H${p(west)}M${p(west)} ${p(cy - TICK)}v${2 * TICK}`;
+   arms.push(`M${p(right)} ${p(cy)}H${p(east)}v${-TICK}v${2 * TICK}`, `M${p(rail.x)} ${p(cy)}H${p(west)}v${-TICK}v${2 * TICK}`);
   }
   if (reach.y >= TICK) {
    const south = bottom + reach.y;
    const north = rail.y - reach.y;
-   floor += `M${p(cx)} ${p(bottom)}V${p(south)}M${p(cx - TICK)} ${p(south)}h${2 * TICK}M${p(cx)} ${p(rail.y)}V${p(north)}M${p(cx - TICK)} ${p(north)}h${2 * TICK}`;
+   arms.push(`M${p(cx)} ${p(bottom)}V${p(south)}h${-TICK}h${2 * TICK}`, `M${p(cx)} ${p(rail.y)}V${p(north)}h${-TICK}h${2 * TICK}`);
   }
 
   const box = (rect) => ({ x: p(rect.x), y: p(rect.y), width: p(rect.w), height: p(rect.h) });
@@ -81,7 +82,7 @@
    rail: box(rail),
    cloth: box(cloth),
    on,
-   floor,
+   arms,
    // Cushion to wall, in inches: what a cue has on each side.
    clear: { length: round((size.room.length - size.table.length) / 2 + cushion), width: round((size.room.width - size.table.width) / 2 + cushion) },
    labels: {
@@ -107,6 +108,15 @@
  // sits beside the table of every size, or, with that table off, the
  // drawing sits beside the card's words. In a Split's column it stays
  // stacked.
+ //
+ // Motion. On first view (the kit's .bpt-in, bpt/KitBlock.vue) the room's
+ // outline draws itself, the table fades in, and the cue lines draw outward
+ // from it to the walls. When the visitor picks another size the pill
+ // slides to it, the room and the table grow or shrink to their new
+ // measure (where the browser can animate a rectangle's geometry; anywhere
+ // else they change at once), the cue lines draw out again and the card's
+ // words swap with a quick fade. None of it without script, or for a
+ // visitor who asked for less motion.
  const props = defineProps({ data: { type: Object, required: true } });
  const shows = useFieldShown();
  const place = useBlockPlace();
@@ -123,7 +133,11 @@
  const size = computed(() => sizes.value[picked.value] ?? null);
 
  const options = ref([]);
+ // True once this visitor has picked a size: what is drawn anew after that
+ // fades or draws in (what the page arrived with never does).
+ const swapped = ref(false);
  function pick(index, focus = false) {
+  if (index !== picked.value) swapped.value = true;
   picked.value = index;
   if (focus) nextTick(() => options.value[index]?.focus());
  }
@@ -166,7 +180,8 @@
     </div>
 
     <div v-if="size" class="bpt-fit-pick">
-     <div v-if="sizes.length > 1" class="bpt-fit-seg" role="radiogroup" aria-label="Table size" :style="{ '--bpt-fit-n': sizes.length }" @keydown="onKey">
+     <div v-if="sizes.length > 1" class="bpt-fit-seg" role="radiogroup" aria-label="Table size" data-bpt-rise :style="{ '--bpt-fit-n': sizes.length, '--bpt-fit-at': picked }" @keydown="onKey">
+      <span class="bpt-fit-pill" aria-hidden="true"></span>
       <button
        v-for="(entry, index) in sizes"
        :key="index"
@@ -183,27 +198,32 @@
       </button>
      </div>
 
-     <div class="bpt-card bpt-fit-card" :class="{ 'bpt-fit-card--drawn': drawing }">
+     <div data-bpt-rise class="bpt-card bpt-fit-card" :class="{ 'bpt-fit-card--drawn': drawing, 'is-swapped': swapped }" :style="{ '--i': 1 }">
       <div class="bpt-fit-top" aria-live="polite" aria-atomic="true">
-       <p v-if="sizeLine" class="bpt-eb">{{ sizeLine }}</p>
-       <h3 v-if="fitsLine" class="bpt-fit-t">{{ fitsLine }}</h3>
+       <p v-if="sizeLine" :key="`size-${picked}`" class="bpt-eb bpt-fit-swap">{{ sizeLine }}</p>
+       <h3 v-if="fitsLine" :key="`fits-${picked}`" class="bpt-fit-t bpt-fit-swap">{{ fitsLine }}</h3>
       </div>
       <div v-if="drawing" class="bpt-fit-well">
        <svg class="bpt-fit-svg" :viewBox="drawing.viewBox" width="100%" role="img" :aria-label="drawingAlt">
-        <text class="bpt-fit-lbl" :x="drawing.labels.top.x" :y="drawing.labels.top.y" text-anchor="middle">{{ walls.length }} wall</text>
-        <text class="bpt-fit-lbl" :transform="`translate(${drawing.labels.side.x} ${drawing.labels.side.y}) rotate(-90)`" text-anchor="middle">{{ walls.width }} wall</text>
-        <rect class="bpt-fit-room" v-bind="drawing.room" rx="4" />
-        <rect class="bpt-fit-rail" v-bind="drawing.rail" rx="8" />
-        <rect class="bpt-fit-cloth" v-bind="drawing.cloth" rx="2" />
-        <text v-if="drawing.labels.table" class="bpt-fit-lbl bpt-fit-lbl--on" :x="drawing.labels.table.x" :y="drawing.labels.table.y" text-anchor="middle">{{ outside(size) }}</text>
-        <path class="bpt-fit-cue bpt-fit-cue--on" :d="drawing.on" />
-        <path v-if="drawing.floor" class="bpt-fit-cue" :d="drawing.floor" />
-        <text v-if="drawing.labels.east" class="bpt-fit-lbl" :x="drawing.labels.east.x" :y="drawing.labels.east.y" text-anchor="middle">{{ cue }}</text>
-        <text v-if="drawing.labels.south" class="bpt-fit-lbl" :x="drawing.labels.south.x" :y="drawing.labels.south.y">{{ cue }}</text>
+        <rect class="bpt-fit-room" v-bind="drawing.room" rx="4" pathLength="1" />
+        <g class="bpt-fit-table">
+         <rect class="bpt-fit-rail" v-bind="drawing.rail" rx="8" />
+         <rect class="bpt-fit-cloth" v-bind="drawing.cloth" rx="2" />
+        </g>
+        <!-- Drawn anew for each size: the rectangles above stay and change shape. -->
+        <g :key="picked" class="bpt-fit-marks">
+         <text class="bpt-fit-lbl bpt-fit-late" :x="drawing.labels.top.x" :y="drawing.labels.top.y" text-anchor="middle">{{ walls.length }} wall</text>
+         <text class="bpt-fit-lbl bpt-fit-late" :transform="`translate(${drawing.labels.side.x} ${drawing.labels.side.y}) rotate(-90)`" text-anchor="middle">{{ walls.width }} wall</text>
+         <text v-if="drawing.labels.table" class="bpt-fit-lbl bpt-fit-lbl--on bpt-fit-late" :x="drawing.labels.table.x" :y="drawing.labels.table.y" text-anchor="middle">{{ outside(size) }}</text>
+         <path class="bpt-fit-cue bpt-fit-cue--on bpt-fit-late" :d="drawing.on" />
+         <path v-for="(arm, n) in drawing.arms" :key="n" class="bpt-fit-cue bpt-fit-arm" :d="arm" pathLength="1" />
+         <text v-if="drawing.labels.east" class="bpt-fit-lbl bpt-fit-late bpt-fit-late--end" :x="drawing.labels.east.x" :y="drawing.labels.east.y" text-anchor="middle">{{ cue }}</text>
+         <text v-if="drawing.labels.south" class="bpt-fit-lbl bpt-fit-late bpt-fit-late--end" :x="drawing.labels.south.x" :y="drawing.labels.south.y">{{ cue }}</text>
+        </g>
        </svg>
       </div>
       <div class="bpt-fit-foot">
-       <p v-if="drawingNote || shows(`sizes.${picked}.note`, size.note)" class="bpt-fit-note">
+       <p v-if="drawingNote || shows(`sizes.${picked}.note`, size.note)" :key="`note-${picked}`" class="bpt-fit-note bpt-fit-swap">
         <template v-if="drawingNote">{{ drawingNote }}{{ ' ' }}</template>
         <TbText v-if="shows(`sizes.${picked}.note`, size.note)" :key="picked" :data="data" :field="`sizes.${picked}.note`" multiline />
        </p>
@@ -259,6 +279,7 @@
 
  /* ── The control: one pick, the full width ── */
  .bpt-fit-seg {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--bpt-fit-n, 3), minmax(0, 1fr));
   gap: 4px;
@@ -268,7 +289,22 @@
   background: var(--bpt-card);
  }
 
+ /* The pick's pill: one cell wide, moved along by whole cells (its own
+    width and a gap), so it slides from the size left to the size picked. */
+ .bpt-fit-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px - (var(--bpt-fit-n, 3) - 1) * 4px) / var(--bpt-fit-n, 3));
+  border-radius: max(calc(var(--bpt-r-control) - 4px), 0px);
+  background: var(--bpt-accent);
+  transform: translateX(calc(var(--bpt-fit-at, 0) * (100% + 4px)));
+  pointer-events: none;
+ }
+
  .bpt-fit-o {
+  position: relative;
   height: 48px;
   margin: 0;
   padding: 0 8px;
@@ -287,15 +323,24 @@
  }
 
  .bpt-fit-o.is-on {
-  background: var(--bpt-accent);
   color: var(--bpt-accent-ink);
  }
 
+ /* Without the pill's colours (a forced palette), the pick is outlined. */
+ @media (forced-colors: active) {
+  .bpt-fit-o.is-on {
+   outline: 2px solid;
+   outline-offset: -2px;
+  }
+ }
+
  @media (prefers-reduced-motion: no-preference) {
+  .bpt-fit-pill {
+   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
   .bpt-fit-o {
-   transition:
-    background-color 120ms ease,
-    color 120ms ease;
+   transition: color 0.3s ease;
   }
  }
 
@@ -369,6 +414,147 @@
  .bpt-fit-cue--on {
   stroke: var(--bpt-card);
   stroke-linecap: butt;
+ }
+
+ /* ── Motion ──
+    First view: the room's outline draws, the table fades in, the cue lines
+    draw outward, their labels last. Each start state is only ever set under
+    .bpt-js, with a failsafe that shows it should the page never hydrate. */
+ .bpt-fit-table {
+  transform-box: fill-box;
+  transform-origin: center;
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-fit-room {
+  stroke-dashoffset: 1;
+  animation: bpt-failsafe-draw 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-fit-room {
+  stroke-dasharray: 1;
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-fit-table {
+  opacity: 0;
+  transform: scale(0.94);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-fit-table {
+  transition:
+   opacity 0.7s ease 0.45s,
+   transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s;
+ }
+
+ /* Opacity alone: one of these labels is turned by its own transform. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-fit-late {
+  opacity: 0;
+  animation: bpt-fit-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-fit-late {
+  transition: opacity 0.6s ease 0.8s;
+ }
+
+ .bpt-js .bpt-k .bpt-fit-late--end {
+  transition-delay: 1.7s;
+ }
+
+ /* A cue line, drawn from the table to its tick at the wall. Hidden as
+    well as undrawn, so its round end never shows as a dot before it starts. */
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-fit-arm {
+  opacity: 0;
+  stroke-dashoffset: 1;
+  animation: bpt-fit-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-fit-arm {
+  stroke-dasharray: 1;
+  transition:
+   opacity 0.1s linear 1s,
+   stroke-dashoffset 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 1s;
+ }
+
+ @keyframes bpt-fit-failsafe {
+  to {
+   opacity: 1;
+   stroke-dashoffset: 0;
+  }
+ }
+
+ @media (prefers-reduced-motion: no-preference) {
+  /* Another size: the room and the table take their new measure. */
+  .bpt-fit-rail,
+  .bpt-fit-cloth {
+   transition:
+    x 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    y 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .bpt-fit-room,
+  .bpt-js .bpt-k .bpt-fit-room {
+   transition:
+    stroke-dashoffset 1.2s cubic-bezier(0.5, 0, 0.2, 1) 0.1s,
+    x 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    y 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* What is drawn anew for the size picked: labels fade in, cue lines draw
+     out again, the card's words swap. */
+  .is-swapped .bpt-fit-late {
+   animation: bpt-fit-fade 0.4s ease 0.25s both;
+  }
+
+  .is-swapped .bpt-fit-late--end {
+   animation-delay: 0.7s;
+  }
+
+  .is-swapped .bpt-fit-arm {
+   stroke-dasharray: 1;
+   animation: bpt-fit-draw 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+  }
+
+  .is-swapped .bpt-fit-swap {
+   animation: bpt-fit-swap 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .is-swapped .bpt-fit-t.bpt-fit-swap,
+  .is-swapped .bpt-fit-note.bpt-fit-swap {
+   animation-delay: 0.06s;
+  }
+ }
+
+ @keyframes bpt-fit-fade {
+  from {
+   opacity: 0;
+  }
+ }
+
+ @keyframes bpt-fit-draw {
+  from {
+   opacity: 0;
+   stroke-dashoffset: 1;
+  }
+
+  12% {
+   opacity: 1;
+  }
+
+  to {
+   opacity: 1;
+   stroke-dashoffset: 0;
+  }
+ }
+
+ @keyframes bpt-fit-swap {
+  from {
+   opacity: 0;
+   transform: translateY(6px);
+  }
  }
 
  .bpt-fit-foot {
