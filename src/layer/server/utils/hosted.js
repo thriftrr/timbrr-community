@@ -49,14 +49,20 @@ export async function hostAnswer(event, host) {
  return answer === undefined && hit ? hit.answer : answer;
 }
 
+// The answer is also kept at the edge (caches.default, in the data center
+// that asked) for as long as in the isolate, so a fresh isolate, which a
+// quiet site gets on most visits, doesn't wait on the studio before drawing
+// anything. A site that moves or pauses is still seen within a minute.
 async function ask(event, host) {
+ const url = `${studioApi(event)}/api/public/hosts/${encodeURIComponent(host)}`;
+ const cache = globalThis.caches?.default;
  try {
-  const res = await fetch(`${studioApi(event)}/api/public/hosts/${encodeURIComponent(host)}`, {
-   headers: { accept: 'application/json' },
-   signal: AbortSignal.timeout(WAIT),
-  });
+  const kept = cache ? await cache.match(url).catch(() => undefined) : undefined;
+  const res = kept ?? (await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(WAIT) }));
   if (res.status !== 200 && res.status !== 404) throw new Error(`it answered ${res.status}`);
-  const body = res.status === 404 ? {} : await res.json();
+  const text = res.status === 404 ? '{}' : await res.text();
+  if (cache && !kept) await cache.put(url, new Response(text, { status: res.status, headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${KEEP / 1000}` } })).catch(() => {});
+  const body = JSON.parse(text);
   const answer = { slug: body.slug ?? null, ...(body.paused && typeof body.paused === 'object' ? { paused: body.paused } : {}), ...(forwardHost(body.forward) ? { forward: body.forward.toLowerCase() } : {}) };
   if (known.size > 5000) known.clear();
   known.set(host, { answer, until: Date.now() + KEEP });

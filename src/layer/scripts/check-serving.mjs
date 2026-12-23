@@ -88,6 +88,8 @@ equal(calls.length, 0);
 const burst = await Promise.all(Array.from({ length: 20 }, () => siteForHost(event('x'), 'gym.example.com')));
 ok(burst.every((slug) => slug === 'north'));
 equal(calls.length, 1);
+// The answer is kept at the edge too, so a fresh isolate in that data center doesn't ask.
+ok(edge.has(`${API}/api/public/hosts/gym.example.com`));
 now += 61_000;
 down = true;
 equal(await siteForHost(event('x'), 'gym.example.com'), 'north');
