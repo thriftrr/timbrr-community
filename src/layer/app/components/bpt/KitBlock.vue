@@ -415,7 +415,9 @@
   color: var(--bpt-brass);
  }
 
- /* A numbered ball: the colour, and the number on its white spot. */
+ /* A numbered ball: the colour, and the number on its white spot. With
+    data-ball="1" to "8" it takes that ball's colour, as on a real rack:
+    1 yellow, 2 blue, 3 red, 4 purple, 5 orange, 6 green, 7 maroon, 8 black. */
  .bpt-ball {
   flex: 0 0 auto;
   display: inline-flex;
@@ -426,6 +428,22 @@
   border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--bpt-accent) 78%, #ffffff), var(--bpt-accent) 58%);
  }
+
+ .bpt-ball[data-ball] {
+  background:
+   radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 34%),
+   radial-gradient(circle at 50% 50%, var(--bpt-ball) 55%, color-mix(in srgb, var(--bpt-ball) 70%, #000000) 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+ }
+
+ .bpt-ball[data-ball='1'] { --bpt-ball: #f2c12e; }
+ .bpt-ball[data-ball='2'] { --bpt-ball: #1f4fb0; }
+ .bpt-ball[data-ball='3'] { --bpt-ball: #cc2b2b; }
+ .bpt-ball[data-ball='4'] { --bpt-ball: #5a2d8c; }
+ .bpt-ball[data-ball='5'] { --bpt-ball: #ec7424; }
+ .bpt-ball[data-ball='6'] { --bpt-ball: #1e7a44; }
+ .bpt-ball[data-ball='7'] { --bpt-ball: #7b1e26; }
+ .bpt-ball[data-ball='8'] { --bpt-ball: #1a1a1a; }
 
  .bpt-ball > span {
   display: inline-flex;
@@ -442,13 +460,20 @@
   line-height: 1;
  }
 
- .bpt-felt .bpt-ball {
+ .bpt-felt .bpt-ball:not([data-ball]) {
   background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--bpt-brass) 70%, #ffffff), var(--bpt-brass) 58%);
  }
 
  .bpt-felt .bpt-ball > span {
   background: var(--bpt-felt-ink);
   color: var(--bpt-brass-ink);
+ }
+
+ /* A real ball keeps its own colour and a white spot, on felt too. */
+ .bpt-felt .bpt-ball[data-ball] > span,
+ .bpt-ball[data-ball] > span {
+  background: #ffffff;
+  color: #141414;
  }
 
  /* A table's number, as stamped on its tag. */

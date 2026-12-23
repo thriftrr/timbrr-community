@@ -160,7 +160,7 @@
     <div class="bpt-bd-steps">
      <fieldset v-for="step in steps" :key="step.key" class="bpt-bd-step" :class="`bpt-bd-step--${step.kind}`" :aria-describedby="step.key === 'size' ? described('size') : undefined">
       <legend class="bpt-bd-legend">
-       <span class="bpt-bd-num" aria-hidden="true" data-bpt-pop>{{ step.n + 1 }}</span>
+       <span class="bpt-ball bpt-bd-num" aria-hidden="true" :data-ball="(step.n % 8) + 1" data-bpt-pop><span>{{ step.n + 1 }}</span></span>
        <span class="bpt-bd-legend__words">
         <TbText v-if="shows(`${step.key}_tagline`, data[`${step.key}_tagline`])" :data="data" :field="`${step.key}_tagline`" class="bpt-eb" />
         <TbText :data="data" :field="stepTitle(step.key)" class="bpt-h3 bpt-bd-q" />
@@ -351,12 +351,12 @@
   height: 40px;
   margin-top: 2px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--bpt-accent) 70%, #fff), var(--bpt-accent) 60%);
-  color: var(--bpt-accent-ink);
-  font-family: var(--site-font-display);
-  font-weight: 700;
-  font-size: 17px;
-  line-height: 1;
+ }
+
+ .bpt-bd-num > span {
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
  }
 
  .bpt-bd-legend__words {

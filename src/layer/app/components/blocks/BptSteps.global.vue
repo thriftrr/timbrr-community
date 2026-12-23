@@ -43,7 +43,7 @@
 
    <ol v-if="steps.length" class="bpt-st" :class="{ 'bpt-st--many': steps.length > 4 }" role="list" :style="{ '--bpt-st-n': Math.min(steps.length, 4) }">
     <li v-for="({ item, index }, at) in steps" :key="index" class="bpt-st-i" data-motion-item :style="{ '--k': at }">
-     <span class="bpt-ball bpt-st-ball" aria-hidden="true" data-bpt-pop :style="{ '--i': popAt(at) }"
+     <span class="bpt-ball bpt-st-ball" aria-hidden="true" :data-ball="(at % 8) + 1" data-bpt-pop :style="{ '--i': popAt(at) }"
       ><span>{{ at + 1 }}</span></span
      >
      <div class="bpt-st-txt">
