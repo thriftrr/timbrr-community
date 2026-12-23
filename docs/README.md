@@ -372,6 +372,29 @@ Typed is the default, so saved pages draw as before:
 - `milk_cards` Small cards: a row of dashed cards with little drawn
   wireframes, or square covers that link.
 
+**Bar Pool Tables** (`owner: 'Bar Pool Tables'`; the kit is
+`app/components/bpt/KitBlock.vue`: the `.bpt` scope, its `--bpt-*`
+variables read from the brand, and the primitives the blocks share)
+
+- `bpt_header` Bar Pool Tables header: a night-felt bar with the logo, the
+  pages, the phone number and one button; on phones a Call pill and a
+  full-screen menu. An ordinary block, saved once in the Library and placed
+  first on every page.
+- `bpt_hero` Felt page head: eyebrow, headline, a line, buttons, an optional
+  photo with its caption and up to three numbers. Home, Page or Compact.
+- `bpt_package` Ready-to-Play Package: the add-on card, with photos, what is
+  in it, the price, an optional crossed-out price and offer line, and an
+  Added state.
+- `bpt_room_fit` Will it fit?: pick a table size and see the room it needs,
+  drawn to scale from the inch values, with every size in a table beside it.
+- `bpt_table_list` Tables for sale: a collection's entries grouped by a
+  field (size), with chips that filter, the first card of a group large on
+  phones and the rest as rows.
+- `bpt_sold_wall` Sold wall: a big number, bars by size that filter a wall of
+  sold tiles, and a viewer that opens a tile large.
+- `bpt_action_bar` Phone action bar: Call and one button pinned to the bottom
+  of the screen on phones, or a price with the button on a table's page.
+
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
 
