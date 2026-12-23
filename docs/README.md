@@ -394,6 +394,49 @@ variables read from the brand, and the primitives the blocks share)
   sold tiles, and a viewer that opens a tile large.
 - `bpt_action_bar` Phone action bar: Call and one button pinned to the bottom
   of the screen on phones, or a price with the button on a table's page.
+- `bpt_table_head` Table page head: the top of one table's page in a
+  collection's page design: the entry's photo, status, number, name, a large
+  price, two lines of facts and the Ask and Hold buttons. Can own the h1.
+- `bpt_sizes` Shop by size: each table size drawn to scale from its inches,
+  with a big numeral, how many there are and the room it needs.
+- `bpt_steps` Steps: up to six steps numbered with pool balls, on a dotted line.
+- `bpt_checks` Checklist: lines with a chalk tick, in one list or titled
+  groups, with an optional photo beside them.
+- `bpt_letters` Letters: customers' letters as paper notes with a signature
+  and a postmark, and one set large on felt.
+- `bpt_specs` Specs: label and value rows, with total rows, on the page or
+  as a spec sheet.
+- `bpt_faq` Questions: a folding list on native details/summary.
+- `bpt_figure` Framed photo: one photo whole at its own ratio, matted, with
+  its caption; or edge to edge.
+- `bpt_form` Framed form: a Timbrr form drawn by TbForm inside a paper sheet or
+  a felt card, with a head and a few lines beside it.
+- `bpt_gallery` Photo prints: a table's photos as matted prints, one large or
+  an even grid, opening large in a viewer.
+- `bpt_prose` Story: a few paragraphs of plain words from the page's left
+  line, with an optional head.
+- `bpt_closing` Closing band: a felt band with a headline, one button and the
+  phone number set large.
+- `bpt_marquee` Makers strip: a slim line of names in the italic, still or
+  drifting.
+- `bpt_builder` Order a table: the buyer picks a size, maker, finish (photos
+  of tables that sold), cloth and coin box, ticks the package, and sends it
+  to the picked form by its questions' words. Links can pre-pick (?size=7′).
+- `bpt_marketplace` Marketplace link: the Facebook mark and a brass button
+  out to Randy's Facebook Marketplace listings, as a card or a wide band.
+
+The kit also holds the pieces that make the set its own: `.bpt-sights` (the
+three diamonds of a rail), `.bpt-head` (a section's opening), `.bpt-em` (the
+one italic phrase of a headline; the kit loads that face), `.bpt-ball`,
+`.bpt-tag`, `.bpt-well` and `.bpt-more`.
+
+Motion: a bpt block's root gains `.bpt-in` when it scrolls into view, and a
+line of script in the head marks the page `html.bpt-js` before first paint
+(not for a visitor who asked for less motion). A block marks its pieces
+`data-bpt-rise`, `data-bpt-pop`, `data-bpt-draw` (an SVG stroke with
+`pathLength="1"`) or `data-bpt-grow` and orders them with `--i`; the kit
+holds the CSS and a four-second failsafe, and nothing is hidden without
+script or on the studio's canvas.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)

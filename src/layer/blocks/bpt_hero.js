@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { buttonSchema, buttonsField, defineBlock, headlineField, imageSchema, taglineField } from '../schema/define.js';
 
-// Bar Pool Tables: the night-felt page head. Home is the big hero (eyebrow,
-// headline, a line, one brass button, a table's photo with its caption and
-// three numbers); Page is an inner page's head; Compact is the Tables page's,
-// with less room around it. The headline is the page's h1. From 900px a photo
-// sits beside the words; without one the words keep a readable measure.
+// Bar Pool Tables: the night-felt page head. Home is the big hero (the rail's
+// sights, eyebrow, headline, a line, one brass button, a table's photo in its
+// mat with a caption, and three numbers); Page is an inner page's head;
+// Compact is the Tables page's, with less room around it. The headline is the
+// page's h1, and may end in one phrase set in the italic (`headline_em`).
+// From 900px a photo sits beside the words, and on Home it hangs over the
+// felt's bottom edge; without one the words keep a readable measure.
 export default defineBlock({
  type: 'bpt_hero',
  label: 'Felt page head',
@@ -13,19 +15,27 @@ export default defineBlock({
  category: 'common',
  icon: 'hero',
  owner: 'Bar Pool Tables',
- keywords: ['hero', 'page head', 'header', 'headline', 'title', 'felt', 'intro', 'stats', 'bar pool tables'],
+ keywords: ['background photo', 'backdrop', 'hero', 'page head', 'header', 'headline', 'title', 'felt', 'intro', 'stats', 'bar pool tables'],
  presets: [
-  { key: 'page', label: 'Inner page head', description: 'Eyebrow, the page’s title and a line', data: { size: 'page', tagline: 'Every table, before it leaves', headline: 'How we restore', body: 'New cloth, rails, pockets and locks on every table, in our family shop.', buttons: [], caption: '', stats: [] } },
-  { key: 'compact', label: 'Tables page head', description: 'The title and one line, close to what follows', data: { size: 'compact', tagline: '', headline: '12 tables for sale', body: 'New cloth, rails, pockets and locks.', buttons: [], caption: '', stats: [] } },
+  { key: 'page', label: 'Inner page head', description: 'Eyebrow, the page’s title and a line', data: { size: 'page', tagline: 'Every table, before it leaves', headline: 'How we restore', headline_em: '', body: 'New cloth, rails, pockets and locks on every table, in our family shop.', buttons: [], caption: '', stats: [] } },
+  { key: 'compact', label: 'Tables page head', description: 'The title and one line, close to what follows', data: { size: 'compact', tagline: '', headline: '12 tables for sale', headline_em: '', body: 'New cloth, rails, pockets and locks.', buttons: [], caption: '', stats: [] } },
  ],
  // Always night felt, with its own text colors and a left-set heading.
  without: ['background', 'look_text', 'look_align', 'divider'],
  schema: z.object({
   tagline: z.string().max(80).default(''),
   headline: z.string().max(160).default(''),
+  // The headline's last phrase, set in the italic. Empty: the headline alone.
+  headline_em: z.string().max(120).default(''),
   body: z.string().max(400).default(''),
   buttons: z.array(buttonSchema).max(2).default([]),
   image: imageSchema.default({ src: '', alt: '' }),
+  // A photo behind the felt: the room the brand comes from (a bar, a pool
+  // hall), darkened so the words read. Decoration only: it has no alt.
+  backdrop: imageSchema.default({ src: '', alt: '' }),
+  // 'well' crops the photo to 4:3; 'whole' shows all of it at its own shape.
+  image_fit: z.enum(['well', 'whole']).default('well'),
+  image_tag: z.string().max(40).default(''),
   caption: z.string().max(200).default(''),
   stats: z
    .array(z.object({ value: z.string().max(20).default(''), label: z.string().max(60).default('') }))
@@ -36,17 +46,31 @@ export default defineBlock({
  fields: [
   taglineField,
   headlineField,
+  { key: 'headline_em', label: 'Headline, in italic', widget: 'text', inline: true, placeholder: 'rebuilt for your game room.', help: 'The headline’s last phrase, set in the italic. Leave it empty for none.' },
   { key: 'body', label: 'Body', widget: 'textarea', inline: true, ai: 'generate' },
   { ...buttonsField, max: 2 },
-  { key: 'image', label: 'Photo', widget: 'image', help: 'Optional. A 4:3 well: under the button on phones, beside the words on wide screens.' },
-  { key: 'caption', label: 'Photo caption', widget: 'text', inline: true, when: { image: { filled: true } }, help: 'One line under the photo.' },
+  { key: 'backdrop', label: 'Background photo', widget: 'image', help: 'Optional. Fills the felt behind the words, darkened so they stay readable: a bar, a pool hall, the shop. Wide photos work best.' },
+  { key: 'image', label: 'Photo', widget: 'image', help: 'Optional. In a mat: under the button on phones, beside the words on wide screens.' },
+  {
+   key: 'image_fit',
+   label: 'Photo shape',
+   widget: 'buttons',
+   when: { image: { filled: true } },
+   options: [
+    { label: '4:3, cropped', value: 'well' },
+    { label: 'Whole photo', value: 'whole' },
+   ],
+   help: 'Whole photo keeps its own shape and is never cropped: for a photo of people.',
+  },
+  { key: 'image_tag', label: 'Photo tag', widget: 'text', inline: true, when: { image: { filled: true } }, placeholder: 'Table 031124A', help: 'A table’s number, stamped on the photo’s top corner. Leave it empty for none.' },
+  { key: 'caption', label: 'Photo caption', widget: 'text', inline: true, when: { image: { filled: true } }, help: 'One line in the mat, under the photo.' },
   {
    key: 'stats',
    label: 'Numbers',
    widget: 'items',
    itemLabel: 'value',
    max: 3,
-   help: 'Up to three, in a row above a thin line.',
+   help: 'Up to three, big, side by side under a thin line.',
    subfields: [
     { key: 'value', label: 'Number', widget: 'text', inline: true, placeholder: '644' },
     { key: 'label', label: 'Label', widget: 'text', inline: true, placeholder: 'tables sold' },
@@ -66,10 +90,14 @@ export default defineBlock({
  ],
  defaults: {
   tagline: 'Restored in North Carolina',
-  headline: 'The table from your favorite bar, rebuilt for your game room.',
+  headline: 'The table from your favorite bar,',
+  headline_em: 'rebuilt for your game room.',
   body: 'Real Valley, Dynamo and Great American tables, restored in our family shop and delivered to your door.',
   buttons: [{ label: 'See the tables', to: '/tables', style: 'solid', icon: '' }],
   image: { src: '', alt: '' },
+  backdrop: { src: '', alt: '' },
+  image_fit: 'well',
+  image_tag: '',
   caption: '7′ Dynamo Knotted Pine, $1,600, one of 12 for sale.',
   stats: [
    { value: '644', label: 'tables sold' },
@@ -78,5 +106,5 @@ export default defineBlock({
   ],
   size: 'home',
  },
- wys: { tagline: [], headline: [], body: [], caption: [], 'stats.*.value': [], 'stats.*.label': [] },
+ wys: { tagline: [], headline: [], headline_em: [], body: [], image_tag: [], caption: [], 'stats.*.value': [], 'stats.*.label': [] },
 });

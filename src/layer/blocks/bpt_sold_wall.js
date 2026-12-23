@@ -11,6 +11,10 @@ import { defineBlock, imageSchema, taglineField } from '../schema/define.js';
 // with its table number, date and price; with scripts off it is a link to its
 // photo. A tile with no photo draws an empty well.
 //
+// "Order one like it": with `order_label` set, a tile whose `order_to` is
+// filled shows that link under it and in its large view, out to the Order a
+// table page with the table's picks (/order?size=7′&finish=Light Oak).
+//
 // A tile's `group` is the label of the bar it belongs to ("7′"). The count
 // lines are typed with {n}, {total} and {group} where the numbers go.
 const TWELVE = [
@@ -56,6 +60,7 @@ export default defineBlock({
      meta: z.string().max(60).default(''),
      group: z.string().max(40).default(''),
      number: z.string().max(20).default(''),
+     order_to: z.string().max(2000).default(''),
     }),
    )
    .max(60)
@@ -64,6 +69,7 @@ export default defineBlock({
   count_all: z.string().max(120).default('{n} tables, newest first'),
   count_some: z.string().max(120).default('{n} of the {total} are {group} tables'),
   show_all: z.string().max(60).default('Show all {total}'),
+  order_label: z.string().max(60).default(''),
  }),
  fields: [
   taglineField,
@@ -96,6 +102,7 @@ export default defineBlock({
     { key: 'meta', label: 'Listed, and for how much', widget: 'text', inline: true, placeholder: 'Apr 2024 · $2,000' },
     { key: 'group', label: 'Size', widget: 'text', placeholder: '7′', help: 'The label of the bar it belongs to, typed the same way.' },
     { key: 'number', label: 'Table number', widget: 'text', placeholder: '042524A', help: 'Shown when the tile is opened large.' },
+    { key: 'order_to', label: 'Order one like it goes to', widget: 'text', link: true, format: 'url', placeholder: '/order?size=7′&maker=Valley&finish=Light Oak&cloth=Blue', help: 'The Order a table page with this table’s picks. Shown with the wall’s Order link words.' },
    ],
   },
   { key: 'note', label: 'Under the wall', widget: 'textarea', inline: true },
@@ -112,6 +119,7 @@ export default defineBlock({
   { key: 'count_all', label: 'Count line', widget: 'text', placeholder: '{n} tables, newest first', help: '{n} is how many tiles there are.' },
   { key: 'count_some', label: 'Count line for one size', widget: 'text', placeholder: '{n} of the {total} are {group} tables', help: '{n} is how many are showing, {total} every tile, {group} the bar’s label.' },
   { key: 'show_all', label: 'Link back to all', widget: 'text', placeholder: 'Show all {total}' },
+  { key: 'order_label', label: 'Order link', widget: 'text', inline: true, placeholder: 'Order one like it', help: 'Under each tile that has its own Order link. Leave it empty for none.' },
  ],
  defaults: {
   tagline: 'Sold tables',
@@ -130,6 +138,7 @@ export default defineBlock({
   count_all: '{n} tables, newest first',
   count_some: '{n} of the {total} are {group} tables',
   show_all: 'Show all {total}',
+  order_label: '',
  },
- wys: { tagline: [], number: [], number_label: [], lede: [], bars_heading: [], 'bars.*.label': [], 'tiles.*.name': [], 'tiles.*.meta': [], note: [] },
+ wys: { tagline: [], number: [], number_label: [], lede: [], bars_heading: [], 'bars.*.label': [], 'tiles.*.name': [], 'tiles.*.meta': [], note: [], order_label: [] },
 });
