@@ -62,6 +62,19 @@
   // From the first press on, the list changes with a fade and nothing waits to be seen.
   swapped.value = true;
   picked.value = anchor;
+  // With the filter stuck under the header, the new list starts right below it.
+  // Measured in layout offsets, which the list's rise-in transform doesn't move.
+  // (Two frames on: the list is drawn afresh for the new pick first.)
+  requestAnimationFrame(() =>
+   requestAnimationFrame(() => {
+    const nav = document.getElementById(navId);
+    if (!nav || !list.value) return;
+    let y = 0;
+    for (let at = list.value; at; at = at.offsetParent) y += at.offsetTop;
+    const want = y - (parseFloat(getComputedStyle(nav).top) || 0) - nav.offsetHeight;
+    if (window.scrollY > want) window.scrollTo({ top: Math.max(0, want), behavior: 'auto' });
+   }),
+  );
  }
 
  // ── Motion ──
@@ -146,10 +159,10 @@
     <div ref="rail" class="bpt-tl-rail" :class="{ 'bpt-tl-rail--live': pill }">
      <span v-if="pill" class="bpt-tl-rail__on" aria-hidden="true" :style="{ width: `${pill.w}px`, transform: `translateX(${pill.x}px)` }" />
      <a class="bpt-tl-chip" :href="`#${navId}`" :aria-current="on === '' ? 'true' : undefined" @click="pick('', $event)">
-      <span class="bpt-tl-chip__l">All</span><span class="bpt-tl-chip__n">{{ tables.length }}</span>
+      <span class="bpt-tl-chip__l">All</span><span class="bpt-tl-chip__n" aria-hidden="true">{{ tables.length }}</span><span class="bpt-sr">: {{ tables.length }} {{ tables.length === 1 ? 'table' : 'tables' }}</span>
      </a>
      <a v-for="group in groups" :key="group.anchor" class="bpt-tl-chip" :href="`#${group.anchor}`" :aria-current="on === group.anchor ? 'true' : undefined" @click="pick(group.anchor, $event)">
-      <span class="bpt-tl-chip__l">{{ group.label }}</span><span class="bpt-tl-chip__n">{{ group.tables.length }}</span>
+      <span class="bpt-tl-chip__l">{{ group.label }}</span><span class="bpt-tl-chip__n" aria-hidden="true">{{ group.tables.length }}</span><span class="bpt-sr">: {{ group.tables.length }} {{ group.tables.length === 1 ? 'table' : 'tables' }}</span>
      </a>
     </div>
    </div>
@@ -228,10 +241,21 @@
  }
 
  /* ── The chips: one segmented rail, scrolling sideways when it must ── */
+ /* The filter stays in reach: it sticks under the site's header (68px on
+    phones, 88px from 900px) for as long as the list is on screen. */
  .bpt-tl-chips {
+  position: sticky;
+  top: var(--bpt-tl-top, 68px);
+  z-index: 5;
   background: var(--bpt-sunk);
   border-block: 1px solid var(--bpt-line);
   scroll-margin-top: 80px;
+ }
+
+ @media (min-width: 900px) {
+  .bpt-tl-chips {
+   --bpt-tl-top: 88px;
+  }
  }
 
  .bpt-tl-chips__row {
@@ -262,10 +286,10 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
   min-width: 64px;
   height: 44px;
-  padding: 0 16px 0 25px;
+  padding: 0 11px 0 22px;
   border-radius: var(--bpt-r-control);
   color: var(--bpt-ink);
   font-family: var(--site-font-body);
@@ -286,19 +310,28 @@
   pointer-events: none;
  }
 
+ /* The size is the word; how many there are is a small tally beside it, in
+    its own round, so "6½′" and "5" never read as one figure. */
  .bpt-tl-chip__l {
   font-weight: 800;
-  font-size: var(--bpt-t-xs);
-  letter-spacing: 0.1em;
+  font-size: var(--bpt-t-sm);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
  }
 
  .bpt-tl-chip__n {
-  font-family: var(--site-font-display);
-  font-weight: var(--site-heading-weight);
-  font-size: var(--bpt-t-lg);
-  font-variant-numeric: lining-nums;
-  color: var(--bpt-muted);
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bpt-sunk);
+  font-weight: 700;
+  font-size: 12px;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0;
+  color: var(--bpt-body);
  }
 
  .bpt-tl-chip:hover {
@@ -319,7 +352,7 @@
  .bpt-tl-chip::before {
   content: '';
   position: absolute;
-  left: 10px;
+  left: 9px;
   top: 50%;
   width: 6px;
   height: 6px;
@@ -336,7 +369,8 @@
  }
 
  .bpt-tl-chip[aria-current] .bpt-tl-chip__n {
-  color: color-mix(in srgb, var(--bpt-ground) 78%, var(--bpt-heading));
+  background: color-mix(in srgb, var(--bpt-ground) 18%, var(--bpt-heading));
+  color: var(--bpt-ground);
  }
 
  /* The focus ring sits inside the row, which clips what's outside it. */
