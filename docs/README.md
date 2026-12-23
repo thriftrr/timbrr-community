@@ -424,6 +424,9 @@ variables read from the brand, and the primitives the blocks share)
   to the picked form by its questions' words. Links can pre-pick (?size=7′).
 - `bpt_marketplace` Marketplace link: the Facebook mark and a brass button
   out to Randy's Facebook Marketplace listings, as a card or a wide band.
+- `bpt_kits` Play kits: good, better, best side by side, each a card with a
+  pool ball, its rank and name, what's in it and a button; one can be
+  featured in felt and brass. A price shows only when one is typed.
 
 The kit also holds the pieces that make the set its own: `.bpt-sights` (the
 three diamonds of a rail), `.bpt-head` (a section's opening), `.bpt-em` (the
