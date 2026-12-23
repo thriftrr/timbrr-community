@@ -11,6 +11,11 @@
  // inside, Esc closes, the page behind doesn't scroll, focus goes back to the
  // tile). A tile with no photo is an empty well and doesn't open.
  //
+ // The head is the showpiece: the rail's sights, the number at its largest in
+ // brass with its label in the italic beside it, and bars whose tracks are
+ // cloth. A tile is a print in a thin mat, rubber-stamped SOLD across its
+ // corner; opened large it is the same print on felt.
+ //
  // In the studio's editor nothing opens, narrows or locks: the bars are plain
  // rows and every tile shows, so their words can be typed in place.
  //
@@ -103,10 +108,11 @@
   <div class="bpt-felt bpt-sw-head">
    <div class="bpt-wrap bpt-sw-head__in">
     <div class="bpt-sw-lead">
+     <span class="bpt-sights" aria-hidden="true"><i /><i /><i /></span>
      <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" />
      <component :is="level" v-if="hasNumber" class="bpt-sw-num">
       <TbText v-if="shows('number', data.number)" :data="data" field="number" class="bpt-sw-num__n" />
-      <TbText v-if="shows('number_label', data.number_label)" :data="data" field="number_label" class="bpt-sw-num__l" />
+      <TbText v-if="shows('number_label', data.number_label)" :data="data" field="number_label" class="bpt-em bpt-sw-num__l" />
      </component>
      <TbText v-if="shows('lede', data.lede)" :data="data" field="lede" tag="p" class="bpt-lede bpt-sw-lede" />
     </div>
@@ -150,8 +156,10 @@
       <li v-for="{ tile, index } in shown" :key="index" class="bpt-sw-item">
        <component :is="opens(tile) ? 'a' : 'div'" class="bpt-sw-tile" :href="opens(tile) ? safeSrc(tile.image.src) : undefined" :aria-haspopup="opens(tile) ? 'dialog' : undefined" v-on="opens(tile) ? { click: (event) => show(index, event) } : {}">
         <span class="bpt-sw-tile__img">
-         <TbImage v-if="photo(tile) || canvas" :image="photo(tile) ?? tile.image" :field="`tiles.${index}.image`" ratio="4 / 3" sizes="(min-width: 900px) 25vw, (min-width: 640px) 33vw, 50vw" />
-         <span class="bpt-sw-tile__stamp">Sold</span>
+         <span class="bpt-sw-tile__ph">
+          <TbImage v-if="photo(tile) || canvas" :image="photo(tile) ?? tile.image" :field="`tiles.${index}.image`" ratio="4 / 3" sizes="(min-width: 900px) 25vw, (min-width: 640px) 33vw, 50vw" />
+         </span>
+         <span class="bpt-sw-stamp bpt-sw-tile__stamp">Sold</span>
         </span>
         <TbText :data="data" :field="`tiles.${index}.name`" class="bpt-sw-tile__name" />
         <TbText v-if="shows(`tiles.${index}.meta`, tile.meta)" :data="data" :field="`tiles.${index}.meta`" class="bpt-meta bpt-sw-tile__meta" />
@@ -164,10 +172,14 @@
    </div>
   </div>
 
-  <dialog v-if="!canvas && tiles.length" ref="dialog" class="bpt-sw-view" :aria-labelledby="`${uid}-name`" @close="onClose" @click="onBackdrop">
+  <dialog v-if="!canvas && tiles.length" ref="dialog" class="bpt-felt bpt-sw-view" :aria-labelledby="`${uid}-name`" @close="onClose" @click="onBackdrop">
    <div v-if="current" class="bpt-sw-view__card">
-    <TbImage v-if="photo(current)" :key="at" :image="photo(current)" ratio="4 / 3" eager sizes="(min-width: 760px) 720px, 100vw" />
+    <div v-if="photo(current)" class="bpt-well bpt-sw-view__well">
+     <TbImage :key="at" :image="photo(current)" ratio="4 / 3" eager sizes="(min-width: 760px) 720px, 100vw" />
+     <span class="bpt-sw-stamp bpt-sw-view__stamp" aria-hidden="true">Sold</span>
+    </div>
     <div class="bpt-sw-view__words">
+     <span class="bpt-sights" aria-hidden="true"><i /><i /><i /></span>
      <p :id="`${uid}-name`" class="bpt-sw-view__name">{{ current.name || 'Sold table' }}</p>
      <p v-if="bptSwLine(current)" class="bpt-sw-view__meta">{{ bptSwLine(current) }}</p>
     </div>
@@ -180,47 +192,55 @@
 </template>
 
 <style>
- /* ── The head: night felt ── */
+ /* ── The head: night felt, under the lamp ── */
  .bpt-sw-head {
-  padding-block: var(--site-space-above, 28px) 28px;
+  padding-block: var(--site-space-above, 32px) 32px;
  }
 
  .bpt-sw-head__in {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 24px;
  }
 
  .bpt-sw-lead {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
  }
 
+ .bpt-sw-lead .bpt-sights {
+  margin-bottom: 4px;
+ }
+
+ /* The number at its largest, its label in the italic beside it. */
  .bpt-sw-num {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 14px;
-  margin: 0;
+  gap: 10px 16px;
+  margin: 6px 0 2px;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
   color: var(--bpt-felt-ink);
  }
 
  .bpt-sw-num__n {
-  font-size: calc(var(--bpt-t-3xl) * 1.9);
-  line-height: 0.8;
-  letter-spacing: -0.04em;
+  font-size: calc(var(--bpt-t-3xl) * 2.4);
+  line-height: 0.78;
+  letter-spacing: -0.05em;
   font-variant-numeric: lining-nums;
   color: var(--bpt-brass);
  }
 
- .bpt-sw-num__l {
+ .bpt-sw-head .bpt-sw-num .bpt-sw-num__l {
   max-width: 7ch;
-  padding-bottom: 2px;
+  padding-bottom: 0.08em;
   font-size: var(--bpt-t-2xl);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  line-height: 0.98;
+  color: var(--bpt-felt-ink);
  }
 
  .bpt-sw-lede {
@@ -232,14 +252,14 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-top: 18px;
+  padding-top: 20px;
   border-top: 1px solid var(--bpt-felt-line);
  }
 
  .bpt-sw-bars {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -249,7 +269,7 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
   min-height: 48px;
   margin: 0;
@@ -281,16 +301,19 @@
  }
 
  .bpt-sw-bar__l {
-  font-weight: 700;
-  font-size: var(--bpt-t-base);
-  line-height: 1.2;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-xl);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
   color: var(--bpt-felt-ink);
  }
 
  .bpt-sw-bar__r {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
  }
 
  .bpt-sw-bar__n {
@@ -299,31 +322,42 @@
   font-size: var(--bpt-t-xl);
   line-height: 1;
   letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
   color: var(--bpt-brass);
  }
 
+ /* The percent: a small-caps label beside the count. */
  .bpt-sw-bar__p {
-  min-width: 38px;
+  min-width: 42px;
   text-align: right;
-  font-weight: 700;
-  font-size: var(--bpt-t-sm);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   color: var(--bpt-felt-muted);
  }
 
+ /* A track of cloth: the nap of the felt, a shade up, inside a hairline. */
  .bpt-sw-bar__track {
   display: block;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--bpt-felt-raised);
+  height: 16px;
+  border-radius: 4px;
+  background:
+   repeating-linear-gradient(118deg, color-mix(in srgb, var(--bpt-felt-ink) 7%, transparent) 0 1px, transparent 1px 4px),
+   var(--bpt-felt-raised);
+  box-shadow: inset 0 0 0 1px var(--bpt-felt-line);
   overflow: hidden;
  }
 
  .bpt-sw-bar__fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: var(--bpt-brass);
+  border-radius: 4px 2px 2px 4px;
+  background:
+   repeating-linear-gradient(118deg, color-mix(in srgb, var(--bpt-brass-ink) 9%, transparent) 0 1px, transparent 1px 4px),
+   var(--bpt-brass);
  }
 
  button.bpt-sw-bar[aria-pressed='true'] .bpt-sw-bar__track {
@@ -341,7 +375,8 @@
 
  button.bpt-sw-bar:hover .bpt-sw-bar__l {
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
  }
 
  @media (prefers-reduced-motion: no-preference) {
@@ -373,8 +408,10 @@
 
  .bpt-sw-count__line {
   margin: 0;
-  font-weight: 700;
-  font-size: var(--bpt-t-sm);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1.4;
   color: var(--bpt-ink);
  }
@@ -410,17 +447,26 @@
   text-decoration: none;
  }
 
+ /* A print in a thin mat. */
  .bpt-sw-tile__img {
   position: relative;
   display: block;
+  margin-bottom: 8px;
+  padding: 4px;
+  border: 1px solid var(--bpt-line);
+  border-radius: calc(var(--bpt-r-thumb) + 4px);
+  background: var(--bpt-card);
+ }
+
+ .bpt-sw-tile__ph {
+  display: block;
   aspect-ratio: 4 / 3;
-  margin-bottom: 6px;
   border-radius: var(--bpt-r-thumb);
   overflow: hidden;
   background: var(--bpt-sunk);
  }
 
- .bpt-sw-tile__img .tb-image {
+ .bpt-sw-tile .bpt-sw-tile__ph .tb-image {
   width: 100%;
   height: 100%;
   border-radius: 0;
@@ -428,37 +474,51 @@
  }
 
  /* No photo yet, in the studio's editor: the well, with the hint in it. */
- .bpt-sw-tile__img .tb-image--empty {
+ .bpt-sw-tile__ph .tb-image--empty {
   background: var(--bpt-sunk);
  }
 
- .bpt-sw-tile__img .tb-image__hint {
+ .bpt-sw-tile__ph .tb-image__hint {
   color: var(--bpt-muted);
  }
 
- .bpt-sw-tile__stamp {
+ /* SOLD, rubber-stamped across the print's corner: an outlined box and a
+    second line around it, tilted, the ink not quite solid. */
+ .bpt-sw-stamp {
   position: absolute;
-  left: 8px;
-  top: 8px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--bpt-heading);
-  color: var(--bpt-ground);
+  right: 14px;
+  bottom: 16px;
+  padding: 4px 6px 4px 9px;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--bpt-heading) 36%, transparent);
+  color: var(--bpt-card);
+  font-family: var(--site-font-body);
   font-weight: 800;
   font-size: var(--bpt-t-xs);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
-  line-height: 24px;
+  line-height: 1;
+  opacity: 0.92;
+  transform: rotate(-8deg);
+  pointer-events: none;
+ }
+
+ a.bpt-sw-tile:hover .bpt-sw-tile__img {
+  border-color: var(--bpt-line-strong);
  }
 
  /* Two lines are kept for the name, so a row's dates line up. */
  .bpt-sw-tile__name {
   display: block;
-  min-height: 2.6em;
-  font-weight: 700;
-  font-size: var(--bpt-t-sm);
-  line-height: 1.3;
+  min-height: 2.5em;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-base);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   color: var(--bpt-heading);
   overflow-wrap: break-word;
  }
@@ -469,6 +529,7 @@
 
  a.bpt-sw-tile:hover .bpt-sw-tile__name {
   text-decoration: underline;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 3px;
  }
 
@@ -487,16 +548,14 @@
   color: var(--bpt-muted);
  }
 
- /* ── A tile opened large: a felt card over the page ── */
+ /* ── A tile opened large: the same print, on felt ── */
  .bpt-sw-view {
-  width: min(calc(100% - 32px), 720px, max(300px, calc((100dvh - 240px) * 4 / 3)));
+  width: min(calc(100% - 32px), 720px, max(300px, calc((100dvh - 260px) * 4 / 3)));
   max-width: none;
   max-height: calc(100dvh - 24px);
   padding: 0;
   border: 0;
-  border-radius: var(--bpt-r-card);
-  background: var(--bpt-felt);
-  color: var(--bpt-felt-muted);
+  border-radius: calc(var(--bpt-r-card) + 6px);
   overflow: auto;
   overscroll-behavior: contain;
  }
@@ -510,19 +569,35 @@
   flex-direction: column;
  }
 
- .bpt-sw-view .tb-image {
+ .bpt-sw-view__well {
+  position: relative;
+  margin: 10px 10px 0;
+ }
+
+ .bpt-sw-view .bpt-sw-view__well .tb-image {
   width: 100%;
   height: auto;
-  border-radius: 0;
   object-fit: cover;
   background-color: var(--bpt-felt-raised);
+ }
+
+ .bpt-sw-view__stamp {
+  right: 26px;
+  bottom: 28px;
+  padding: 6px 8px 6px 12px;
+  font-size: var(--bpt-t-sm);
  }
 
  .bpt-sw-view__words {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px 18px 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 18px 0;
+ }
+
+ .bpt-sw-view__words .bpt-sights {
+  margin-bottom: 4px;
  }
 
  .bpt-sw-view__name {
@@ -537,14 +612,16 @@
 
  .bpt-sw-view__meta {
   margin: 0;
-  font-weight: 500;
-  font-size: var(--bpt-t-sm);
-  line-height: 1.4;
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.5;
   color: var(--bpt-felt-muted);
  }
 
  .bpt-sw-view__x {
-  padding: 16px 18px 18px;
+  padding: 18px 18px 18px;
  }
 
  /* ── Wider: three, then four across; the bars beside the number ── */
@@ -557,7 +634,7 @@
 
  @media (min-width: 900px) {
   .bpt-sw-head {
-   padding-block: var(--site-space-above, 64px) 64px;
+   padding-block: var(--site-space-above, 72px) 72px;
   }
 
   .bpt-sw-head__in {
@@ -579,7 +656,7 @@
   }
 
   .bpt-sw-bars {
-   gap: 16px;
+   gap: 18px;
   }
 
   .bpt-sw-tiles {
@@ -587,12 +664,21 @@
    gap: 36px 20px;
   }
 
+  .bpt-sw-tile__img {
+   padding: 5px;
+   border-radius: calc(var(--bpt-r-thumb) + 5px);
+  }
+
+  .bpt-sw-view__well {
+   margin: 14px 14px 0;
+  }
+
   .bpt-sw-view__words {
-   padding: 22px 24px 0;
+   padding: 24px 26px 0;
   }
 
   .bpt-sw-view__x {
-   padding: 18px 24px 24px;
+   padding: 20px 26px 26px;
   }
 
   .bpt-sw-view__x .bpt-btn--wide {

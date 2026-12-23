@@ -1,7 +1,9 @@
 <script setup>
  // The Ready-to-Play Package: one night-felt card on whatever ground the
- // page has. Photos (when there are any), the brass rack-of-balls mark
- // across from the price, the words, what's in it, and one control: the
+ // page has. Photos (when there are any), a top rule that carries the rail's
+ // sights, the brass rack-of-balls mark across from the price (the card's
+ // one big numeral), the words, what's in it as a two-column list behind
+ // brass diamonds, and one control: the
  // brass button, or, once the package is on the enquiry (state: added), the
  // outlined, ticked "Added to your table" with a small Remove link under it.
  // A filled Was is struck through above the price and a filled Offer is the
@@ -31,6 +33,7 @@
      <TbImage v-for="key in photos" :key="key" :image="data[key]" :field="key" ratio="auto" sizes="(min-width: 900px) 320px, 100vw" />
     </div>
     <div class="bpt-pk-in">
+     <p class="bpt-pk-rule" aria-hidden="true"><span class="bpt-sights"><i /><i /><i /></span></p>
      <div class="bpt-pk-top">
       <svg class="bpt-pk-mark" width="54" height="48" viewBox="0 0 72 64" aria-hidden="true">
        <g fill="currentColor"><circle v-for="ball in BALLS" :key="`${ball.cx}-${ball.cy}`" :cx="ball.cx" :cy="ball.cy" r="6" /></g>
@@ -46,7 +49,7 @@
      <TbText v-if="shows('body', data.body)" :data="data" field="body" tag="p" class="bpt-pk-b" multiline />
      <TbText v-if="shows('offer', data.offer)" :data="data" field="offer" tag="p" class="bpt-pk-offer" multiline />
      <ul v-if="data.items.length" class="bpt-pk-l">
-      <li v-for="(item, index) in data.items" :key="index"><TbText :data="data" :field="`items.${index}.text`" /></li>
+      <li v-for="(item, index) in data.items" :key="index"><i class="bpt-pk-dia" aria-hidden="true" /><TbText :data="data" :field="`items.${index}.text`" /></li>
      </ul>
      <div v-if="added" class="bpt-pk-act">
       <p class="bpt-pk-on">
@@ -112,12 +115,27 @@
   padding: 20px 24px 24px;
  }
 
+ /* The top rule: the rail's sights, then a hairline to the card's edge. */
+ .bpt-pk-rule {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 6px;
+ }
+
+ .bpt-pk-rule::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--bpt-felt-line);
+ }
+
  .bpt-pk-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
  }
 
  .bpt-pk-mark {
@@ -130,7 +148,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   text-align: right;
  }
@@ -146,14 +164,21 @@
  .bpt-pk-p {
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
-  font-size: var(--bpt-t-2xl);
-  line-height: 1;
+  font-size: var(--bpt-t-3xl);
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
   color: var(--bpt-brass);
+  white-space: nowrap;
  }
 
+ /* Beside the big numeral, the small label. */
  .bpt-pk-pn {
-  font-weight: 600;
-  font-size: var(--bpt-t-sm);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.3;
   color: var(--bpt-felt-muted);
  }
 
@@ -188,24 +213,37 @@
   line-height: 1.35;
  }
 
+ /* What's in it: two neat columns, each item behind one brass diamond. */
  .bpt-pk-l {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
-  margin: 4px 0 0;
-  padding: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 6px 0 0;
+  padding: 16px 0 4px;
   list-style: none;
   border-top: 1px solid var(--bpt-felt-line);
  }
 
  .bpt-pk-l li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--bpt-felt-line);
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  min-width: 0;
   font-weight: 700;
   font-size: var(--bpt-t-sm);
   line-height: 1.3;
   color: var(--bpt-felt-ink);
   overflow-wrap: anywhere;
+ }
+
+ .bpt-pk-dia {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: var(--bpt-brass);
+  transform: translateY(-2px) rotate(45deg);
  }
 
  /* ── The control ── */
@@ -299,12 +337,12 @@
   }
 
   .bpt-pk-l {
-   grid-template-columns: repeat(2, minmax(0, 1fr));
-   gap: 0 32px;
+   gap: 14px 32px;
+   padding-top: 20px;
   }
 
-  .bpt-pk:not(.bpt-pk--photos) .bpt-pk-l {
-   grid-template-columns: repeat(4, minmax(0, 1fr));
+  .bpt-pk-p {
+   font-size: calc(var(--bpt-t-3xl) * 1.1);
   }
 
   .bpt-pk-act {

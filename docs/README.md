@@ -394,6 +394,30 @@ variables read from the brand, and the primitives the blocks share)
   sold tiles, and a viewer that opens a tile large.
 - `bpt_action_bar` Phone action bar: Call and one button pinned to the bottom
   of the screen on phones, or a price with the button on a table's page.
+- `bpt_table_head` Table page head: the top of one table's page in a
+  collection's page design: the entry's photo, status, number, name, a large
+  price, two lines of facts and the Ask and Hold buttons. Can own the h1.
+- `bpt_sizes` Shop by size: each table size drawn to scale from its inches,
+  with a big numeral, how many there are and the room it needs.
+- `bpt_steps` Steps: up to six steps numbered with pool balls, on a dotted line.
+- `bpt_checks` Checklist: lines with a chalk tick, in one list or titled
+  groups, with an optional photo beside them.
+- `bpt_letters` Letters: customers' letters as paper notes with a signature
+  and a postmark, and one set large on felt.
+- `bpt_specs` Specs: label and value rows, with total rows, on the page or
+  as a spec sheet.
+- `bpt_faq` Questions: a folding list on native details/summary.
+- `bpt_figure` Framed photo: one photo whole at its own ratio, matted, with
+  its caption; or edge to edge.
+- `bpt_closing` Closing band: a felt band with a headline, one button and the
+  phone number set large.
+- `bpt_marquee` Makers strip: a slim line of names in the italic, still or
+  drifting.
+
+The kit also holds the pieces that make the set its own: `.bpt-sights` (the
+three diamonds of a rail), `.bpt-head` (a section's opening), `.bpt-em` (the
+one italic phrase of a headline; the kit loads that face), `.bpt-ball`,
+`.bpt-tag`, `.bpt-well` and `.bpt-more`.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
