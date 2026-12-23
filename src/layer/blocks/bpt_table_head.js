@@ -26,6 +26,16 @@ import { defineBlock, imageSchema } from '../schema/define.js';
 const text = (max, value = '') => z.string().max(max).default(value);
 const link = (value = '') => z.string().max(2000).default(value);
 
+// The add-ons a buyer can tick with the table ("I want this, this or that
+// with my table"). The ticked ones go into the cart with the table; once the
+// table is in the cart a tick adds or removes its row there. The same shape
+// and the same IDs as the Cart block's extras, so one is never in a cart twice.
+const EXTRAS = [
+ { id: 'package', name: 'Ready-to-Play Package', note: 'Four cues, a full set of balls, a triangle rack and chalk.', mode: 'included', price_text: 'Included with a deposit today' },
+ { id: 'simonis', name: 'Simonis 860HR cloth', note: 'Fitted before delivery, in place of the Championship cloth.', mode: 'ask', price_text: 'Price from Randy' },
+ { id: 'stairs', name: 'Basement delivery', note: 'Down stairs. You line up 2 or 3 helpers.', mode: 'set', price_text: '+ $50' },
+];
+
 export default defineBlock({
  type: 'bpt_table_head',
  label: 'Table page head',
@@ -50,6 +60,19 @@ export default defineBlock({
   cart_label: text(60, 'Add to cart'),
   in_cart_label: text(60, 'In your cart · view cart'),
   item_id: text(60, ''),
+  extras_title: text(60, 'Add to your table'),
+  extras: z
+   .array(
+    z.object({
+     id: text(40),
+     name: text(80),
+     note: text(200),
+     mode: z.enum(['included', 'set', 'ask']).default('included'),
+     price_text: text(40),
+    }),
+   )
+   .max(6)
+   .default([]),
   button_label: text(60),
   button_to: link(),
   hold_label: text(60),
@@ -75,6 +98,34 @@ export default defineBlock({
   { key: 'cart_label', label: 'Cart button', widget: 'text', inline: true, placeholder: 'Add to cart', help: 'The main button. Not shown on a table that’s sold or on hold. Leave it empty for no cart button.' },
   { key: 'in_cart_label', label: 'Cart button, once added', widget: 'text', placeholder: 'In your cart · view cart', when: { cart_label: { filled: true } } },
   { key: 'item_id', label: 'Cart item’s id', widget: 'text', placeholder: '{table_number}', when: { cart_label: { filled: true } }, help: 'What the cart knows this table by: its table number.' },
+  { key: 'extras_title', label: 'Over the add-ons', widget: 'text', inline: true, section: 'Add-ons', placeholder: 'Add to your table', when: { cart_label: { filled: true } } },
+  {
+   key: 'extras',
+   label: 'Add-ons',
+   widget: 'items',
+   itemLabel: 'name',
+   max: 6,
+   section: 'Add-ons',
+   when: { cart_label: { filled: true } },
+   help: 'Rows a buyer can tick before pressing Add to cart: the ticked ones go into the cart with the table. Leave the list empty for none.',
+   subfields: [
+    { key: 'name', label: 'Name', widget: 'text', inline: true, placeholder: 'Ready-to-Play Package' },
+    { key: 'note', label: 'A line under it', widget: 'textarea', inline: true },
+    {
+     key: 'mode',
+     label: 'Its price is',
+     widget: 'select',
+     options: [
+      { label: 'Included', value: 'included' },
+      { label: 'A set price', value: 'set' },
+      { label: 'On request', value: 'ask' },
+     ],
+     help: 'A set price is added to the cart’s sum. On request is left for Randy to quote.',
+    },
+    { key: 'price_text', label: 'Price, as shown', widget: 'text', inline: true, placeholder: '+ $50', help: 'For a set price, the amount: “+ $50”. Otherwise a word or two: “Included with a deposit today”, “Price from Randy”.' },
+    { key: 'id', label: 'ID', widget: 'text', placeholder: 'package', help: 'A short word of its own, never shown. The same ID as on the Cart block, so it is never in a cart twice.' },
+   ],
+  },
   { key: 'button_label', label: 'Ask button', widget: 'text', inline: true, placeholder: 'Ask Randy', help: 'Outlined beside the cart button; the main button when there is none.' },
   { key: 'button_to', label: 'Ask button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}' },
   { key: 'hold_label', label: 'Hold button', widget: 'text', inline: true, placeholder: 'Hold this table', when: { cart_label: { filled: false } }, help: 'Only without a cart button, and not on a sold table.' },
@@ -100,6 +151,8 @@ export default defineBlock({
   cart_label: 'Add to cart',
   in_cart_label: 'In your cart · view cart',
   item_id: '042524D',
+  extras_title: 'Add to your table',
+  extras: EXTRAS.map((extra) => ({ ...extra })),
   button_label: 'Ask Randy',
   button_to: '/contact?table=042524D',
   hold_label: 'Hold this table',
@@ -111,5 +164,5 @@ export default defineBlock({
   hold_value: 'On hold',
   sold_value: 'Sold',
  },
- wys: { back_label: [], number: [], status: [], title: [], price: [], price_note: [], fit: [], condition: [], cart_label: [], button_label: [], hold_label: [], hold_note: [], delivery: [], more_label: [] },
+ wys: { back_label: [], number: [], status: [], title: [], price: [], price_note: [], fit: [], condition: [], cart_label: [], extras_title: [], 'extras.*.name': [], 'extras.*.note': [], 'extras.*.price_text': [], button_label: [], hold_label: [], hold_note: [], delivery: [], more_label: [] },
 });

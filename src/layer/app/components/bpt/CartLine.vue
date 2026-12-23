@@ -36,9 +36,10 @@
   <div class="bpt-cline__words">
    <component :is="to ? NuxtLink : 'span'" :to="to || undefined" class="bpt-cline__name">{{ line.name }}</component>
    <span v-if="line.detail" class="bpt-cline__detail">{{ line.detail }}</span>
+   <span v-if="price && line.priceMode !== 'set'" class="bpt-cline__price">{{ price }}</span>
    <button v-if="removable" type="button" class="bpt-cline__remove" :aria-label="`${removeLabel}: ${line.name}`" @click="$emit('remove', line)">{{ removeLabel }}</button>
   </div>
-  <span v-if="price" class="bpt-cline__price">{{ price }}</span>
+  <span v-if="price && line.priceMode === 'set'" class="bpt-cline__price">{{ price }}</span>
  </div>
 </template>
 

@@ -49,6 +49,14 @@
  const adds = computed(() => wantsCart.value && !gone.value && (Boolean(canvas) || (filled(props.data.item_id) && filled(props.data.item_name) && priced.value !== null)));
  const itemId = computed(() => word(props.data.item_id));
  const inCart = computed(() => !canvas && adds.value && cart.ready && cart.lines.some((line) => line.id === itemId.value));
+ // The table's photo for the cart: the bar's own, or the one the table head shows on this page.
+ function thumb() {
+  const own = safeSrc(props.data.item_image?.src);
+  if (own) return { src: own, alt: word(props.data.item_image?.alt) || word(props.data.item_name) };
+  const shown = import.meta.client ? document.querySelector('.bpt-th-well img') : null;
+  const src = safeSrc(shown?.currentSrc || shown?.getAttribute('src'));
+  return src ? { src, alt: shown.getAttribute('alt') || word(props.data.item_name) } : null;
+ }
  function addOrOpen() {
   if (canvas || !adds.value) return;
   if (inCart.value) return bptCartOpen();
@@ -62,7 +70,7 @@
     priceMode: 'set',
     price: priced.value,
     priceText: word(props.data.price),
-    thumb: null,
+    thumb: thumb(),
     to: (filled(props.data.item_to) && safeHref(props.data.item_to)) || route.path,
     forTable: '',
    },

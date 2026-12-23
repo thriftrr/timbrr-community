@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineBlock } from '../schema/define.js';
+import { defineBlock, imageSchema } from '../schema/define.js';
 
 // Bar Pool Tables: the thumb bar pinned to the bottom of the screen on phones
 // (under 760px; wider screens draw nothing). On a page it's Call Randy and
@@ -38,6 +38,7 @@ export default defineBlock({
   item_name: text(120, ''),
   item_detail: text(120, ''),
   item_to: link(''),
+  item_image: imageSchema.default({ src: '', alt: '' }),
   added_label: text(40, 'In your cart'),
   sold_value: text(30, 'Sold'),
   hold_value: text(30, 'On hold'),
@@ -73,6 +74,7 @@ export default defineBlock({
   { key: 'item_id', label: 'Item number', widget: 'text', section: 'Cart', placeholder: '{table_number}', when: { mode: 'table', action: 'cart' }, help: 'What tells this table from any other. In a page design: {table_number}.' },
   { key: 'item_name', label: 'Item name', widget: 'text', section: 'Cart', placeholder: '{title}', when: { mode: 'table', action: 'cart' } },
   { key: 'item_detail', label: 'Item detail', widget: 'text', section: 'Cart', placeholder: 'Table {table_number}', when: { mode: 'table', action: 'cart' }, help: 'A small line under the name in the cart.' },
+  { key: 'item_image', label: 'Item photo', widget: 'image', section: 'Cart', when: { mode: 'table', action: 'cart' }, help: 'The small photo beside the table in the cart. In the Table page design it is each table’s own photo. Left empty, the bar uses the photo at the top of the page.' },
   { key: 'item_to', label: 'Item’s page', widget: 'text', link: true, format: 'url', section: 'Cart', when: { mode: 'table', action: 'cart' }, help: 'Leave it empty to use the page the bar is on.' },
   { key: 'added_label', label: 'Once it’s in the cart', widget: 'text', section: 'Cart', placeholder: 'In your cart', when: { mode: 'table', action: 'cart' }, help: 'The button reads this, and opens the cart.' },
   { key: 'sold_value', label: 'Sold status', widget: 'text', section: 'Cart', placeholder: 'Sold', when: { mode: 'table', action: 'cart' }, help: 'A table whose status is this can’t be added: the button isn’t drawn.' },
@@ -91,6 +93,7 @@ export default defineBlock({
   item_name: '',
   item_detail: '',
   item_to: '',
+  item_image: { src: '', alt: '' },
   added_label: 'In your cart',
   sold_value: 'Sold',
   hold_value: 'On hold',

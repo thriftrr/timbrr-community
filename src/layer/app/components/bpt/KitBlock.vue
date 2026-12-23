@@ -506,16 +506,25 @@
   text-decoration: none;
  }
 
+ /* An arrow, not a dash: a thin shaft with a small open head, drawn as a mask
+    so it takes the link's colour and the shaft can lengthen on hover. */
  .bpt-more::after {
   content: '';
-  width: 28px;
-  height: 1.5px;
+  flex: none;
+  width: 26px;
+  height: 11px;
   background: currentColor;
+  -webkit-mask:
+   linear-gradient(#000, #000) left center / calc(100% - 1.5px) 1.5px no-repeat,
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 11'%3E%3Cpath d='M1 1l4.75 4.5L1 10' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right center / 7px 11px no-repeat;
+  mask:
+   linear-gradient(#000, #000) left center / calc(100% - 1.5px) 1.5px no-repeat,
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 11'%3E%3Cpath d='M1 1l4.75 4.5L1 10' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right center / 7px 11px no-repeat;
   transition: width 0.25s ease;
  }
 
  .bpt-more:hover::after {
-  width: 44px;
+  width: 40px;
  }
 
  .bpt-felt .bpt-more {
