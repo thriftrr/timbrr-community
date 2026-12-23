@@ -172,7 +172,9 @@
 
  .bpt-lt-feat__lead {
   margin: 0;
-  max-width: 22ch;
+  max-width: 26ch;
+  text-wrap: balance;
+  hyphens: manual;
   font-family: var(--site-font-display);
   font-weight: var(--site-heading-weight);
   font-size: calc(clamp(30px, 4.4vw, 54px) * var(--site-heading-scale));

@@ -409,6 +409,8 @@ variables read from the brand, and the primitives the blocks share)
 - `bpt_faq` Questions: a folding list on native details/summary.
 - `bpt_figure` Framed photo: one photo whole at its own ratio, matted, with
   its caption; or edge to edge.
+- `bpt_prose` Story: a few paragraphs of plain words from the page's left
+  line, with an optional head.
 - `bpt_closing` Closing band: a felt band with a headline, one button and the
   phone number set large.
 - `bpt_marquee` Makers strip: a slim line of names in the italic, still or
