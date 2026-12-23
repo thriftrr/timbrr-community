@@ -22,6 +22,19 @@
  const rows = computed(() => (props.data.rows ?? []).map((row, index) => ({ row, index })).filter(({ row }) => canvas || has(row.label) || has(row.value)));
  const sheet = computed(() => props.data.style === 'sheet');
  const two = computed(() => props.data.columns === 'two' && rows.value.length > 1);
+ // In two columns, ordinary rows pair up between totals (a total spans both
+ // and starts the pairs again). The last of an odd run has no partner, so
+ // it spans both columns too: there is never an empty cell.
+ const spans = computed(() => {
+  const out = new Set();
+  let run = 0;
+  rows.value.forEach(({ row }, at) => {
+   run = row.strong ? 0 : run + 1;
+   const ends = at === rows.value.length - 1 || rows.value[at + 1].row.strong;
+   if (!row.strong && ends && run % 2 === 1) out.add(at);
+  });
+  return out;
+ });
  const hasTitle = computed(() => sheet.value && shows('sheet_title', props.data.sheet_title));
 
  // ── Arriving (the kit's .bpt-in, bpt/KitBlock.vue) ──
@@ -46,11 +59,11 @@
     <TbText v-if="shows('lede', data.lede)" :data="data" field="lede" tag="p" class="bpt-lede" multiline />
    </header>
 
-   <div class="bpt-sp-box">
+   <div class="bpt-sp-box" :class="{ 'bpt-sp-box--full': sheet && two }">
     <div class="bpt-sp-body" :class="{ 'bpt-card': sheet, 'bpt-sp-body--sheet': sheet, 'bpt-sp-body--titled': hasTitle }">
      <TbText v-if="hasTitle" data-bpt-pop :data="data" field="sheet_title" tag="p" class="bpt-tag bpt-sp-title" />
      <dl v-if="rows.length" class="bpt-sp-rows" :class="{ 'bpt-sp-rows--two': two }">
-      <div v-for="({ row, index }, at) in rows" :key="index" class="bpt-sp-row" :class="{ 'bpt-sp-row--strong': row.strong }" :style="{ '--i': step(row, at) }">
+      <div v-for="({ row, index }, at) in rows" :key="index" class="bpt-sp-row" :class="{ 'bpt-sp-row--strong': row.strong, 'bpt-sp-row--span': spans.has(at) }" :style="{ '--i': step(row, at) }">
        <dt class="bpt-sp-l"><TbText :data="data" :field="`rows.${index}.label`" /></dt>
        <dd class="bpt-sp-v"><TbText :data="data" :field="`rows.${index}.value`" /></dd>
       </div>
@@ -66,6 +79,12 @@
  .bpt-sp-box {
   container: bpt-sp / inline-size;
   max-width: 56rem;
+ }
+
+ /* A sheet in two columns has the width to fill: it runs the full wrap.
+    One column of rows keeps its measure, so no value sits far from its label. */
+ .bpt-sp-box--full {
+  max-width: none;
  }
 
  /* In a Split's column the heading steps down and the rows take the width. */
@@ -298,7 +317,8 @@
    column-gap: 48px;
   }
 
-  .bpt-sp-rows--two .bpt-sp-row--strong {
+  .bpt-sp-rows--two .bpt-sp-row--strong,
+  .bpt-sp-rows--two .bpt-sp-row--span {
    grid-column: 1 / -1;
   }
 
@@ -314,12 +334,13 @@
    left: 28px;
   }
 
-  /* Two rows can share the last line, so both keep theirs. */
-  .bpt-sp-body--sheet .bpt-sp-rows--two:last-child .bpt-sp-row:last-child {
+  /* Two rows can share the last line, so both keep theirs; a last row
+     that spans the sheet needs none, as in one column. */
+  .bpt-sp-body--sheet .bpt-sp-rows--two:last-child .bpt-sp-row:last-child:not(.bpt-sp-row--span, .bpt-sp-row--strong) {
    border-bottom: 1px solid transparent;
   }
 
-  .bpt-sp-body--sheet .bpt-sp-rows--two:last-child .bpt-sp-row:last-child::after {
+  .bpt-sp-body--sheet .bpt-sp-rows--two:last-child .bpt-sp-row:last-child:not(.bpt-sp-row--span, .bpt-sp-row--strong)::after {
    display: block;
   }
  }

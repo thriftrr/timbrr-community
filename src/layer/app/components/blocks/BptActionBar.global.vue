@@ -12,12 +12,21 @@
  // it. In the page the block leaves a spacer of the bar's height, so the last
  // line of the footer can scroll clear of it.
  //
+ // Table, with Button does: Add to cart: the button puts the table in the
+ // visitor's cart (utils/bpt-cart.js) and the header's drawer opens; once
+ // it's in, the button reads "In your cart" with a tick and opens the drawer
+ // again. It needs a number and a name that aren't unfilled {tokens} and a
+ // price it can read; without them it's the link it always was. A table
+ // that's sold or on hold (its status is that word) has no button at all.
+ //
  // On the canvas nothing is pinned or sent anywhere: the bar is drawn where
  // the block sits, under a line saying where it goes on a phone.
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
  const shows = useFieldShown();
  const NuxtLink = resolveComponent('NuxtLink');
+ const route = useRoute();
+ const cart = bptCartUse();
 
  const PHONE = 'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z';
 
@@ -30,7 +39,41 @@
   return { is: 'a', attrs: { href, ...tabAttrs(href, props.data.button_to_new_tab) } };
  });
  const hasPrice = computed(() => table.value && (shows('price', props.data.price) || shows('status', props.data.status)));
- const hasGo = computed(() => shows('button_label', props.data.button_label));
+ // ── Add to cart ──
+ const word = (value) => String(value ?? '').trim();
+ const filled = (value) => Boolean(word(value)) && !/[{}]/.test(word(value)); // not empty, not a token nobody filled
+ const same = (a, b) => Boolean(word(a)) && word(a).toLowerCase() === word(b).toLowerCase();
+ const wantsCart = computed(() => table.value && props.data.action === 'cart');
+ const gone = computed(() => wantsCart.value && (same(props.data.sold_value, props.data.status) || same(props.data.hold_value, props.data.status)));
+ const priced = computed(() => bptCartPrice(props.data.price));
+ const adds = computed(() => wantsCart.value && !gone.value && (Boolean(canvas) || (filled(props.data.item_id) && filled(props.data.item_name) && priced.value !== null)));
+ const itemId = computed(() => word(props.data.item_id));
+ const inCart = computed(() => !canvas && adds.value && cart.ready && cart.lines.some((line) => line.id === itemId.value));
+ function addOrOpen() {
+  if (canvas || !adds.value) return;
+  if (inCart.value) return bptCartOpen();
+  const added = bptCartAdd(
+   {
+    key: itemId.value,
+    id: itemId.value,
+    kind: 'table',
+    name: word(props.data.item_name),
+    detail: filled(props.data.item_detail) ? word(props.data.item_detail) : '',
+    priceMode: 'set',
+    price: priced.value,
+    priceText: word(props.data.price),
+    thumb: null,
+    to: (filled(props.data.item_to) && safeHref(props.data.item_to)) || route.path,
+    forTable: '',
+   },
+   { open: true },
+  );
+  // The store wouldn't take it: the button goes where it would as a link.
+  const href = safeHref(props.data.button_to);
+  if (!added && href) navigateTo(href, { external: !/^\/(?![/\\])/.test(href) });
+ }
+
+ const hasGo = computed(() => !gone.value && shows('button_label', props.data.button_label));
  const hasCall = computed(() => Boolean(tel.value) && (table.value || shows('call_label', props.data.call_label)));
  const nothing = computed(() => !hasPrice.value && !hasGo.value && !hasCall.value);
 </script>
@@ -53,7 +96,15 @@
       <span v-if="table" class="bpt-sr">{{ data.call_label || 'Call' }}</span>
       <TbText v-else :data="data" field="call_label" />
      </a>
-     <component :is="go.is" v-if="hasGo" v-bind="go.attrs" class="bpt-btn bpt-ab-go">
+     <button v-if="hasGo && adds" type="button" class="bpt-btn bpt-ab-go bpt-ab-add" :class="{ 'bpt-ab-add--in': inCart }" :aria-haspopup="inCart ? 'dialog' : undefined" @click="addOrOpen">
+      <svg v-if="inCart" :key="'in'" class="bpt-ab-tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      <span aria-live="polite">
+       <template v-if="inCart">{{ data.added_label || data.button_label }}</template>
+       <TbText v-else :data="data" field="button_label" />
+      </span>
+     </button>
+     <component :is="go.is" v-else-if="hasGo" v-bind="go.attrs" class="bpt-btn bpt-ab-go">
       <TbText :data="data" field="button_label" />
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
      </component>
@@ -141,6 +192,37 @@
  /* With no price to show, the button takes the room again. */
  .bpt-ab-bar--table .bpt-ab-call:first-child + .bpt-ab-go {
   flex: 1 1 auto;
+ }
+
+ /* In the cart: the button steps back to an outline with a tick. */
+ .bpt-ab-bar .bpt-ab-add {
+  transition:
+   background-color 0.3s ease,
+   color 0.3s ease;
+ }
+
+ .bpt-ab-bar .bpt-ab-add--in {
+  background: transparent;
+  color: var(--bpt-accent);
+ }
+
+ @media (prefers-reduced-motion: no-preference) {
+  .bpt-ab-tick {
+   animation: bpt-ab-tick 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-ab-bar .bpt-ab-add {
+   transition: none;
+  }
+ }
+
+ @keyframes bpt-ab-tick {
+  from {
+   opacity: 0;
+   transform: scale(0.4) rotate(-14deg);
+  }
  }
 
  /* ── Wider than a phone: nothing ── */

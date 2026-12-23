@@ -7,6 +7,12 @@ import { defineBlock, imageSchema, navItemSchema } from '../schema/define.js';
 // a full-screen menu: the pages as big rows, two small links, then Ask Randy
 // and Call Randy pinned at the bottom. From 900px the pages sit in the bar
 // with the phone number and one Ask Randy button.
+//
+// The cart: a button in the bar with a brass count once something is in it
+// (utils/bpt-cart.js). It's a link to the cart page; where script runs it
+// opens a drawer from the right instead, with the lines, what the set prices
+// come to, a note, and a button on to the cart page, where the order is sent
+// to Randy. Nothing is paid on the site.
 const text = (max, value) => z.string().max(max).default(value);
 const link = (value) => z.string().max(2000).default(value);
 const page = (label, to) => ({ label, kind: 'page', to });
@@ -18,7 +24,7 @@ export default defineBlock({
  category: 'layout',
  icon: 'site_header',
  owner: 'Bar Pool Tables',
- keywords: ['header', 'menu', 'navigation', 'nav', 'logo', 'phone', 'call', 'ask randy', 'bar pool tables'],
+ keywords: ['header', 'menu', 'navigation', 'nav', 'logo', 'phone', 'call', 'ask randy', 'cart', 'order', 'bar pool tables'],
  without: ['divider'],
  schema: z.object({
   logo: imageSchema.default({ src: '', alt: '' }),
@@ -31,6 +37,16 @@ export default defineBlock({
   ask_to: link('/contact'),
   extra: z.array(navItemSchema).max(4).default([]),
   sticky: z.boolean().default(true),
+  cart_label: text(30, 'Cart'),
+  cart_to: link('/cart'),
+  drawer_title: text(60, 'Your order'),
+  drawer_empty: text(160, 'Your cart is empty.'),
+  drawer_empty_link: text(40, 'See the tables'),
+  drawer_empty_to: link('/tables'),
+  drawer_total: text(60, 'Tables and extras'),
+  drawer_note: text(240, 'Delivery is quoted by Randy when he calls. Nothing to pay now.'),
+  drawer_button: text(40, 'Review and send'),
+  drawer_continue: text(40, 'Keep looking'),
  }),
  fields: [
   { key: 'logo', label: 'Logo', widget: 'image', help: 'Drawn 46px tall on phones and 58px on wide screens. Empty: the site’s name in words.' },
@@ -43,6 +59,16 @@ export default defineBlock({
   { key: 'ask_to', label: 'Ask button goes to', widget: 'text', link: true, format: 'url', placeholder: '/contact' },
   { key: 'extra', label: 'Small menu links', widget: 'nav', max: 4, help: 'Under the pages in the phone menu.' },
   { key: 'sticky', label: 'Stick to the top', widget: 'switch', help: 'The bar stays at the top of the screen as the page scrolls.' },
+  { key: 'cart_label', label: 'Cart button name', widget: 'text', section: 'Cart', placeholder: 'Cart', help: 'Not shown: the button is a drawn cart with a count. Screen readers say it. Leave it empty for no cart button.' },
+  { key: 'cart_to', label: 'Cart page', widget: 'text', link: true, format: 'url', section: 'Cart', placeholder: '/cart', help: 'Where the order is reviewed and sent. The cart button goes there when the drawer can’t open.' },
+  { key: 'drawer_title', label: 'Drawer title', widget: 'text', section: 'Cart', placeholder: 'Your order' },
+  { key: 'drawer_empty', label: 'When the cart is empty', widget: 'text', section: 'Cart', placeholder: 'Your cart is empty.' },
+  { key: 'drawer_empty_link', label: 'Empty cart link', widget: 'text', section: 'Cart', placeholder: 'See the tables' },
+  { key: 'drawer_empty_to', label: 'Empty cart link goes to', widget: 'text', link: true, format: 'url', section: 'Cart', placeholder: '/tables' },
+  { key: 'drawer_total', label: 'Sum label', widget: 'text', section: 'Cart', placeholder: 'Tables and extras', help: 'Beside what the set prices come to.' },
+  { key: 'drawer_note', label: 'Note under the sum', widget: 'textarea', section: 'Cart', help: 'Leave it empty for none.' },
+  { key: 'drawer_button', label: 'Drawer button', widget: 'text', section: 'Cart', placeholder: 'Review and send', help: 'Goes to the cart page.' },
+  { key: 'drawer_continue', label: 'Close link', widget: 'text', section: 'Cart', placeholder: 'Keep looking' },
  ],
  defaults: {
   logo: { src: '', alt: '' },
@@ -62,6 +88,16 @@ export default defineBlock({
   ask_to: '/contact',
   extra: [page('Service your table', '/contact?reason=service'), page('Sell your table', '/contact?reason=sell')],
   sticky: true,
+  cart_label: 'Cart',
+  cart_to: '/cart',
+  drawer_title: 'Your order',
+  drawer_empty: 'Your cart is empty.',
+  drawer_empty_link: 'See the tables',
+  drawer_empty_to: '/tables',
+  drawer_total: 'Tables and extras',
+  drawer_note: 'Delivery is quoted by Randy when he calls. Nothing to pay now.',
+  drawer_button: 'Review and send',
+  drawer_continue: 'Keep looking',
  },
  wys: { 'nav.*.label': [], phone_label: [], phone_number: [], ask_label: [], 'extra.*.label': [] },
 });

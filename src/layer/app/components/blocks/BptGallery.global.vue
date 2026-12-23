@@ -3,12 +3,15 @@
  // each in a thin mat, laid out like prints on a table.
  //
  // "One large" sets the first photo big and the rest as small 4:3 prints. A
- // phone gets the large one full width and the prints three across under it.
- // From 900px they share one ten-column grid: the large print takes six
- // columns and three rows, the small ones two columns each, so six of them
- // stand beside it in a block two wide and exactly as tall as it is, and any
- // more run on underneath five across at the same size. The small prints sit
- // a hair off straight, as laid down by hand. "Even grid" is every photo the
+ // phone gets the large one full width and the prints three across under it
+ // (four from 640px), the last row closed with larger prints when it would
+ // otherwise fall short.
+ // From 900px they share one grid, cut to how many prints there are
+ // (bptGlLay, below) so that it always closes as a rectangle: the large print
+ // on the left, small ones stacked beside it in one, two or three columns and
+ // exactly as tall as it is, and any more in full rows underneath. Never a
+ // print alone with a hole beside it. The small prints sit a hair off
+ // straight, as laid down by hand. "Even grid" is every photo the
  // same size, two then three across, each with its caption.
  //
  // Photo shape: 4:3 crops about the focal point. "Whole photo" never crops:
@@ -38,6 +41,60 @@
  // An empty block in the editor: blank prints, to show the layout.
  const blanks = computed(() => (canvas && !total.value ? (layout.value === 'lead' ? 7 : 3) : 0));
  const countTag = computed(() => (props.data.count_tag !== false && total.value ? `${total.value} ${total.value === 1 ? 'photo' : 'photos'}` : ''));
+
+ // ── The lay of the prints, with room ──
+ // For so many small prints, the grid that closes with no hole. The large
+ // print is `rows` small prints tall and at least half the width; `beside` of
+ // the small ones stand next to it, and the rest run underneath in full rows,
+ // which may be cut a little wider or narrower than the ones beside (so 13
+ // is eight beside and a row of five). In grid columns: `cols` in all, the
+ // large print spans `lead`, a print beside it `side`, one underneath `under`.
+ // Of the grids that close, it takes the one with the large print nearest
+ // three fifths of the width, the fewest rows underneath, and prints
+ // underneath nearest the size of those beside.
+ function bptGlLay(thumbs) {
+  if (thumbs < 2) return { cols: 2, lead: thumbs < 1 ? 2 : 1, rows: 1, side: 1, under: 1, beside: thumbs };
+  let best = null;
+  // c: small prints across the whole width; l: how many of them the large one is wide and tall; b: how many across underneath.
+  for (let c = 3; c <= 6; c += 1) {
+   for (let l = 2; l < c; l += 1) {
+    const share = l / c;
+    const beside = l * (c - l);
+    if (share < 0.5 || share > 0.75 || beside > thumbs) continue;
+    const rest = thumbs - beside;
+    for (let b = 3; b <= 6; b += 1) {
+     if (rest % b || Math.abs(b - c) > 2 || (!rest && b !== c)) continue;
+     const cost = Math.abs(share - 0.6) * 10 + (rest / b) * 0.5 + c * 0.15 + Math.abs(b - c) * 1.2;
+     if (!best || cost < best.cost) best = { cost, cols: c * b, lead: l * b, rows: l, side: b, under: c, beside };
+    }
+   }
+  }
+  return best;
+ }
+ const lay = computed(() => bptGlLay(Math.max(0, (total.value || blanks.value) - 1)));
+ const layStyle = computed(() => (layout.value === 'lead' ? { '--bpt-gl-cols': lay.value.cols, '--bpt-gl-lead': lay.value.lead, '--bpt-gl-rows': lay.value.rows, '--bpt-gl-side': lay.value.side, '--bpt-gl-under': lay.value.under } : undefined));
+ // Narrower than that, the small prints run three across (four from 640px)
+ // under the large one, and the last row is closed the same way: prints left
+ // over share the width (two across, or three), a little larger, still 4:3.
+ // Each print's span, of a grid `across` times `unit` columns wide.
+ function bptGlRun(thumbs, across) {
+  const unit = across === 3 ? 2 : 3;
+  const spans = Array(thumbs).fill(unit);
+  const over = thumbs % across;
+  const last = (count, span) => spans.fill(span, Math.max(0, thumbs - count));
+  if (thumbs === 1) last(1, unit * across);
+  else if (over === 1 && across === 3) last(4, 3);
+  else if (over === 1) (last(5, 4), last(2, 6));
+  else if (over === 2) last(2, (unit * across) / 2);
+  else if (over === 3) last(3, 4);
+  return spans;
+ }
+ const runs = computed(() => {
+  const thumbs = Math.max(0, (total.value || blanks.value) - 1);
+  return { s: bptGlRun(thumbs, 3), m: bptGlRun(thumbs, 4) };
+ });
+ const runStyle = (at) => (layout.value === 'lead' && at > 0 ? { '--bpt-gl-s': runs.value.s[at - 1], '--bpt-gl-m': runs.value.m[at - 1] } : {});
+ const isUnder = (at) => layout.value === 'lead' && at > lay.value.beside;
 
  const isLead = (at) => layout.value === 'lead' && at === 0;
  // A link has to say what it opens: the photo's own description, else its caption.
@@ -150,8 +207,8 @@
     <p v-if="countTag" class="bpt-tag bpt-gl-count" data-bpt-pop>{{ countTag }}</p>
    </div>
 
-   <ul v-if="total" class="bpt-gl-list" role="list">
-    <li v-for="({ item, index }, position) in shown" :key="index" class="bpt-gl-item" :class="{ 'bpt-gl-item--lead': isLead(position) }" data-bpt-rise :style="{ '--i': Math.min(position, 9) }">
+   <ul v-if="total" class="bpt-gl-list" role="list" :style="layStyle">
+    <li v-for="({ item, index }, position) in shown" :key="index" class="bpt-gl-item" :class="{ 'bpt-gl-item--lead': isLead(position), 'bpt-gl-item--under': isUnder(position) }" data-bpt-rise :style="{ '--i': Math.min(position, 9), ...runStyle(position) }">
      <figure class="bpt-gl-fig">
       <component
        :is="opens(item) ? 'a' : 'div'"
@@ -171,8 +228,8 @@
 
    <!-- The studio's editor, before any photo: where the prints will go -->
    <template v-else>
-    <ul class="bpt-gl-list" role="presentation" aria-hidden="true">
-     <li v-for="n in blanks" :key="n" class="bpt-gl-item" :class="{ 'bpt-gl-item--lead': isLead(n - 1) }">
+    <ul class="bpt-gl-list" role="presentation" aria-hidden="true" :style="layStyle">
+     <li v-for="n in blanks" :key="n" class="bpt-gl-item" :class="{ 'bpt-gl-item--lead': isLead(n - 1), 'bpt-gl-item--under': isUnder(n - 1) }" :style="runStyle(n - 1)">
       <div class="bpt-gl-fig"><div class="bpt-well bpt-gl-well"><span class="bpt-gl-ph bpt-gl-ph--blank"></span></div></div>
      </li>
     </ul>
@@ -236,6 +293,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
+ }
+
+ /* One large: three across under it, on a grid fine enough for the last
+    row to be closed with two (the script's bptGlRun sets each span). */
+ .bpt-gl--lead .bpt-gl-list {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+ }
+
+ .bpt-gl--lead .bpt-gl-item {
+  grid-column: span var(--bpt-gl-s, 2);
+ }
+
+ .bpt-gl--lead .bpt-gl-item--lead {
+  grid-column: 1 / -1;
  }
 
  .bpt-gl--grid .bpt-gl-list {
@@ -504,6 +575,19 @@
    gap: 12px;
   }
 
+  /* One large: four across under it, the last row closed the same way. */
+  .bpt-gl--lead .bpt-gl-list {
+   grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .bpt-gl--lead .bpt-gl-item {
+   grid-column: span var(--bpt-gl-m, 3);
+  }
+
+  .bpt-gl--lead .bpt-gl-item--lead {
+   grid-column: 1 / -1;
+  }
+
   .bpt-gl--grid .bpt-gl-list {
    grid-template-columns: repeat(3, minmax(0, 1fr));
    gap: 28px 16px;
@@ -531,26 +615,32 @@
   }
  }
 
- /* Prints on a table: the large one takes six of ten columns and three
-    rows; the small ones, two columns each, stand two wide beside it and
-    run on five across beneath. */
+ /* Prints on a table: one grid, cut for how many prints there are (the
+    script's bptGlLay sets the spans on the list), so it closes as a
+    rectangle. The large print on the left, small ones beside it as tall as
+    it is, the rest in full rows beneath. Without the spans (they are always
+    set), six of ten columns and two each. */
  @media (min-width: 900px) {
   .bpt-gl--lead .bpt-gl-list {
-   grid-template-columns: repeat(10, minmax(0, 1fr));
+   grid-template-columns: repeat(var(--bpt-gl-cols, 10), minmax(0, 1fr));
    gap: 16px;
   }
 
   .bpt-gl--lead .bpt-gl-item {
-   grid-column: span 2;
+   grid-column: span var(--bpt-gl-side, 2);
+  }
+
+  .bpt-gl--lead .bpt-gl-item--under {
+   grid-column: span var(--bpt-gl-under, 2);
   }
 
   .bpt-gl--lead .bpt-gl-item--lead {
-   grid-column: span 6;
-   grid-row: span 3;
+   grid-column: span var(--bpt-gl-lead, 6);
+   grid-row: span var(--bpt-gl-rows, 3);
   }
 
   /* Cropped 4:3: the large print grows the little it takes to end level
-     with the third row of small ones (the photo fills it, still cropped). */
+     with the last small one beside it (the photo fills it, still cropped). */
   .bpt-gl--lead.bpt-gl--cover .bpt-gl-item--lead .bpt-gl-well {
    display: flex;
    flex: 1 1 auto;
@@ -592,6 +682,11 @@
 
   .bpt-gl--lead .bpt-gl-item:not(.bpt-gl-item--lead):nth-child(4n + 1) .bpt-gl-well {
    transform: rotate(-0.4deg);
+  }
+
+  /* Two photos stand as a pair, both large: straight. */
+  .bpt-gl--lead .bpt-gl-item--lead:nth-last-child(2) ~ .bpt-gl-item:not(.bpt-gl-item--lead) .bpt-gl-well {
+   transform: none;
   }
 
   .bpt-gl--lead .bpt-gl-item:not(.bpt-gl-item--lead) a.bpt-gl-well:hover,

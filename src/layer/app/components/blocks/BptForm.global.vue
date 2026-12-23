@@ -161,8 +161,8 @@
   min-width: 0;
  }
 
- /* Paper: a white sheet, a hairline, room to write. A short rule in the
-    brand's colour heads it, like a letterhead. On a felt ground the page's
+ /* Paper: a white sheet, a hairline, room to write. On a phone the
+    sides are kept thin, so a long choice has the width. On a felt ground the page's
     own colours come back for what's on the sheet. */
  .bpt-fm-card--paper {
   --bpt-fm-line: var(--bpt-line-strong);
@@ -179,21 +179,12 @@
   --site-border: var(--bpt-line);
   --site-accent: var(--bpt-accent);
   --site-accent-ink: var(--bpt-accent-ink);
-  padding: 28px 22px 26px;
+  padding: 24px 16px 22px;
   border: 1px solid var(--bpt-line);
   border-radius: var(--bpt-r-thumb);
   background: var(--bpt-card);
   box-shadow: 0 1px 0 var(--bpt-line);
   color: var(--bpt-body);
- }
-
- .bpt-fm-card--paper::before {
-  content: '';
-  display: block;
-  width: 44px;
-  height: 2px;
-  margin-bottom: 24px;
-  background: var(--bpt-accent);
  }
 
  /* Felt: a night-felt card (the kit's .bpt-felt paints the cloth and turns
@@ -207,7 +198,7 @@
   --bpt-fm-quiet: var(--bpt-felt-muted);
   /* The brand's alert is mixed for a light page: on felt, a mistake is said in the pale amber. */
   --site-alert: var(--bpt-hold-soft);
-  padding: 32px 24px 28px;
+  padding: 30px 20px 26px;
   border: 1px solid var(--bpt-felt-line);
   border-radius: calc(var(--bpt-r-card) + 6px);
  }
@@ -396,6 +387,12 @@
  .bpt .bpt-fm-card .tb-form__option.is-on .tb-form__tick,
  .bpt .bpt-fm-card .tb-form__option:has(.tb-form__tick:checked) .tb-form__tick {
   accent-color: var(--bpt-fm-on-ink);
+ }
+
+ /* A long choice breaks into even lines, not one word left over. */
+ .bpt .bpt-fm-card .tb-form__option-label,
+ .bpt .bpt-fm-card .tb-form-card__title {
+  text-wrap: balance;
  }
 
  .bpt .bpt-fm-card .tb-form__price {
@@ -587,7 +584,7 @@
  }
 
  /* Sent: the thank-you, as the closing line of a letter. Its first line in
-    display type under a short rule, the rest as written. */
+    display type, the rest as written. */
  .bpt .bpt-fm-card .tb-form__sent {
   font-size: var(--bpt-t-base);
   font-weight: 500;
@@ -597,15 +594,6 @@
 
  .bpt .bpt-fm-card .tb-form__sent:focus {
   outline: none;
- }
-
- .bpt .bpt-fm-card--felt .tb-form__sent::before {
-  content: '';
-  display: block;
-  width: 44px;
-  height: 2px;
-  margin-bottom: 22px;
-  background: var(--bpt-brass);
  }
 
  .bpt .bpt-fm-card .tb-form__sent p {
@@ -697,10 +685,6 @@
 
   .bpt-fm-card--paper {
    padding: 48px 48px 44px;
-  }
-
-  .bpt-fm-card--paper::before {
-   margin-bottom: 28px;
   }
  }
 </style>

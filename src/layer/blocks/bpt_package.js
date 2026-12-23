@@ -5,12 +5,14 @@ import { defineBlock, imageSchema } from '../schema/define.js';
 // chalk that come with a table. One night-felt card that reads as a gift you
 // can see and count, not as a call to action: a drawing of the whole set (a
 // racked triangle of fifteen balls, the cue ball, four cues and a chalk),
-// the contents as an inventory of big numerals, and the price as a ticket:
-// the value struck through beside "Free", its condition on the stub.
+// the contents as an inventory of big numerals, and the price as one quiet
+// line: the value struck through in small type, then the price's words.
 //
 // The action is one quiet link under it (an empty label: none at all).
 // "Added" draws a ticked line in its place (the contact page, once the set
-// is on the enquiry). Art is the drawing, the two photos, or nothing.
+// is on the enquiry). While the visitor's cart holds a table, the action is
+// "Add to my order" instead, which puts the set in the cart as an included
+// extra (utils/bpt-cart.js). Art is the drawing, the two photos, or nothing.
 const text = (max, value = '') => z.string().max(max).default(value);
 
 export default defineBlock({
@@ -26,15 +28,14 @@ export default defineBlock({
   {
    key: 'deposit_bonus',
    label: 'Deposit bonus',
-   description: 'Free with the table, once it is held with a deposit',
+   description: 'Included with a deposit today; otherwise at its price',
    data: {
-    eyebrow: 'Comes with your table',
-    was: '$199 value',
-    price: 'Free',
-    price_note: 'with your table',
-    offer: 'When you hold this table with a deposit.',
-    button_label: 'Hold this table',
-    button_to: '/contact?hold=yes&package=ready-to-play',
+    eyebrow: 'Yours with a deposit today',
+    body: 'Put a deposit on a table today and Randy sends the whole set with it.',
+    was: '$199',
+    price: 'Included with a deposit today',
+    price_note: '',
+    offer: 'Otherwise $199 with any table.',
    },
   },
   {
@@ -45,8 +46,8 @@ export default defineBlock({
     eyebrow: 'Add it to your table',
     body: 'Everything for the first break, delivered with your table.',
     was: '',
-    price: '+ $199',
-    price_note: 'with any table',
+    price: '+ $199 with any table',
+    price_note: '',
     offer: '',
     button_label: 'See the tables',
     button_to: '/tables',
@@ -65,7 +66,7 @@ export default defineBlock({
    .array(z.object({ qty: text(6), text: text(60), note: text(60) }))
    .max(6)
    .default([]),
-  price: text(20),
+  price: text(60),
   price_note: text(40),
   was: text(20),
   offer: text(200),
@@ -75,6 +76,11 @@ export default defineBlock({
   added_label: text(60, 'Added to your table'),
   remove_label: text(40),
   remove_to: z.string().max(2000).default(''),
+  cart_label: text(60, 'Add to my order'),
+  in_cart_label: text(60, 'In your order'),
+  item_id: text(40, 'package'),
+  item_name: text(80, 'Ready-to-Play Package'),
+  item_detail: text(160, 'Four cues, a full set of balls, a triangle rack and chalk'),
  }),
  fields: [
   {
@@ -107,10 +113,10 @@ export default defineBlock({
     { key: 'note', label: 'Note', widget: 'text', inline: true, placeholder: 'the full set', help: 'A few small words under the item. Leave it empty for none.' },
    ],
   },
-  { key: 'was', label: 'Value', widget: 'text', inline: true, placeholder: '$199 value', help: 'Struck through beside the price. Leave it empty for none.' },
-  { key: 'price', label: 'Price', widget: 'text', inline: true, placeholder: 'Free' },
-  { key: 'price_note', label: 'On the ticket’s stub', widget: 'text', inline: true, placeholder: 'with your table' },
-  { key: 'offer', label: 'Condition', widget: 'textarea', inline: true, placeholder: 'When you hold this table with a deposit.', help: 'One line under the ticket. Leave it empty for none.' },
+  { key: 'was', label: 'Value', widget: 'text', inline: true, placeholder: '$199', help: 'Struck through in small type before the price. Leave it empty for none.' },
+  { key: 'price', label: 'Price', widget: 'text', inline: true, placeholder: 'Included with a deposit today', help: 'One quiet line, in ordinary type.' },
+  { key: 'price_note', label: 'After the price', widget: 'text', inline: true, help: 'A few more words on the same line. Leave it empty for none.' },
+  { key: 'offer', label: 'Condition', widget: 'textarea', inline: true, placeholder: 'Otherwise $199 with any table.', help: 'One small line under the price. Leave it empty for none.' },
   {
    key: 'state',
    label: 'Shows as',
@@ -122,36 +128,46 @@ export default defineBlock({
    ],
    help: 'Added swaps the link for a ticked "Added to your table".',
   },
-  { key: 'button_label', label: 'Link', widget: 'text', inline: true, when: { state: 'off' }, help: 'A quiet link under the ticket. Leave it empty for no link at all.' },
+  { key: 'button_label', label: 'Link', widget: 'text', inline: true, when: { state: 'off' }, help: 'A quiet link under the price. Leave it empty for no link at all.' },
   { key: 'button_to', label: 'Link goes to', widget: 'text', link: true, placeholder: '/tables', when: { state: 'off' } },
   { key: 'added_label', label: 'Added label', widget: 'text', inline: true, when: { state: 'added' } },
   { key: 'remove_label', label: 'Remove link', widget: 'text', inline: true, placeholder: 'Remove', when: { state: 'added' }, help: 'A small link beside the ticked line. Leave it empty for none.' },
   { key: 'remove_to', label: 'Remove link goes to', widget: 'text', link: true, placeholder: '/contact', when: { state: 'added' } },
+  { key: 'cart_label', label: 'Cart button', widget: 'text', placeholder: 'Add to my order', help: 'Shown in place of the link while the visitor’s cart holds a table. Leave it empty to never offer it.' },
+  { key: 'in_cart_label', label: 'Cart button, once added', widget: 'text', placeholder: 'In your order', when: { cart_label: { filled: true } } },
+  { key: 'item_id', label: 'Cart item’s id', widget: 'text', placeholder: 'package', when: { cart_label: { filled: true } }, help: 'What the cart knows the set by. Lowercase, no spaces.' },
+  { key: 'item_name', label: 'Name in the cart', widget: 'text', placeholder: 'Ready-to-Play Package', when: { cart_label: { filled: true } }, help: 'Leave it empty for the title.' },
+  { key: 'item_detail', label: 'Line under the name in the cart', widget: 'text', when: { cart_label: { filled: true } } },
  ],
  defaults: {
   art: 'drawing',
   photo: { src: '', alt: 'A full set of pool balls racked in a triangle on green cloth, with a cue lying behind' },
   photo2: { src: '', alt: 'A pool cue lying on the cloth among the balls' },
-  eyebrow: 'Comes with your table',
+  eyebrow: 'Yours with a deposit today',
   title: 'Ready to play',
   title_em: 'the night it arrives.',
-  body: 'Hold a table with a deposit and Randy sends the whole set with it.',
+  body: 'Put a deposit on a table today and Randy sends the whole set with it.',
   items: [
    { qty: '4', text: 'cues', note: '' },
    { qty: '16', text: 'balls', note: 'the full set' },
    { qty: '1', text: 'triangle rack', note: '' },
    { qty: '', text: 'Chalk for the cues', note: '' },
   ],
-  was: '$199 value',
-  price: 'Free',
-  price_note: 'with your table',
-  offer: '',
+  was: '$199',
+  price: 'Included with a deposit today',
+  price_note: '',
+  offer: 'Otherwise $199 with any table.',
   button_label: '',
   button_to: '/tables',
   state: 'off',
   added_label: 'Added to your table',
   remove_label: 'Remove',
   remove_to: '/contact',
+  cart_label: 'Add to my order',
+  in_cart_label: 'In your order',
+  item_id: 'package',
+  item_name: 'Ready-to-Play Package',
+  item_detail: 'Four cues, a full set of balls, a triangle rack and chalk',
  },
  wys: {
   eyebrow: [],

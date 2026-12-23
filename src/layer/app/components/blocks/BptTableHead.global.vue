@@ -15,6 +15,15 @@
  // With no photo the details keep one column of a readable measure and the
  // number sits beside the badge.
  //
+ // The buttons: Add to cart is the solid one, with Ask Randy outlined
+ // beside it. It puts this table in the visitor's cart (utils/bpt-cart.js),
+ // which opens its drawer; once the table is in there the button says so
+ // and opens the cart. It isn't drawn for a table that's sold or on hold,
+ // nor when the cart couldn't take the table (a name or id still holding a
+ // {token}, a price that isn't a number): then Ask Randy is the solid one.
+ // With no words for the cart button, the older pair shows: Ask Randy and
+ // Hold this table. On the canvas the button only draws.
+ //
  // Motion, as the page opens (the kit's .bpt-in; nothing is hidden without
  // script, with reduced motion or on the canvas): the framed photo settles
  // in; the badge and the number's tag pop; the name rises; the price rises a
@@ -48,8 +57,39 @@
  const holdHref = computed(() => safeHref(props.data.hold_to));
  const moreHref = computed(() => safeHref(props.data.more_to));
 
+ // ── The cart ──
+ const cart = bptCartUse();
+ const route = useRoute();
+ const TOKEN = /\{[^{}]*\}/;
+ const itemId = computed(() => String(props.data.item_id ?? '').trim());
+ const itemName = computed(() => String(props.data.title ?? '').trim());
+ const itemPrice = computed(() => bptCartPrice(props.data.price));
+ // What the cart would take: an id and a name with no token left in them, and a price that's a number.
+ const takes = computed(() => Boolean(itemId.value && itemName.value) && !TOKEN.test(itemId.value) && !TOKEN.test(itemName.value) && Number.isFinite(itemPrice.value) && itemPrice.value > 0);
+ const wantsCart = computed(() => shows('cart_label', props.data.cart_label));
+ const hasCart = computed(() => wantsCart.value && state.value === 'available' && (Boolean(canvas) || takes.value));
+ const inCart = computed(() => !canvas && cart.ready && hasCart.value && cart.lines.some((line) => line.id === itemId.value));
+ function addToCart() {
+  if (canvas) return;
+  if (inCart.value) return bptCartOpen();
+  const src = safeSrc(props.data.image?.src);
+  bptCartAdd({
+   id: itemId.value,
+   kind: 'table',
+   name: itemName.value,
+   detail: String(props.data.number ?? '').trim(),
+   priceMode: 'set',
+   price: itemPrice.value,
+   priceText: String(props.data.price ?? '').trim(),
+   thumb: src ? { src, alt: photo.value.alt } : null,
+   to: route.path,
+   forTable: '',
+  });
+ }
+
  const hasButton = computed(() => shows('button_label', props.data.button_label));
- const hasHold = computed(() => !sold.value && shows('hold_label', props.data.hold_label));
+ // Hold this table is the older second button: only where there's no cart button to press.
+ const hasHold = computed(() => !sold.value && !wantsCart.value && shows('hold_label', props.data.hold_label));
  const hasNote = computed(() => !sold.value && shows('hold_note', props.data.hold_note));
  const hasFacts = computed(() => shows('fit', props.data.fit) || shows('condition', props.data.condition));
  const hasMore = computed(() => shows('more_label', props.data.more_label));
@@ -89,9 +129,14 @@
      <li v-if="shows('condition', data.condition)" class="bpt-th-fact" data-bpt-rise :style="{ '--i': 6 }"><i class="bpt-th-dia" aria-hidden="true" /><TbText :data="data" field="condition" /></li>
     </ul>
 
-    <div v-if="hasButton || hasHold || hasNote" class="bpt-th-act">
-     <div v-if="hasButton || hasHold" class="bpt-th-btns" data-bpt-rise :style="{ '--i': 7 }">
-      <a v-if="hasButton" :href="buttonHref" v-bind="tabAttrs(buttonHref, data.button_to_new_tab)" class="bpt-btn bpt-th-btn"><TbText :data="data" field="button_label" /></a>
+    <div v-if="hasCart || hasButton || hasHold || hasNote" class="bpt-th-act">
+     <div v-if="hasCart || hasButton || hasHold" class="bpt-th-btns" data-bpt-rise :style="{ '--i': 7 }">
+      <button v-if="hasCart" type="button" class="bpt-btn bpt-th-btn bpt-th-cart" :class="{ 'bpt-th-cart--in': inCart }" @click="addToCart">
+       <svg v-if="inCart" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+       <span v-if="inCart" aria-live="polite">{{ data.in_cart_label || 'In your cart' }}</span>
+       <TbText v-else :data="data" field="cart_label" />
+      </button>
+      <a v-if="hasButton" :href="buttonHref" v-bind="tabAttrs(buttonHref, data.button_to_new_tab)" class="bpt-btn bpt-th-btn" :class="{ 'bpt-btn--outline': hasCart }"><TbText :data="data" field="button_label" /></a>
       <a v-if="hasHold" :href="holdHref" v-bind="tabAttrs(holdHref, data.hold_to_new_tab)" class="bpt-btn bpt-btn--outline bpt-th-btn"><TbText :data="data" field="hold_label" /></a>
      </div>
      <TbText v-if="hasNote" :data="data" field="hold_note" tag="p" class="bpt-th-note" data-bpt-rise :style="{ '--i': 8 }" />
@@ -294,6 +339,17 @@
   line-height: 1.2;
   white-space: normal;
   text-align: center;
+ }
+
+ .bpt-th .bpt-th-cart {
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--bpt-t-base);
+  appearance: none;
+ }
+
+ .bpt-th .bpt-th-cart svg {
+  flex: none;
  }
 
  .bpt-th .bpt-btn--outline.bpt-th-btn:hover {
