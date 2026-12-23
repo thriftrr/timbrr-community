@@ -15,7 +15,7 @@ export default defineBlock({
  category: 'common',
  icon: 'hero',
  owner: 'Bar Pool Tables',
- keywords: ['hero', 'page head', 'header', 'headline', 'title', 'felt', 'intro', 'stats', 'bar pool tables'],
+ keywords: ['background photo', 'backdrop', 'hero', 'page head', 'header', 'headline', 'title', 'felt', 'intro', 'stats', 'bar pool tables'],
  presets: [
   { key: 'page', label: 'Inner page head', description: 'Eyebrow, the page’s title and a line', data: { size: 'page', tagline: 'Every table, before it leaves', headline: 'How we restore', headline_em: '', body: 'New cloth, rails, pockets and locks on every table, in our family shop.', buttons: [], caption: '', stats: [] } },
   { key: 'compact', label: 'Tables page head', description: 'The title and one line, close to what follows', data: { size: 'compact', tagline: '', headline: '12 tables for sale', headline_em: '', body: 'New cloth, rails, pockets and locks.', buttons: [], caption: '', stats: [] } },
@@ -30,6 +30,9 @@ export default defineBlock({
   body: z.string().max(400).default(''),
   buttons: z.array(buttonSchema).max(2).default([]),
   image: imageSchema.default({ src: '', alt: '' }),
+  // A photo behind the felt: the room the brand comes from (a bar, a pool
+  // hall), darkened so the words read. Decoration only: it has no alt.
+  backdrop: imageSchema.default({ src: '', alt: '' }),
   // 'well' crops the photo to 4:3; 'whole' shows all of it at its own shape.
   image_fit: z.enum(['well', 'whole']).default('well'),
   image_tag: z.string().max(40).default(''),
@@ -46,6 +49,7 @@ export default defineBlock({
   { key: 'headline_em', label: 'Headline, in italic', widget: 'text', inline: true, placeholder: 'rebuilt for your game room.', help: 'The headline’s last phrase, set in the italic. Leave it empty for none.' },
   { key: 'body', label: 'Body', widget: 'textarea', inline: true, ai: 'generate' },
   { ...buttonsField, max: 2 },
+  { key: 'backdrop', label: 'Background photo', widget: 'image', help: 'Optional. Fills the felt behind the words, darkened so they stay readable: a bar, a pool hall, the shop. Wide photos work best.' },
   { key: 'image', label: 'Photo', widget: 'image', help: 'Optional. In a mat: under the button on phones, beside the words on wide screens.' },
   {
    key: 'image_fit',
@@ -91,6 +95,7 @@ export default defineBlock({
   body: 'Real Valley, Dynamo and Great American tables, restored in our family shop and delivered to your door.',
   buttons: [{ label: 'See the tables', to: '/tables', style: 'solid', icon: '' }],
   image: { src: '', alt: '' },
+  backdrop: { src: '', alt: '' },
   image_fit: 'well',
   image_tag: '',
   caption: '7′ Dynamo Knotted Pine, $1,600, one of 12 for sale.',
