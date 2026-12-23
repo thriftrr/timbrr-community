@@ -69,9 +69,36 @@
  const wantsCart = computed(() => shows('cart_label', props.data.cart_label));
  const hasCart = computed(() => wantsCart.value && state.value === 'available' && (Boolean(canvas) || takes.value));
  const inCart = computed(() => !canvas && cart.ready && hasCart.value && cart.lines.some((line) => line.id === itemId.value));
+ // ── The add-ons: ticked here before the table is added, in the cart after ──
+ const word = (value) => String(value ?? '').trim();
+ const offered = computed(() =>
+  !wantsCart.value
+   ? []
+   : (props.data.extras ?? [])
+      .map((item, index) => {
+       const mode = ['included', 'set', 'ask'].includes(item?.mode) ? item.mode : 'included';
+       const price = mode === 'set' ? bptCartPrice(item?.price_text) : null;
+       return { item, index, id: word(item?.id), name: word(item?.name), mode: mode === 'set' && price === null ? 'ask' : mode, price: price ?? 0, priceText: word(item?.price_text) };
+      })
+      .filter((extra) => canvas || (extra.id && extra.name)),
+ );
+ const hasExtras = computed(() => hasCart.value && offered.value.length > 0);
+ const picked = reactive(new Set());
+ const extraLine = (extra) => ({ id: extra.id, kind: 'extra', name: extra.name, detail: word(extra.item?.note), priceMode: extra.mode, price: extra.price, priceText: extra.priceText, thumb: null, to: '', forTable: itemId.value });
+ const ticked = (extra) => (inCart.value ? cart.lines.some((line) => line.id === extra.id && line.kind === 'extra') : picked.has(extra.id));
+ function toggleExtra(extra, event) {
+  if (canvas) return;
+  if (inCart.value) {
+   if (ticked(extra)) bptCartRemove(extra.id);
+   else bptCartAdd(extraLine(extra), { open: false });
+  } else if (picked.has(extra.id)) picked.delete(extra.id);
+  else picked.add(extra.id);
+  event.target.checked = ticked(extra);
+ }
  function addToCart() {
   if (canvas) return;
   if (inCart.value) return bptCartOpen();
+  const extras = offered.value.filter((extra) => picked.has(extra.id));
   const src = safeSrc(props.data.image?.src);
   bptCartAdd({
    id: itemId.value,
@@ -84,7 +111,10 @@
    thumb: src ? { src, alt: photo.value.alt } : null,
    to: route.path,
    forTable: '',
-  });
+  }, { open: !extras.length });
+  for (const extra of extras) bptCartAdd(extraLine(extra), { open: false });
+  if (extras.length) bptCartOpen();
+  picked.clear();
  }
 
  const hasButton = computed(() => shows('button_label', props.data.button_label));
@@ -129,6 +159,18 @@
      <li v-if="shows('condition', data.condition)" class="bpt-th-fact" data-bpt-rise :style="{ '--i': 6 }"><i class="bpt-th-dia" aria-hidden="true" /><TbText :data="data" field="condition" /></li>
     </ul>
 
+    <fieldset v-if="hasExtras" class="bpt-th-extras" data-bpt-rise :style="{ '--i': 7 }">
+     <TbText :data="data" field="extras_title" tag="legend" class="bpt-meta bpt-th-extras__t" />
+     <label v-for="extra in offered" :key="extra.index" class="bpt-th-x" :class="{ 'is-on': !canvas && ticked(extra) }">
+      <input type="checkbox" class="bpt-th-x__tick" :checked="!canvas && ticked(extra)" @click="canvas && $event.preventDefault()" @change="toggleExtra(extra, $event)" />
+      <span class="bpt-th-x__words">
+       <TbText :data="data" :field="`extras.${extra.index}.name`" class="bpt-th-x__name" />
+       <TbText v-if="shows(`extras.${extra.index}.note`, extra.item.note)" :data="data" :field="`extras.${extra.index}.note`" class="bpt-th-x__note" />
+       <TbText v-if="shows(`extras.${extra.index}.price_text`, extra.item.price_text)" :data="data" :field="`extras.${extra.index}.price_text`" class="bpt-th-x__price" :class="{ 'bpt-th-x__price--set': extra.mode === 'set' }" />
+      </span>
+     </label>
+    </fieldset>
+
     <div v-if="hasCart || hasButton || hasHold || hasNote" class="bpt-th-act">
      <div v-if="hasCart || hasButton || hasHold" class="bpt-th-btns" data-bpt-rise :style="{ '--i': 7 }">
       <button v-if="hasCart" type="button" class="bpt-btn bpt-th-btn bpt-th-cart" :class="{ 'bpt-th-cart--in': inCart }" @click="addToCart">
@@ -153,6 +195,101 @@
 </template>
 
 <style>
+ /* ── The add-ons: rows to tick with the table ── */
+ .bpt-th-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+ }
+
+ .bpt-th-extras__t {
+  padding: 0;
+  margin-bottom: 10px;
+ }
+
+ .bpt-th-x {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  min-height: 56px;
+  padding: 13px 16px;
+  border: 1.5px solid var(--bpt-line-strong);
+  border-radius: var(--bpt-r-thumb);
+  background: var(--bpt-card);
+  cursor: pointer;
+  transition:
+   border-color 0.15s ease,
+   background-color 0.15s ease;
+ }
+
+ .bpt-th-x:hover {
+  border-color: var(--bpt-heading);
+ }
+
+ .bpt-th-x.is-on {
+  border-color: var(--bpt-accent);
+  background: color-mix(in srgb, var(--bpt-accent) 7%, var(--bpt-card));
+ }
+
+ .bpt-th-x:focus-within {
+  outline: 2px solid var(--bpt-accent);
+  outline-offset: 2px;
+ }
+
+ .bpt-th-x__tick {
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--bpt-accent);
+  cursor: pointer;
+ }
+
+ .bpt-th-x__tick:focus-visible {
+  outline: none;
+ }
+
+ .bpt-th-x__words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+ }
+
+ .bpt-th-x__name {
+  font-weight: 700;
+  font-size: var(--bpt-t-base);
+  line-height: 1.4;
+  color: var(--bpt-heading);
+ }
+
+ .bpt-th-x__note {
+  font-weight: 500;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.45;
+  color: var(--bpt-muted);
+ }
+
+ .bpt-th-x__price {
+  margin-top: 2px;
+  font-weight: 600;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.45;
+  color: var(--bpt-accent);
+ }
+
+ .bpt-th-x__price--set {
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-base);
+  font-variant-numeric: lining-nums;
+  color: var(--bpt-heading);
+ }
+
  .bpt-k.bpt-th {
   padding-block: var(--site-space-above, 12px) var(--site-space-below, calc(var(--bpt-space) * 0.6));
  }

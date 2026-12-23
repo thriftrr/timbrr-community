@@ -310,17 +310,8 @@
 
        <div class="bpt-hd-dr-scroll">
         <ul v-if="lines.length" class="bpt-hd-dr-lines" role="list">
-         <li v-for="(line, at) in lines" :key="line.key" class="bpt-hd-dr-line bpt-hd-in" :style="{ '--i': Math.min(at, 6) }">
-          <span class="bpt-hd-dr-thumb" :class="{ 'bpt-hd-dr-thumb--none': !thumbSrc(line) }">
-           <img v-if="thumbSrc(line)" :src="thumbSrc(line)" :alt="line.thumb.alt || ''" width="72" height="54" loading="lazy" decoding="async" />
-           <span v-else class="bpt-sights" aria-hidden="true"><i></i></span>
-          </span>
-          <span class="bpt-hd-dr-words">
-           <component :is="lineHref(line) ? 'a' : 'span'" :href="lineHref(line)" class="bpt-hd-dr-name" @click="closeCart(false)">{{ line.name }}</component>
-           <span v-if="hasWords(line.detail)" class="bpt-hd-dr-detail">{{ line.detail }}</span>
-           <button type="button" class="bpt-hd-dr-rm" :aria-label="`Remove ${line.name}`" @click="bptCartRemove(line.key)">Remove</button>
-          </span>
-          <span v-if="linePrice(line)" class="bpt-hd-dr-price" :class="{ 'bpt-hd-dr-price--quiet': line.priceMode !== 'set' }">{{ linePrice(line) }}</span>
+         <li v-for="(line, at) in lines" :key="line.key" class="bpt-hd-dr-row bpt-hd-in" :style="{ '--i': Math.min(at, 6) }">
+          <BptCartLine :line="line" removable @remove="bptCartRemove(line.key)" />
          </li>
         </ul>
         <div v-else class="bpt-hd-dr-empty bpt-hd-in">
@@ -703,6 +694,20 @@
   margin: 0;
   padding: 0;
   list-style: none;
+ }
+
+ /* A row is the shared cart line (bpt/CartLine.vue), inset like the rest of the drawer. */
+ .bpt-hd-dr-row {
+  padding-inline: var(--bpt-gutter);
+ }
+
+ .bpt-hd-dr-row .bpt-cline {
+  border-bottom-color: var(--bpt-felt-line);
+ }
+
+ /* On felt a set price is brass, as the sum below it is. */
+ .bpt-hd-dr-row .bpt-cline--set .bpt-cline__price {
+  color: var(--bpt-brass);
  }
 
  .bpt-hd-dr-line {
