@@ -537,6 +537,41 @@
   }
  }
 
+ /* A link to another site (it opens in a new tab, utils/new-tab.js): the
+    external-link mark after its words, in the link's colour, and screen
+    readers hear that it opens a new tab. A link that draws its own icon
+    keeps it; the quiet section-ending link swaps its arrow for the mark. */
+ .bpt a[target='_blank']:not(:has(svg, img)):not(.tb-button--text)::after {
+  content: '';
+  content: '' / ' (opens in a new tab)';
+  display: inline-block;
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.45em;
+  vertical-align: -0.08em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat;
+ }
+
+ /* A menu link uses its ::after for the hover underline: an external one
+    shows the mark there instead. */
+ .bpt a.bpt-hd-link[target='_blank']::after {
+  position: static;
+  inset: auto;
+  transform: none;
+  transition: none;
+ }
+
+ .bpt a.bpt-more[target='_blank']::after,
+ .bpt a.bpt-more[target='_blank']:hover::after {
+  width: 14px;
+  height: 14px;
+  margin-left: 0;
+  transition: none;
+ }
+
  /* ── Motion (see the script above) ── */
  .bpt-js .bpt-k:not(.bpt-in) [data-bpt-rise] {
   opacity: 0;

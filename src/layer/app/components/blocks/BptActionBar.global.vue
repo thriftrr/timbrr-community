@@ -114,7 +114,9 @@
      </button>
      <component :is="go.is" v-else-if="hasGo" v-bind="go.attrs" class="bpt-btn bpt-ab-go">
       <TbText :data="data" field="button_label" />
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      <svg v-if="go.attrs.target === '_blank'" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+      <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      <span v-if="go.attrs.target === '_blank'" class="bpt-sr">(opens in a new tab)</span>
      </component>
     </div>
    </Teleport>
