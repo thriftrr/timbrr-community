@@ -28,6 +28,12 @@
  // from 0 once (utils/bpt-motion.js; a year just arrives). A solid button
  // gets a sheen across its brass under the pointer. None of it on the canvas.
  //
+ // Background photo: when set, it fills the felt behind everything, the
+ // way the room is behind the table: felt-dark on the words' side and along
+ // the foot, a little grain and a vignette, so it reads as an old pool hall
+ // under the lamps and the words stay readable. It eases in from slightly
+ // larger on load. It is decoration, drawn with an empty alt.
+ //
  // Nothing empty is drawn: a number with neither value nor label is left out
  // on the site (the canvas keeps it, to type into).
  const props = defineProps({ data: { type: Object, required: true } });
@@ -37,6 +43,7 @@
 
  const size = computed(() => (['page', 'compact'].includes(props.data.size) ? props.data.size : 'home'));
  const hasPhoto = computed(() => Boolean(safeSrc(props.data.image?.src)));
+ const backdrop = computed(() => (safeSrc(props.data.backdrop?.src) ? { ...props.data.backdrop, alt: '' } : null));
  const whole = computed(() => props.data.image_fit === 'whole');
  const photo = computed(() => (whole.value ? { ...props.data.image, zoom: undefined } : props.data.image));
  // The studio's canvas frames each block by its own box, so the photo stays inside it there.
@@ -62,7 +69,10 @@
 </script>
 
 <template>
- <BptKitBlock tone="felt" pad="none" class="bpt-hero" :class="[`bpt-hero--${size}`, { 'bpt-hero--photo': hasPhoto, 'bpt-hero--hang': hangs }]">
+ <BptKitBlock tone="felt" pad="none" class="bpt-hero" :class="[`bpt-hero--${size}`, { 'bpt-hero--photo': hasPhoto, 'bpt-hero--hang': hangs, 'bpt-hero--bd': backdrop }]">
+  <div v-if="backdrop" class="bpt-hero-bd" aria-hidden="true">
+   <TbImage :image="backdrop" field="backdrop" ratio="auto" eager sizes="100vw" />
+  </div>
   <div class="bpt-wrap bpt-hero-in">
    <div class="bpt-hero-words">
     <span class="bpt-sights bpt-hero-sights" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -461,6 +471,100 @@
    position: relative;
    z-index: 1;
    margin-bottom: calc(-1 * (var(--bpt-hero-pad-bottom) + var(--bpt-hero-hang)));
+  }
+ }
+ /* ── The background photo: the room behind the table ── */
+ .bpt-hero--bd {
+  position: relative;
+  isolation: isolate;
+ }
+
+ .bpt-hero--bd .bpt-hero-in {
+  position: relative;
+  z-index: 1;
+ }
+
+ /* Phones: the room is a band across the top that fades into the felt,
+    the words below it; a wide photo stays sharp that way. */
+ .bpt-hero--bd {
+  --bpt-hero-bd-band: clamp(220px, 62vw, 320px);
+ }
+
+ .bpt-hero--bd.bpt-k.bpt-hero {
+  padding-top: calc(var(--bpt-hero-bd-band) - 56px);
+ }
+
+ .bpt-hero-bd {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bpt-hero-bd-band);
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+ }
+
+ .bpt-hero-bd .tb-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 40% 60%;
+  filter: saturate(0.9) contrast(1.06);
+ }
+
+ /* Felt-dark where the words are and along the foot, so they read; a
+    vignette at the corners and a fine grain over it, like an old print. */
+ .bpt-hero-bd::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+   radial-gradient(140% 110% at 70% 40%, transparent 45%, color-mix(in srgb, var(--bpt-felt) 70%, transparent) 100%),
+   linear-gradient(180deg, color-mix(in srgb, var(--bpt-felt) 25%, transparent) 0%, color-mix(in srgb, var(--bpt-felt) 10%, transparent) 35%, color-mix(in srgb, var(--bpt-felt) 70%, transparent) 72%, var(--bpt-felt) 100%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ }
+
+ .bpt-js .bpt-k:not(.bpt-in) .bpt-hero-bd .tb-image {
+  transform: scale(1.06);
+  animation: bpt-failsafe 0s 4s forwards;
+ }
+
+ .bpt-js .bpt-k .bpt-hero-bd .tb-image {
+  transition: transform 2.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ @media (prefers-reduced-motion: reduce) {
+  .bpt-k .bpt-hero-bd .tb-image {
+   transition: none;
+  }
+ }
+
+ @media (min-width: 900px) {
+  /* Wide: the photo fills the whole head; the words sit on the dark left
+     and the room opens up to the right. */
+  .bpt-hero--bd.bpt-k.bpt-hero {
+   padding-top: var(--site-space-above, var(--bpt-hero-top));
+  }
+
+  .bpt-hero-bd {
+   inset: 0;
+   height: auto;
+  }
+
+  .bpt-hero-bd .tb-image {
+   object-position: 62% 55%;
+  }
+
+  .bpt-hero-bd::after {
+   background:
+    radial-gradient(120% 120% at 78% 35%, transparent 40%, color-mix(in srgb, var(--bpt-felt) 65%, transparent) 100%),
+    linear-gradient(90deg, color-mix(in srgb, var(--bpt-felt) 94%, transparent) 0%, color-mix(in srgb, var(--bpt-felt) 80%, transparent) 38%, color-mix(in srgb, var(--bpt-felt) 30%, transparent) 72%, color-mix(in srgb, var(--bpt-felt) 18%, transparent) 100%),
+    linear-gradient(180deg, transparent 55%, var(--bpt-felt) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .bpt-hero--home.bpt-hero--bd:not(.bpt-hero--photo) {
+   --bpt-hero-top: clamp(88px, 10vw, 140px);
+   --bpt-hero-bottom: clamp(72px, 8vw, 112px);
   }
  }
 </style>
