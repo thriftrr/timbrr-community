@@ -117,6 +117,17 @@
  const current = computed(() => (open.value ? (tiles.value[at.value] ?? null) : null));
  const photo = (tile) => (safeSrc(tile?.image?.src) ? { ...tile.image, alt: String(tile.image.alt ?? '').trim() || String(tile.name ?? '').trim() } : null);
  const opens = (tile) => !canvas && Boolean(photo(tile));
+
+ // "Order one like it": the wall's words and the tile's own link. On the
+ // canvas it shows (not a link) wherever both are filled.
+ const NuxtLink = resolveComponent('NuxtLink');
+ const orders = (tile) => hasWords(props.data.order_label) && Boolean(safeHref(tile?.order_to));
+ function orderLink(tile) {
+  const href = safeHref(tile?.order_to);
+  if (!href || canvas) return { is: 'span' };
+  if (/^\/(?![/\\])/.test(href)) return { is: NuxtLink, to: href };
+  return { is: 'a', href };
+ }
  let opener = null;
  let overflowWas = null;
 
@@ -217,6 +228,7 @@
         <TbText :data="data" :field="`tiles.${index}.name`" class="bpt-sw-tile__name" />
         <TbText v-if="shows(`tiles.${index}.meta`, tile.meta)" :data="data" :field="`tiles.${index}.meta`" class="bpt-meta bpt-sw-tile__meta" />
        </component>
+       <component :is="orderLink(tile).is" v-if="orders(tile)" v-bind="orderLink(tile)" class="bpt-more bpt-sw-order"><TbText :data="data" field="order_label" /></component>
       </li>
      </ul>
     </template>
@@ -237,6 +249,7 @@
      <p v-if="bptSwLine(current)" class="bpt-sw-view__meta">{{ bptSwLine(current) }}</p>
     </div>
     <div class="bpt-sw-view__x">
+     <component :is="orderLink(current).is" v-if="orders(current)" v-bind="orderLink(current)" class="bpt-btn bpt-btn--brass bpt-btn--wide bpt-sw-view__order">{{ data.order_label }}</component>
      <button type="button" class="bpt-btn bpt-btn--ghost bpt-btn--wide" autofocus @click="close">Close</button>
     </div>
    </div>
@@ -674,7 +687,16 @@
  }
 
  .bpt-sw-view__x {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 18px 18px 18px;
+ }
+
+ /* Under a tile: the quiet link to order one like it. */
+ .bpt .bpt-sw-order {
+  margin-top: 6px;
+  font-size: var(--bpt-t-sm);
  }
 
  /* ── Wider: three, then four across; the bars beside the number ── */
@@ -731,6 +753,8 @@
   }
 
   .bpt-sw-view__x {
+   flex-direction: row;
+   flex-wrap: wrap;
    padding: 20px 26px 26px;
   }
 
