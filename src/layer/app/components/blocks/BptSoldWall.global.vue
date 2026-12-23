@@ -1,0 +1,604 @@
+<script setup>
+ // Bar Pool Tables' sold archive (blocks/bpt_sold_wall.js). A night-felt head:
+ // how many tables have sold as one big number, then a bar for each size under
+ // a hairline, each bar as wide as its share of the counts. Under it, on the
+ // page's own ground, a wall of the most recent sold tables.
+ //
+ // A bar is a button that narrows the wall to its size (pressed again, every
+ // tile is back); the line over the wall says how many show, and "Show all"
+ // appears while it's narrowed. A tile is a link to its photo, so it works
+ // with scripts off; with them on it opens large in a <dialog> (focus stays
+ // inside, Esc closes, the page behind doesn't scroll, focus goes back to the
+ // tile). A tile with no photo is an empty well and doesn't open.
+ //
+ // In the studio's editor nothing opens, narrows or locks: the bars are plain
+ // rows and every tile shows, so their words can be typed in place.
+ //
+ // The shares, the count line and the viewer's line are in
+ // app/utils/bpt-sold-wall.js.
+ const props = defineProps({ data: { type: Object, required: true } });
+ const shows = useFieldShown();
+ const canvas = useCanvas();
+ const uid = useId();
+
+ const level = computed(() => (props.data.level === 'h2' ? 'h2' : 'h1'));
+ const tiles = computed(() => props.data.tiles ?? []);
+ // On the site a bar with neither a label nor a count is left out.
+ const bars = computed(() => bptSwBars(props.data.bars).filter((bar) => canvas || bar.label || bar.count));
+ const hasNumber = computed(() => shows('number', props.data.number) || shows('number_label', props.data.number_label));
+
+ // ── Narrowing the wall by a bar ──
+ const picked = ref('');
+ const pickedBar = computed(() => (canvas ? null : (bars.value.find((bar) => bar.key && bar.key === bptSwNorm(picked.value)) ?? null)));
+ const pickable = (bar) => !canvas && tiles.value.length > 0 && Boolean(bar.key);
+ const shown = computed(() => bptSwShown(tiles.value, pickedBar.value?.label ?? '', props.data.bars));
+ const countLine = computed(() => bptSwCountLine({ all: props.data.count_all, some: props.data.count_some }, { shown: shown.value.length, total: tiles.value.length, group: pickedBar.value?.label ?? '' }));
+ const showAll = computed(() => bptSwFill(props.data.show_all || 'Show all {total}', { n: tiles.value.length, total: tiles.value.length, group: pickedBar.value?.label ?? '' }));
+
+ const wall = ref(null);
+ const count = ref(null);
+ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ function toggle(bar) {
+  const off = pickedBar.value?.index === bar.index;
+  picked.value = off ? '' : bar.label;
+  // The wall is under the head: bring it up when most of it is out of sight.
+  const top = wall.value?.getBoundingClientRect().top ?? 0;
+  if (!off && top > window.innerHeight * 0.6) wall.value.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
+ }
+ async function reset() {
+  picked.value = '';
+  // The button that was pressed is gone: the count line takes the focus.
+  await nextTick();
+  count.value?.focus({ preventScroll: true });
+ }
+
+ // ── A tile opened large ──
+ const dialog = ref(null);
+ const open = ref(false);
+ const at = ref(-1);
+ const current = computed(() => (open.value ? (tiles.value[at.value] ?? null) : null));
+ const photo = (tile) => (safeSrc(tile?.image?.src) ? { ...tile.image, alt: String(tile.image.alt ?? '').trim() || String(tile.name ?? '').trim() } : null);
+ const opens = (tile) => !canvas && Boolean(photo(tile));
+ let opener = null;
+ let overflowWas = null;
+
+ async function show(index, event) {
+  if (canvas || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+  // A new tab or window (ctrl/cmd/shift/alt or a middle click) gets the photo itself.
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
+  event.preventDefault();
+  opener = event.currentTarget;
+  at.value = index;
+  open.value = true;
+  // Drawn first, so showModal finds the Close button to focus.
+  await nextTick();
+  if (!dialog.value || dialog.value.open) return;
+  dialog.value.showModal();
+  overflowWas = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+ }
+ function unlock() {
+  if (overflowWas === null) return;
+  document.documentElement.style.overflow = overflowWas;
+  overflowWas = null;
+ }
+ function close() {
+  dialog.value?.close();
+ }
+ function onClose() {
+  open.value = false;
+  unlock();
+  opener?.focus?.();
+  opener = null;
+ }
+ // A press on the dark around the card (the dialog's own box is the card's).
+ const onBackdrop = (event) => {
+  if (event.target === dialog.value) close();
+ };
+ onBeforeUnmount(unlock);
+</script>
+
+<template>
+ <BptKitBlock pad="none" class="bpt-sw">
+  <div class="bpt-felt bpt-sw-head">
+   <div class="bpt-wrap bpt-sw-head__in">
+    <div class="bpt-sw-lead">
+     <TbText v-if="shows('tagline', data.tagline)" :data="data" field="tagline" tag="p" class="bpt-eb" />
+     <component :is="level" v-if="hasNumber" class="bpt-sw-num">
+      <TbText v-if="shows('number', data.number)" :data="data" field="number" class="bpt-sw-num__n" />
+      <TbText v-if="shows('number_label', data.number_label)" :data="data" field="number_label" class="bpt-sw-num__l" />
+     </component>
+     <TbText v-if="shows('lede', data.lede)" :data="data" field="lede" tag="p" class="bpt-lede bpt-sw-lede" />
+    </div>
+
+    <div v-if="bars.length || shows('bars_heading', data.bars_heading)" class="bpt-sw-sizes">
+     <TbText v-if="shows('bars_heading', data.bars_heading)" :id="`${uid}-bars`" :data="data" field="bars_heading" tag="p" class="bpt-meta" />
+     <ul v-if="bars.length" class="bpt-sw-bars" role="list" :aria-labelledby="shows('bars_heading', data.bars_heading) ? `${uid}-bars` : undefined">
+      <li v-for="bar in bars" :key="bar.index">
+       <component
+        :is="pickable(bar) ? 'button' : 'div'"
+        class="bpt-sw-bar"
+        :class="{ 'bpt-sw-bar--dim': pickedBar && pickedBar.index !== bar.index }"
+        :type="pickable(bar) ? 'button' : undefined"
+        :aria-pressed="pickable(bar) ? (pickedBar?.index === bar.index ? 'true' : 'false') : undefined"
+        :aria-controls="pickable(bar) ? `${uid}-wall` : undefined"
+        v-on="pickable(bar) ? { click: () => toggle(bar) } : {}"
+       >
+        <span class="bpt-sw-bar__top">
+         <TbText :data="data" :field="`bars.${bar.index}.label`" class="bpt-sw-bar__l" />
+         <span class="bpt-sw-bar__r">
+          <span class="bpt-sw-bar__n">{{ bar.written }}</span>
+          <span class="bpt-sw-bar__p">{{ bar.share }}%</span>
+         </span>
+        </span>
+        <span class="bpt-sw-bar__track"><span class="bpt-sw-bar__fill" :style="{ width: `${bar.width}%` }" /></span>
+       </component>
+      </li>
+     </ul>
+    </div>
+   </div>
+  </div>
+
+  <div v-if="tiles.length || shows('note', data.note) || canvas" :id="`${uid}-wall`" ref="wall" class="bpt-sw-wall">
+   <div class="bpt-wrap bpt-sw-wall__in">
+    <template v-if="tiles.length">
+     <div class="bpt-sw-count">
+      <p ref="count" class="bpt-sw-count__line" aria-live="polite" tabindex="-1">{{ countLine }}</p>
+      <button v-if="pickedBar" type="button" class="bpt-btn bpt-btn--link bpt-sw-count__all" @click="reset">{{ showAll }}</button>
+     </div>
+     <ul class="bpt-sw-tiles" role="list">
+      <li v-for="{ tile, index } in shown" :key="index" class="bpt-sw-item">
+       <component :is="opens(tile) ? 'a' : 'div'" class="bpt-sw-tile" :href="opens(tile) ? safeSrc(tile.image.src) : undefined" :aria-haspopup="opens(tile) ? 'dialog' : undefined" v-on="opens(tile) ? { click: (event) => show(index, event) } : {}">
+        <span class="bpt-sw-tile__img">
+         <TbImage v-if="photo(tile) || canvas" :image="photo(tile) ?? tile.image" :field="`tiles.${index}.image`" ratio="4 / 3" sizes="(min-width: 900px) 25vw, (min-width: 640px) 33vw, 50vw" />
+         <span class="bpt-sw-tile__stamp">Sold</span>
+        </span>
+        <TbText :data="data" :field="`tiles.${index}.name`" class="bpt-sw-tile__name" />
+        <TbText v-if="shows(`tiles.${index}.meta`, tile.meta)" :data="data" :field="`tiles.${index}.meta`" class="bpt-meta bpt-sw-tile__meta" />
+       </component>
+      </li>
+     </ul>
+    </template>
+    <p v-else-if="canvas" class="bpt-sw-hint">Add sold tables in the panel: a photo, a name, and when it was listed and for how much.</p>
+    <TbText v-if="shows('note', data.note)" :data="data" field="note" tag="p" class="bpt-sw-note" />
+   </div>
+  </div>
+
+  <dialog v-if="!canvas && tiles.length" ref="dialog" class="bpt-sw-view" :aria-labelledby="`${uid}-name`" @close="onClose" @click="onBackdrop">
+   <div v-if="current" class="bpt-sw-view__card">
+    <TbImage v-if="photo(current)" :key="at" :image="photo(current)" ratio="4 / 3" eager sizes="(min-width: 760px) 720px, 100vw" />
+    <div class="bpt-sw-view__words">
+     <p :id="`${uid}-name`" class="bpt-sw-view__name">{{ current.name || 'Sold table' }}</p>
+     <p v-if="bptSwLine(current)" class="bpt-sw-view__meta">{{ bptSwLine(current) }}</p>
+    </div>
+    <div class="bpt-sw-view__x">
+     <button type="button" class="bpt-btn bpt-btn--ghost bpt-btn--wide" autofocus @click="close">Close</button>
+    </div>
+   </div>
+  </dialog>
+ </BptKitBlock>
+</template>
+
+<style>
+ /* ── The head: night felt ── */
+ .bpt-sw-head {
+  padding-block: var(--site-space-above, 28px) 28px;
+ }
+
+ .bpt-sw-head__in {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+ }
+
+ .bpt-sw-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+ }
+
+ .bpt-sw-num {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  color: var(--bpt-felt-ink);
+ }
+
+ .bpt-sw-num__n {
+  font-size: calc(var(--bpt-t-3xl) * 1.9);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  font-variant-numeric: lining-nums;
+  color: var(--bpt-brass);
+ }
+
+ .bpt-sw-num__l {
+  max-width: 7ch;
+  padding-bottom: 2px;
+  font-size: var(--bpt-t-2xl);
+  line-height: 1;
+  letter-spacing: -0.02em;
+ }
+
+ .bpt-sw-lede {
+  text-wrap: pretty;
+ }
+
+ /* The bars, under a hairline. */
+ .bpt-sw-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--bpt-felt-line);
+ }
+
+ .bpt-sw-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+ }
+
+ .bpt-sw-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bpt-r-thumb);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  appearance: none;
+ }
+
+ button.bpt-sw-bar {
+  cursor: pointer;
+ }
+
+ .bpt .bpt-sw-bar:focus-visible,
+ .bpt .bpt-sw-view .bpt-btn:focus-visible {
+  outline-color: var(--bpt-brass);
+  outline-offset: 4px;
+ }
+
+ .bpt-sw-bar__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+ }
+
+ .bpt-sw-bar__l {
+  font-weight: 700;
+  font-size: var(--bpt-t-base);
+  line-height: 1.2;
+  color: var(--bpt-felt-ink);
+ }
+
+ .bpt-sw-bar__r {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+ }
+
+ .bpt-sw-bar__n {
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-xl);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--bpt-brass);
+ }
+
+ .bpt-sw-bar__p {
+  min-width: 38px;
+  text-align: right;
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  line-height: 1;
+  color: var(--bpt-felt-muted);
+ }
+
+ .bpt-sw-bar__track {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--bpt-felt-raised);
+  overflow: hidden;
+ }
+
+ .bpt-sw-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--bpt-brass);
+ }
+
+ button.bpt-sw-bar[aria-pressed='true'] .bpt-sw-bar__track {
+  box-shadow: 0 0 0 2px var(--bpt-brass);
+ }
+
+ /* Another bar is picked: this one steps back, its words still easy to read. */
+ .bpt-sw-bar--dim .bpt-sw-bar__fill {
+  opacity: 0.4;
+ }
+
+ .bpt-sw-bar--dim .bpt-sw-bar__n {
+  color: var(--bpt-felt-muted);
+ }
+
+ button.bpt-sw-bar:hover .bpt-sw-bar__l {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+ }
+
+ @media (prefers-reduced-motion: no-preference) {
+  .bpt-sw-bar__fill {
+   transition: opacity 0.15s ease;
+  }
+ }
+
+ /* ── The wall ── */
+ .bpt-sw-wall {
+  padding-block: calc(var(--bpt-space) * 0.72) var(--site-space-below, var(--bpt-space));
+  scroll-margin-top: 64px;
+ }
+
+ .bpt-sw-wall__in {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+ }
+
+ .bpt-sw-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: -12px;
+ }
+
+ .bpt-sw-count__line {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.4;
+  color: var(--bpt-ink);
+ }
+
+ .bpt-sw-count__line:focus {
+  outline: none;
+ }
+
+ .bpt-sw-count__all {
+  flex: none;
+  font-size: var(--bpt-t-sm);
+ }
+
+ .bpt-sw-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+ }
+
+ .bpt-sw-item {
+  min-width: 0;
+ }
+
+ .bpt-sw-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: var(--bpt-r-thumb);
+  color: inherit;
+  text-decoration: none;
+ }
+
+ .bpt-sw-tile__img {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 6px;
+  border-radius: var(--bpt-r-thumb);
+  overflow: hidden;
+  background: var(--bpt-sunk);
+ }
+
+ .bpt-sw-tile__img .tb-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+ }
+
+ /* No photo yet, in the studio's editor: the well, with the hint in it. */
+ .bpt-sw-tile__img .tb-image--empty {
+  background: var(--bpt-sunk);
+ }
+
+ .bpt-sw-tile__img .tb-image__hint {
+  color: var(--bpt-muted);
+ }
+
+ .bpt-sw-tile__stamp {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--bpt-heading);
+  color: var(--bpt-ground);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 24px;
+ }
+
+ /* Two lines are kept for the name, so a row's dates line up. */
+ .bpt-sw-tile__name {
+  display: block;
+  min-height: 2.6em;
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.3;
+  color: var(--bpt-heading);
+  overflow-wrap: break-word;
+ }
+
+ .bpt-sw-tile__meta {
+  display: block;
+ }
+
+ a.bpt-sw-tile:hover .bpt-sw-tile__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+ }
+
+ .bpt-sw-note {
+  margin: 0;
+  max-width: 60ch;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--bpt-body);
+  text-wrap: pretty;
+ }
+
+ .bpt-sw-hint {
+  margin: 0;
+  font-size: var(--bpt-t-sm);
+  color: var(--bpt-muted);
+ }
+
+ /* ── A tile opened large: a felt card over the page ── */
+ .bpt-sw-view {
+  width: min(calc(100% - 32px), 720px, max(300px, calc((100dvh - 240px) * 4 / 3)));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--bpt-r-card);
+  background: var(--bpt-felt);
+  color: var(--bpt-felt-muted);
+  overflow: auto;
+  overscroll-behavior: contain;
+ }
+
+ .bpt-sw-view::backdrop {
+  background: color-mix(in srgb, var(--bpt-felt, CanvasText) 72%, transparent);
+ }
+
+ .bpt-sw-view__card {
+  display: flex;
+  flex-direction: column;
+ }
+
+ .bpt-sw-view .tb-image {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  object-fit: cover;
+  background-color: var(--bpt-felt-raised);
+ }
+
+ .bpt-sw-view__words {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 18px 0;
+ }
+
+ .bpt-sw-view__name {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-xl);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--bpt-felt-ink);
+ }
+
+ .bpt-sw-view__meta {
+  margin: 0;
+  font-weight: 500;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.4;
+  color: var(--bpt-felt-muted);
+ }
+
+ .bpt-sw-view__x {
+  padding: 16px 18px 18px;
+ }
+
+ /* ── Wider: three, then four across; the bars beside the number ── */
+ @media (min-width: 640px) {
+  .bpt-sw-tiles {
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: 28px 16px;
+  }
+ }
+
+ @media (min-width: 900px) {
+  .bpt-sw-head {
+   padding-block: var(--site-space-above, 64px) 64px;
+  }
+
+  .bpt-sw-head__in {
+   display: grid;
+   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+   align-items: end;
+   gap: clamp(40px, 6vw, 88px);
+  }
+
+  .bpt-sw-lead {
+   gap: 18px;
+  }
+
+  .bpt-sw-sizes {
+   padding-top: 0;
+   padding-left: clamp(32px, 4vw, 56px);
+   border-top: 0;
+   border-left: 1px solid var(--bpt-felt-line);
+  }
+
+  .bpt-sw-bars {
+   gap: 16px;
+  }
+
+  .bpt-sw-tiles {
+   grid-template-columns: repeat(4, minmax(0, 1fr));
+   gap: 36px 20px;
+  }
+
+  .bpt-sw-view__words {
+   padding: 22px 24px 0;
+  }
+
+  .bpt-sw-view__x {
+   padding: 18px 24px 24px;
+  }
+
+  .bpt-sw-view__x .bpt-btn--wide {
+   display: inline-flex;
+   width: auto;
+   min-width: 160px;
+  }
+ }
+</style>
