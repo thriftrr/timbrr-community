@@ -8,10 +8,17 @@
  // a loose fan and a cube of chalk); a rule that carries the rail's sights;
  // the tagline and the title with its italic phrase; the inventory, two
  // across, each item behind its number in big brass numerals (an item with
- // no number is a plain line behind a diamond); then the ticket: the value
- // struck through beside the price, the condition on its stub, torn along a
- // perforation; and one quiet link, or nothing. Once the set is on the
- // enquiry (state: added) the link is a ticked line with a small Remove.
+ // no number is a plain line behind a diamond); then one quiet line for the
+ // price (the value struck through in small type, then the price's words,
+ // at the size of everything else) with an optional small line under it;
+ // and one quiet action, or nothing. Once the set is on the enquiry (state:
+ // added) the action is a ticked line with a small Remove.
+ //
+ // The action: while the visitor's cart holds a table (utils/bpt-cart.js)
+ // and Cart button has words, it is a small outlined "Add to my order" that
+ // puts the set in the cart as an included extra; once it's there, a ticked
+ // "In your order" that opens the cart. Otherwise it is the block's own
+ // link. Nothing is added on the canvas.
  //
  // Art: the drawing, the two photos as they were, or none.
  //
@@ -23,9 +30,7 @@
  // without script, with reduced motion or on the studio's canvas): the rack
  // settles onto the felt, the fifteen drop in from the apex down, the cue
  // ball rolls up and stops, the cues slide in from the left one after
- // another, the chalk pops; the inventory rises; and last the ticket is set
- // down, a few degrees over, settling to its tilt. Under a pointer the
- // ticket lifts a little.
+ // another, the chalk pops; then the inventory and the price line rise.
  //
  // The drawing is the one place the site uses colour from outside its
  // palette, because it is a picture of the thing: every such colour is a
@@ -46,8 +51,31 @@
  const hasTitle = computed(() => shows('title', props.data.title) || shows('title_em', props.data.title_em));
  // An item with none of its words is left out on the site.
  const items = computed(() => (props.data.items ?? []).flatMap((item, index) => (canvas || ['qty', 'text', 'note'].some((key) => shows(`items.${index}.${key}`, item[key])) ? [{ item, index }] : [])));
- const hasTicket = computed(() => ['was', 'price', 'price_note'].some((key) => shows(key, props.data[key])));
- const hasStub = computed(() => shows('price_note', props.data.price_note));
+ const hasPrice = computed(() => ['was', 'price', 'price_note'].some((key) => shows(key, props.data[key])));
+
+ // ── The cart: the set goes in beside a table that's already there ──
+ const cart = bptCartUse();
+ const route = useRoute();
+ const itemId = computed(() => String(props.data.item_id ?? '').trim() || 'package');
+ const itemName = computed(() => String(props.data.item_name ?? '').trim() || [props.data.title, props.data.title_em].map((part) => String(part ?? '').trim()).filter(Boolean).join(' '));
+ const forCart = computed(() => !canvas && !added.value && cart.ready && cart.tables > 0 && hasWords(props.data.cart_label));
+ const inCart = computed(() => forCart.value && cart.lines.some((line) => line.id === itemId.value));
+ function addToCart() {
+  if (canvas) return;
+  if (inCart.value) return bptCartOpen();
+  bptCartAdd({
+   id: itemId.value,
+   kind: 'extra',
+   name: itemName.value,
+   detail: String(props.data.item_detail ?? '').trim(),
+   priceMode: 'included',
+   price: 0,
+   priceText: 'Included with a deposit today',
+   thumb: null,
+   to: route.path,
+   forTable: cart.lines.find((line) => line.kind === 'table')?.id ?? '',
+  });
+ }
 
  // ── The drawing, on a 480 × 372 grid ──
  const R = 17; // a ball
@@ -115,7 +143,7 @@
 <template>
  <BptKitBlock :pad="inColumn ? 'none' : 'normal'" class="bpt-pk-block">
   <div class="bpt-pk-wrap" :class="{ 'bpt-wrap': !inColumn }">
-   <div class="bpt-pk bpt-felt" :class="[`bpt-pk--${art}`, { 'bpt-pk--still': canvas, 'bpt-pk--art': art === 'drawing' || photos.length, 'bpt-pk--added': added }]">
+   <div class="bpt-pk bpt-felt" :class="[`bpt-pk--${art}`, { 'bpt-pk--art': art === 'drawing' || photos.length, 'bpt-pk--added': added }]">
     <div v-if="art === 'drawing'" class="bpt-pk-art">
      <svg class="bpt-pk-svg" viewBox="0 0 480 372" role="img" :aria-label="ALT" focusable="false">
       <defs>
@@ -200,27 +228,30 @@
       </li>
      </ul>
 
-     <div v-if="hasTicket || shows('offer', data.offer)" class="bpt-pk-reveal">
-      <div v-if="hasTicket" class="bpt-pk-tk">
-       <p class="bpt-pk-ticket" :class="{ 'bpt-pk-ticket--stub': hasStub }">
-        <span class="bpt-pk-ticket__main">
-         <s v-if="shows('was', data.was)" class="bpt-pk-was"><TbText :data="data" field="was" /></s>
-         <TbText v-if="shows('price', data.price)" :data="data" field="price" class="bpt-pk-p" />
-        </span>
-        <TbText v-if="hasStub" :data="data" field="price_note" class="bpt-pk-ticket__stub" />
-       </p>
-      </div>
-      <TbText v-if="shows('offer', data.offer)" :data="data" field="offer" tag="p" class="bpt-pk-offer" multiline data-bpt-rise :style="{ '--i': art === 'drawing' ? 26 : 9 }" />
+     <div v-if="hasPrice || shows('offer', data.offer)" class="bpt-pk-reveal" data-bpt-rise :style="{ '--i': art === 'drawing' ? 17 : 8 }">
+      <p v-if="hasPrice" class="bpt-pk-price">
+       <s v-if="shows('was', data.was)" class="bpt-pk-was"><TbText :data="data" field="was" /></s>
+       <span v-if="shows('was', data.was) && (shows('price', data.price) || shows('price_note', data.price_note))" class="bpt-pk-dot" aria-hidden="true">·</span>
+       <span v-if="shows('price', data.price) || shows('price_note', data.price_note)" class="bpt-pk-p"><TbText v-if="shows('price', data.price)" :data="data" field="price" />{{ ' ' }}<TbText v-if="shows('price_note', data.price_note)" :data="data" field="price_note" /></span>
+      </p>
+      <TbText v-if="shows('offer', data.offer)" :data="data" field="offer" tag="p" class="bpt-pk-offer" multiline />
      </div>
 
-     <div v-if="added" class="bpt-pk-act" data-bpt-rise :style="{ '--i': art === 'drawing' ? 28 : 10 }">
+     <div v-if="added" class="bpt-pk-act" data-bpt-rise :style="{ '--i': art === 'drawing' ? 19 : 10 }">
       <p class="bpt-pk-on">
        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
        <TbText :data="data" field="added_label" />
       </p>
       <a v-if="shows('remove_label', data.remove_label)" :href="removeHref" v-bind="tabAttrs(removeHref, data.remove_to_new_tab)" class="bpt-pk-rm"><TbText :data="data" field="remove_label" /></a>
      </div>
-     <div v-else-if="shows('button_label', data.button_label)" class="bpt-pk-act" data-bpt-rise :style="{ '--i': art === 'drawing' ? 28 : 10 }">
+     <div v-else-if="forCart" class="bpt-pk-act">
+      <button type="button" class="bpt-pk-cart" :class="{ 'bpt-pk-cart--in': inCart }" @click="addToCart">
+       <svg v-if="inCart" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+       <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+       <span aria-live="polite">{{ inCart ? data.in_cart_label || 'In your order' : data.cart_label }}</span>
+      </button>
+     </div>
+     <div v-else-if="shows('button_label', data.button_label)" class="bpt-pk-act" data-bpt-rise :style="{ '--i': art === 'drawing' ? 19 : 10 }">
       <a :href="buttonHref" v-bind="tabAttrs(buttonHref, data.button_to_new_tab)" class="bpt-more bpt-pk-more"><TbText :data="data" field="button_label" /></a>
      </div>
     </div>
@@ -544,101 +575,96 @@
   font-weight: 700;
  }
 
- /* ── The ticket: the value struck through, the price, the condition on
-    a stub torn along its perforation. Paper, handed to you ── */
+ /* ── The price: one quiet line. The value struck through in small type,
+    then the price's own words, at the size of everything around them ── */
  .bpt-pk-reveal {
   align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bpt-felt-line);
  }
 
- /* The shadow is on the wrapper: the ticket itself is cut by a mask. */
- .bpt-pk-tk {
-  max-width: 100%;
-  filter: drop-shadow(0 8px 10px color-mix(in srgb, var(--bpt-brass-ink) 42%, transparent));
-  transform: rotate(-1.6deg);
-  transform-origin: 0 100%;
- }
-
- .bpt-pk-ticket {
-  --bpt-pk-stub: 112px;
-  display: grid;
-  grid-template-columns: minmax(0, auto);
-  margin: 0;
-  border-radius: 7px;
-  background: var(--bpt-felt-ink);
-  color: var(--bpt-felt);
- }
-
- .bpt-pk-ticket--stub {
-  grid-template-columns: minmax(0, auto) var(--bpt-pk-stub);
-  /* A half-round bite at each end of the perforation. */
-  -webkit-mask:
-   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 0, transparent 97%, black) intersect,
-   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 100%, transparent 97%, black);
-  mask:
-   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 0, transparent 97%, black) intersect,
-   radial-gradient(circle 8px at calc(100% - var(--bpt-pk-stub)) 100%, transparent 97%, black);
- }
-
- .bpt-pk-ticket__main {
+ .bpt-pk-price {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 14px;
-  min-width: 0;
-  padding: 14px 20px 14px 18px;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: var(--bpt-t-base);
+  line-height: 1.45;
  }
 
  .bpt-pk-was {
-  font-weight: 800;
-  font-size: var(--bpt-t-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  color: color-mix(in srgb, var(--bpt-felt) 66%, var(--bpt-felt-ink));
+  font-weight: 600;
+  font-size: var(--bpt-t-sm);
+  color: var(--bpt-felt-muted);
   text-decoration: line-through;
-  text-decoration-thickness: 2px;
-  white-space: nowrap;
+ }
+
+ .bpt-pk-dot {
+  color: var(--bpt-felt-muted);
  }
 
  .bpt-pk-p {
-  font-family: var(--site-font-display);
-  font-weight: var(--site-heading-weight);
-  font-size: var(--bpt-t-3xl);
-  line-height: 0.95;
-  letter-spacing: -0.035em;
-  font-variant-numeric: lining-nums;
-  color: var(--bpt-felt);
-  white-space: nowrap;
- }
-
- .bpt-pk-ticket__stub {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 12px 12px 14px;
-  border-left: 2px dashed color-mix(in srgb, var(--bpt-felt) 46%, var(--bpt-felt-ink));
-  font-weight: 800;
-  font-size: var(--bpt-t-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  line-height: 1.3;
-  text-align: center;
-  color: var(--bpt-felt);
-  overflow-wrap: anywhere;
+  font-weight: 700;
+  color: var(--bpt-felt-ink);
  }
 
  .bpt-pk-offer {
   margin: 0;
   max-width: 46ch;
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--bpt-t-sm);
   line-height: 1.45;
+  color: var(--bpt-felt-muted);
+ }
+
+ /* Into the cart, beside the table that's in it: small and outlined. */
+ .bpt-pk-cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 4px 0 0;
+  padding: 0 18px 0 14px;
+  border: 1.5px solid color-mix(in srgb, var(--bpt-brass) 62%, transparent);
+  border-radius: var(--bpt-r-control);
+  background: transparent;
   color: var(--bpt-felt-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+ }
+
+ .bpt-pk-cart svg {
+  flex: none;
+  color: var(--bpt-brass);
+ }
+
+ .bpt-pk-cart:hover {
+  border-color: var(--bpt-brass);
+ }
+
+ .bpt-pk-cart--in {
+  color: var(--bpt-brass);
+ }
+
+ .bpt .bpt-pk .bpt-pk-cart:focus-visible {
+  outline-color: var(--bpt-brass);
+ }
+
+ @media (prefers-reduced-motion: no-preference) {
+  .bpt-pk-cart {
+   transition: border-color 0.15s ease;
+  }
  }
 
  /* ── The action, kept quiet: a link, or the ticked line ── */
@@ -750,53 +776,6 @@
    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
  }
 
- /* Last, the ticket is set down: a few degrees over, then its own tilt. */
- .bpt-js .bpt-k:not(.bpt-in) .bpt-pk:not(.bpt-pk--still) .bpt-pk-tk {
-  opacity: 0;
-  animation: bpt-pk-failsafe-ticket 0s 4s forwards;
- }
-
- .bpt-js .bpt-k.bpt-in .bpt-pk:not(.bpt-pk--still) .bpt-pk-tk {
-  animation: bpt-pk-land 0.85s cubic-bezier(0.3, 1.4, 0.5, 1) 1.2s both;
- }
-
- .bpt-js .bpt-k.bpt-in .bpt-pk--drawing:not(.bpt-pk--still) .bpt-pk-tk {
-  animation-delay: 2.15s;
- }
-
- @keyframes bpt-pk-land {
-  from {
-   opacity: 0;
-   transform: translateY(-30px) rotate(-7.5deg) scale(1.05);
-  }
-
-  35% {
-   opacity: 1;
-  }
-
-  to {
-   opacity: 1;
-   transform: rotate(-1.6deg);
-  }
- }
-
- @keyframes bpt-pk-failsafe-ticket {
-  to {
-   opacity: 1;
-  }
- }
-
- /* Under a pointer the ticket lifts a little off the felt. */
- @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .bpt-pk-ticket {
-   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-
-  .bpt-pk-tk:hover .bpt-pk-ticket {
-   transform: translateY(-5px) rotate(0.5deg);
-  }
- }
-
  @media (prefers-reduced-motion: reduce) {
   .bpt-k .bpt-pk-a-sh,
   .bpt-k .bpt-pk-a-rack,
@@ -806,18 +785,10 @@
   .bpt-k .bpt-pk-a-chalk {
    transition: none;
   }
-
-  .bpt-k .bpt-pk .bpt-pk-tk {
-   animation: none;
-  }
  }
 
- /* A narrow card (a Split's column on a phone): the stub gives up room. */
+ /* A narrow card (a Split's column on a phone). */
  @container bpt-pk (max-width: 359.98px) {
-  .bpt-pk-ticket {
-   --bpt-pk-stub: 92px;
-  }
-
   .bpt-pk-in {
    padding-inline: 18px;
   }
@@ -873,15 +844,8 @@
   }
 
   .bpt-pk-reveal {
-   margin-top: 18px;
-  }
-
-  .bpt-pk-ticket {
-   --bpt-pk-stub: 128px;
-  }
-
-  .bpt-pk-ticket__main {
-   padding: 16px 26px 16px 22px;
+   margin-top: 12px;
+   padding-top: 20px;
   }
  }
 </style>

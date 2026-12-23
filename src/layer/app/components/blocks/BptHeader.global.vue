@@ -23,7 +23,19 @@
  // is CSS on the menu's own state, so focus moves exactly as before, and
  // none of it runs for a visitor who asked for less motion.
  //
- // On the canvas it's the bar alone: nothing sticks and the menu never opens.
+ // The cart (utils/bpt-cart.js): a drawn cart in the bar, with a brass count
+ // once something is in it (it lands like a stamp each time it changes). It
+ // is a link to the cart page, and stays one without script; with script it
+ // opens the drawer instead: night felt sliding in from the right over a
+ // dimmed page, sent to <body> like the menu. The drawer lists the lines
+ // (each can be removed), what the set prices come to, a note, a brass
+ // button on to the cart page and a quiet link that shuts it. It also opens
+ // when something is added (the window's bpt:cart:open). While it's open Tab
+ // stays in it, Escape shuts it, the page doesn't scroll and everything else
+ // on the page is inert; shutting it hands focus back to where it was. On
+ // the cart page itself the button is just the link, and nothing opens.
+ //
+ // On the canvas it's the bar alone (the cart button with a sample count): nothing sticks and the menu never opens.
  const props = defineProps({ data: { type: Object, required: true } });
  const canvas = useCanvas();
  const shows = useFieldShown();
@@ -67,6 +79,70 @@
  const pages = computed(() => rows(props.data.nav));
  const extras = computed(() => rows(props.data.extra));
 
+ // ── The cart ──
+ const cart = bptCartUse();
+ const cartHref = computed(() => safeHref(props.data.cart_to));
+ const cartLink = computed(() => linkTo(props.data.cart_to, props.data.cart_to_new_tab));
+ const emptyLink = computed(() => linkTo(props.data.drawer_empty_to, props.data.drawer_empty_to_new_tab));
+ const hasCart = computed(() => Boolean(cartHref.value) && hasWords(props.data.cart_label));
+ const onCartPage = computed(() => /^\/(?![/\\])/.test(cartHref.value ?? '') && here.value === tidy(cartHref.value));
+ // The server and the first draw in the browser know no cart; the canvas shows a sample count.
+ const count = computed(() => (canvas ? 2 : cart.ready ? cart.count : 0));
+ const lines = computed(() => (cart.ready ? cart.lines : []));
+ const sum = computed(() => (cart.ready && cart.subtotal > 0 ? bptCartMoney(cart.subtotal) : ''));
+ const cartName = computed(() => `${props.data.cart_label}, ${count.value ? `${count.value} ${count.value === 1 ? 'item' : 'items'}` : 'empty'}`);
+ const linePrice = (line) => line.priceText || (Number.isFinite(line.price) && line.priceMode === 'set' ? bptCartMoney(line.price) : '');
+ const lineHref = (line) => safeHref(line.to);
+ const thumbSrc = (line) => safeSrc(line.thumb?.src);
+
+ const cartOpen = ref(false);
+ const drawer = ref(null);
+ const drawerClose = ref(null);
+ let cameFrom = null;
+ let hushed = [];
+ // Everything on the page but the drawer stops taking the pointer, the
+ // keyboard and screen readers; only what this set inert is given back.
+ function hush() {
+  if (!drawer.value) return;
+  hushed = [...document.body.children].filter((el) => el !== drawer.value && !el.contains(drawer.value) && !el.inert && !['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE'].includes(el.tagName));
+  hushed.forEach((el) => (el.inert = true));
+ }
+ function unhush() {
+  hushed.forEach((el) => (el.inert = false));
+  hushed = [];
+ }
+ function openCart() {
+  if (canvas || cartOpen.value || onCartPage.value) return;
+  cameFrom = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  if (open.value) {
+   open.value = false;
+   cameFrom = menuButton.value;
+  }
+  cartOpen.value = true;
+  nextTick(() => {
+   hush();
+   drawerClose.value?.focus();
+  });
+ }
+ function closeCart(refocus = true) {
+  if (!cartOpen.value) return;
+  cartOpen.value = false;
+  unhush();
+  const back = cameFrom;
+  cameFrom = null;
+  if (refocus) nextTick(() => (back?.isConnected && back.getClientRects().length ? back : elOf(cartButton.value))?.focus?.());
+ }
+ const cartButton = ref(null);
+ // The button is a link: a plain click opens the drawer, anything else (a
+ // new tab, the cart page itself, no script) follows it.
+ function cartClick(event) {
+  if (canvas) return event.preventDefault();
+  if (onCartPage.value || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openCart();
+ }
+ const onCartOpen = () => openCart();
+
  // ── The menu ──
  const open = ref(false);
  const menuButton = ref(null);
@@ -88,14 +164,15 @@
  }
  // Tab and Shift+Tab go round the menu; Escape shuts it.
  function onKey(event) {
-  if (!open.value) return;
+  if (!open.value && !cartOpen.value) return;
   if (event.key === 'Escape') {
    event.preventDefault();
-   close();
+   if (cartOpen.value) closeCart();
+   else close();
    return;
   }
   if (event.key !== 'Tab') return;
-  const list = focusables(panel.value);
+  const list = focusables(cartOpen.value ? drawer.value : panel.value);
   if (!list.length) return;
   const at = list.indexOf(document.activeElement);
   event.preventDefault();
@@ -104,29 +181,37 @@
  }
  // Turned to a wide screen with the menu open: the bar holds the pages now.
  const onWide = (event) => event.matches && close(false);
+ // The bar's own cart link is a NuxtLink or an anchor: its element either way.
+ const elOf = (target) => target?.$el ?? target ?? null;
 
  onMounted(() => {
   if (canvas) return;
   document.addEventListener('keydown', onKey);
+  window.addEventListener('bpt:cart:open', onCartOpen);
   wide = window.matchMedia('(min-width: 900px)');
   wide.addEventListener?.('change', onWide);
  });
  onBeforeUnmount(() => {
   if (typeof document === 'undefined') return;
   document.removeEventListener('keydown', onKey);
+  window.removeEventListener('bpt:cart:open', onCartOpen);
   wide?.removeEventListener?.('change', onWide);
-  if (open.value) document.documentElement.style.removeProperty('overflow');
+  unhush();
+  if (open.value || cartOpen.value) document.documentElement.style.removeProperty('overflow');
  });
  // The page under an open menu stays still.
- watch(open, (isOpen) => {
+ watch([open, cartOpen], ([menuIs, cartIs]) => {
   if (typeof document === 'undefined') return;
-  if (isOpen) document.documentElement.style.overflow = 'hidden';
+  if (menuIs || cartIs) document.documentElement.style.overflow = 'hidden';
   else document.documentElement.style.removeProperty('overflow');
  });
  // Following a link shuts it; focus goes with the new page.
  watch(
   () => route.fullPath,
-  () => close(false),
+  () => {
+   close(false);
+   closeCart(false);
+  },
  );
 </script>
 
@@ -148,6 +233,10 @@
     <a v-if="tel && shows('phone_number', data.phone_number)" :href="tel" class="bpt-hd-tel">
      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="PHONE" /></svg>
      <TbText :data="data" field="phone_number" class="bpt-hd-tel-n" />
+    </a>
+    <a v-if="hasCart" ref="cartButton" :href="cartHref" class="bpt-hd-cart" :aria-label="cartName" :aria-haspopup="canvas || onCartPage ? undefined : 'dialog'" @click="cartClick">
+     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h2.6l2.3 10.6a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.2L20.5 7.5H5.9" /><circle cx="9.5" cy="19.6" r="1.3" /><circle cx="17" cy="19.6" r="1.3" /></svg>
+     <span v-if="count" :key="count" class="bpt-hd-count" aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
     </a>
     <component :is="ask.is" v-if="shows('ask_label', data.ask_label)" v-bind="ask.attrs" class="bpt-btn bpt-btn--brass bpt-hd-ask">
      <TbText :data="data" field="ask_label" />
@@ -199,6 +288,60 @@
         {{ data.phone_label }}
        </a>
       </div>
+     </div>
+    </Transition>
+   </Teleport>
+
+   <!-- The cart drawer -->
+   <Teleport to="body">
+    <Transition name="bpt-hd-dr" :duration="{ enter: 650, leave: 320 }">
+     <div v-if="cartOpen" ref="drawer" class="bpt-hd-dr">
+      <div class="bpt-hd-dr-dim" @click="closeCart()"></div>
+      <aside class="bpt bpt-felt bpt-hd-dr-panel" role="dialog" aria-modal="true" :aria-labelledby="`${uid}-cart`">
+       <div class="bpt-hd-dr-bar">
+        <h2 :id="`${uid}-cart`" class="bpt-h3 bpt-hd-dr-title">
+         {{ data.drawer_title || data.cart_label }}
+         <span v-if="lines.length" class="bpt-hd-dr-n">{{ cart.count }}</span>
+        </h2>
+        <button ref="drawerClose" type="button" class="bpt-hd-menu bpt-hd-menu--x" aria-label="Close cart" @click="closeCart()">
+         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="bpt-hd-l1" d="M4 8h16" /><path class="bpt-hd-l2" d="M4 16h16" /></svg>
+        </button>
+       </div>
+
+       <div class="bpt-hd-dr-scroll">
+        <ul v-if="lines.length" class="bpt-hd-dr-lines" role="list">
+         <li v-for="(line, at) in lines" :key="line.key" class="bpt-hd-dr-line bpt-hd-in" :style="{ '--i': Math.min(at, 6) }">
+          <span class="bpt-hd-dr-thumb" :class="{ 'bpt-hd-dr-thumb--none': !thumbSrc(line) }">
+           <img v-if="thumbSrc(line)" :src="thumbSrc(line)" :alt="line.thumb.alt || ''" width="72" height="54" loading="lazy" decoding="async" />
+           <span v-else class="bpt-sights" aria-hidden="true"><i></i></span>
+          </span>
+          <span class="bpt-hd-dr-words">
+           <component :is="lineHref(line) ? 'a' : 'span'" :href="lineHref(line)" class="bpt-hd-dr-name" @click="closeCart(false)">{{ line.name }}</component>
+           <span v-if="hasWords(line.detail)" class="bpt-hd-dr-detail">{{ line.detail }}</span>
+           <button type="button" class="bpt-hd-dr-rm" :aria-label="`Remove ${line.name}`" @click="bptCartRemove(line.key)">Remove</button>
+          </span>
+          <span v-if="linePrice(line)" class="bpt-hd-dr-price" :class="{ 'bpt-hd-dr-price--quiet': line.priceMode !== 'set' }">{{ linePrice(line) }}</span>
+         </li>
+        </ul>
+        <div v-else class="bpt-hd-dr-empty bpt-hd-in">
+         <span class="bpt-sights" aria-hidden="true"><i></i><i></i><i></i></span>
+         <p v-if="hasWords(data.drawer_empty)" class="bpt-hd-dr-none">{{ data.drawer_empty }}</p>
+         <component :is="emptyLink.is" v-if="hasWords(data.drawer_empty_link)" v-bind="emptyLink.attrs" class="bpt-more" @click="closeCart(false)">{{ data.drawer_empty_link }}</component>
+        </div>
+       </div>
+
+       <div class="bpt-hd-dr-foot bpt-hd-in" :style="{ '--i': Math.min(lines.length, 6) + 1 }">
+        <template v-if="lines.length">
+         <p v-if="sum" class="bpt-hd-dr-sum">
+          <span class="bpt-meta">{{ data.drawer_total }}</span>
+          <span class="bpt-hd-dr-total">{{ sum }}</span>
+         </p>
+         <p v-if="hasWords(data.drawer_note)" class="bpt-hd-dr-note">{{ data.drawer_note }}</p>
+         <component :is="cartLink.is" v-if="hasWords(data.drawer_button)" v-bind="cartLink.attrs" class="bpt-btn bpt-btn--brass bpt-btn--wide" @click="closeCart(false)">{{ data.drawer_button }}</component>
+        </template>
+        <button v-if="hasWords(data.drawer_continue)" type="button" class="bpt-hd-dr-keep" @click="closeCart()">{{ data.drawer_continue }}</button>
+       </div>
+      </aside>
      </div>
     </Transition>
    </Teleport>
@@ -306,11 +449,54 @@
   cursor: pointer;
  }
 
+ /* The cart: a drawn cart, 44px to the thumb, its count in brass on the
+    corner. On phones it sits between the Call pill and the menu button. */
+ .bpt-hd-cart {
+  position: relative;
+  order: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--bpt-r-control);
+  color: var(--bpt-felt-ink);
+ }
+
+ .bpt-hd-burger {
+  order: 2;
+ }
+
+ .bpt-hd-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bpt-brass);
+  color: var(--bpt-brass-ink);
+  box-shadow: 0 0 0 2px var(--bpt-felt);
+  font-weight: 800;
+  font-size: calc(11 * var(--bpt-u));
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+ }
+
  .bpt-hd-call,
+ .bpt-hd-cart,
  .bpt-hd-link,
  .bpt-hd-tel,
  .bpt-hd-row,
- .bpt-hd-ov-extra a {
+ .bpt-hd-ov-extra a,
+ .bpt-hd-dr-name,
+ .bpt-hd-dr-rm,
+ .bpt-hd-dr-keep {
   transition: color 0.15s ease;
  }
 
@@ -442,6 +628,284 @@
   padding: 12px var(--bpt-gutter) calc(28px + env(safe-area-inset-bottom, 0px));
  }
 
+ /* ── The cart drawer ── */
+ .bpt-hd-dr {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+ }
+
+ .bpt-hd-dr a {
+  text-decoration: none;
+ }
+
+ .bpt-hd-dr-dim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--site-dark) 62%, transparent);
+ }
+
+ .bpt-hd-dr-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 460px);
+  height: 100dvh;
+  color: var(--bpt-felt-ink);
+  box-shadow: -24px 0 48px -24px color-mix(in srgb, var(--bpt-brass-ink) 60%, transparent);
+ }
+
+ .bpt-hd-dr-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 68px;
+  padding: 0 12px 0 var(--bpt-gutter);
+  border-bottom: 1px solid var(--bpt-felt-line);
+ }
+
+ .bpt-hd-dr .bpt-hd-dr-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--bpt-t-xl);
+ }
+
+ .bpt-hd-dr-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--bpt-brass);
+  color: var(--bpt-brass-ink);
+  font-family: var(--site-font-body);
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0;
+  line-height: 1;
+ }
+
+ .bpt-hd-dr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+ }
+
+ .bpt-hd-dr-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+ }
+
+ .bpt-hd-dr-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px var(--bpt-gutter);
+  border-bottom: 1px solid var(--bpt-felt-line);
+ }
+
+ /* A small print in its mat. */
+ .bpt-hd-dr-thumb {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 62px;
+  padding: 4px;
+  border: 1px solid var(--bpt-felt-line);
+  border-radius: calc(var(--bpt-r-thumb) + 4px);
+  background: var(--bpt-felt-raised);
+ }
+
+ .bpt-hd-dr-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--bpt-r-thumb);
+ }
+
+ .bpt-hd-dr-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+ }
+
+ .bpt-hd-dr-name {
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-lg);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--bpt-felt-ink);
+  overflow-wrap: anywhere;
+ }
+
+ .bpt-hd-dr-detail {
+  font-weight: 800;
+  font-size: var(--bpt-t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--bpt-felt-muted);
+ }
+
+ /* Remove and the close link: quiet words, a thumb's height to press. */
+ .bpt-hd-dr-rm,
+ .bpt-hd-dr-keep {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bpt-felt-muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+ }
+
+ .bpt-hd-dr-rm {
+  margin-bottom: -12px;
+ }
+
+ .bpt-hd-dr-price {
+  flex: none;
+  max-width: 40%;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-lg);
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+  text-align: right;
+  color: var(--bpt-brass);
+ }
+
+ .bpt-hd-dr-price--quiet {
+  font-family: var(--site-font-body);
+  font-weight: 700;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.6;
+  color: var(--bpt-felt-muted);
+ }
+
+ .bpt-hd-dr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 40px var(--bpt-gutter);
+ }
+
+ .bpt-hd-dr-none {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-xl);
+  line-height: 1.2;
+  color: var(--bpt-felt-ink);
+ }
+
+ .bpt-hd-dr-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px var(--bpt-gutter) calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bpt-felt-line);
+ }
+
+ .bpt-hd-dr-sum {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+ }
+
+ .bpt-hd-dr-total {
+  font-family: var(--site-font-display);
+  font-weight: var(--site-heading-weight);
+  font-size: var(--bpt-t-2xl);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--bpt-brass);
+ }
+
+ .bpt-hd-dr-note {
+  margin: 0 0 4px;
+  font-weight: 500;
+  font-size: var(--bpt-t-sm);
+  line-height: 1.5;
+  color: var(--bpt-felt-muted);
+ }
+
+ .bpt-hd-dr-keep {
+  align-self: center;
+ }
+
+ /* Opening: the felt slides in from the right as the page dims. */
+ .bpt-hd-dr-enter-active .bpt-hd-dr-panel {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+ }
+
+ .bpt-hd-dr-leave-active .bpt-hd-dr-panel {
+  transition: transform 0.3s ease;
+ }
+
+ .bpt-hd-dr-enter-active .bpt-hd-dr-dim,
+ .bpt-hd-dr-leave-active .bpt-hd-dr-dim {
+  transition: opacity 0.3s ease;
+ }
+
+ .bpt-hd-dr-enter-from .bpt-hd-dr-panel,
+ .bpt-hd-dr-leave-to .bpt-hd-dr-panel {
+  transform: translateX(100%);
+ }
+
+ .bpt-hd-dr-enter-from .bpt-hd-dr-dim,
+ .bpt-hd-dr-leave-to .bpt-hd-dr-dim {
+  opacity: 0;
+ }
+
+ @media (prefers-reduced-motion: no-preference) {
+  .bpt-hd-dr .bpt-hd-in {
+   animation: bpt-hd-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i, 0) * 70ms + 220ms) backwards;
+  }
+
+  /* The count lands like a stamp each time it changes. */
+  .bpt-hd-count {
+   animation: bpt-hd-count 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+ }
+
+ @keyframes bpt-hd-count {
+  from {
+   opacity: 0;
+   transform: scale(0.4) rotate(-14deg);
+  }
+ }
+
  /* Opening: the felt wipes down from the bar. Shutting: it lifts away. */
  .bpt-hd-ov-enter-active {
   transition: clip-path 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -502,6 +966,10 @@
  }
 
  @media (hover: hover) {
+  .bpt-hd-cart:hover,
+  .bpt-hd-dr-name[href]:hover,
+  .bpt-hd-dr-rm:hover,
+  .bpt-hd-dr-keep:hover,
   .bpt-hd-link:hover,
   .bpt-hd-tel:hover,
   .bpt-hd-row:hover,
@@ -605,6 +1073,18 @@
   .bpt-hd-burger {
    display: none;
   }
+
+  /* After the number, before Ask Randy: its place in the markup. */
+  .bpt-hd-cart {
+   order: 0;
+   width: 48px;
+   height: 48px;
+  }
+
+  .bpt-hd-count {
+   top: 4px;
+   right: 2px;
+  }
  }
 
  @media (min-width: 1100px) {
@@ -685,6 +1165,14 @@
   .bpt-hd-tel,
   .bpt-hd-row,
   .bpt-hd-ov-extra a,
+  .bpt-hd-cart,
+  .bpt-hd-dr-name,
+  .bpt-hd-dr-rm,
+  .bpt-hd-dr-keep,
+  .bpt-hd-dr-enter-active .bpt-hd-dr-panel,
+  .bpt-hd-dr-leave-active .bpt-hd-dr-panel,
+  .bpt-hd-dr-enter-active .bpt-hd-dr-dim,
+  .bpt-hd-dr-leave-active .bpt-hd-dr-dim,
   .bpt-hd-l1,
   .bpt-hd-l2,
   .bpt-hd-link::after,

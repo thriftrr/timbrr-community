@@ -4,7 +4,7 @@ import { defineBlock, imageSchema } from '../schema/define.js';
 // Bar Pool Tables: the top of one table's page, a buy box. The table's photo
 // in a matted well with its number stamped on the corner; then its status,
 // its name (the page's h1), the price as one very large numeral, what room
-// it needs and what was done to it, Ask Randy and Hold this table, and how
+// it needs and what was done to it, Add to cart beside Ask Randy, and how
 // it gets to the buyer. From 900px the photo stays on the left while the
 // details scroll on the right.
 //
@@ -16,8 +16,13 @@ import { defineBlock, imageSchema } from '../schema/define.js';
 // table, so it looks right before it is bound to anything.
 //
 // The status badge takes its colour from the status's own words: `hold_value`
-// and `sold_value` say which mean on hold and sold. A sold table keeps its
-// page, without Hold this table.
+// and `sold_value` say which mean on hold and sold.
+//
+// Add to cart puts the table in the visitor's cart (app/utils/bpt-cart.js)
+// under `item_id`. It isn't offered for a table that's sold or on hold, and
+// then Ask Randy is the main button. With `cart_label` empty the older pair
+// shows instead: Ask Randy and Hold this table (the hold fields are kept for
+// that, and for pages saved before the cart).
 const text = (max, value = '') => z.string().max(max).default(value);
 const link = (value = '') => z.string().max(2000).default(value);
 
@@ -42,6 +47,9 @@ export default defineBlock({
   price_note: text(40),
   fit: text(200),
   condition: text(200),
+  cart_label: text(60, 'Add to cart'),
+  in_cart_label: text(60, 'In your cart · view cart'),
+  item_id: text(60, ''),
   button_label: text(60),
   button_to: link(),
   hold_label: text(60),
@@ -64,11 +72,14 @@ export default defineBlock({
   { key: 'price_note', label: 'Beside the price', widget: 'text', inline: true, placeholder: 'plus delivery', help: 'A small label. Leave it empty for none.' },
   { key: 'fit', label: 'Room it needs', widget: 'text', inline: true, placeholder: 'Room it needs: {room}' },
   { key: 'condition', label: 'What was done', widget: 'text', inline: true, placeholder: 'New cloth, rails, pockets and locks.' },
-  { key: 'button_label', label: 'Button', widget: 'text', inline: true, placeholder: 'Ask Randy' },
-  { key: 'button_to', label: 'Button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}' },
-  { key: 'hold_label', label: 'Second button', widget: 'text', inline: true, placeholder: 'Hold this table', help: 'Not shown on a sold table.' },
-  { key: 'hold_to', label: 'Second button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}&hold=yes' },
-  { key: 'hold_note', label: 'Under the buttons', widget: 'text', inline: true, placeholder: 'A deposit holds it. Randy confirms by phone.' },
+  { key: 'cart_label', label: 'Cart button', widget: 'text', inline: true, placeholder: 'Add to cart', help: 'The main button. Not shown on a table that’s sold or on hold. Leave it empty for no cart button.' },
+  { key: 'in_cart_label', label: 'Cart button, once added', widget: 'text', placeholder: 'In your cart · view cart', when: { cart_label: { filled: true } } },
+  { key: 'item_id', label: 'Cart item’s id', widget: 'text', placeholder: '{table_number}', when: { cart_label: { filled: true } }, help: 'What the cart knows this table by: its table number.' },
+  { key: 'button_label', label: 'Ask button', widget: 'text', inline: true, placeholder: 'Ask Randy', help: 'Outlined beside the cart button; the main button when there is none.' },
+  { key: 'button_to', label: 'Ask button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}' },
+  { key: 'hold_label', label: 'Hold button', widget: 'text', inline: true, placeholder: 'Hold this table', when: { cart_label: { filled: false } }, help: 'Only without a cart button, and not on a sold table.' },
+  { key: 'hold_to', label: 'Hold button goes to', widget: 'text', link: true, placeholder: '/contact?table={table_number}&hold=yes', when: { cart_label: { filled: false } } },
+  { key: 'hold_note', label: 'Under the buttons', widget: 'text', inline: true, placeholder: 'A deposit holds it. Randy takes it by phone after you order.' },
   { key: 'delivery', label: 'Delivery', widget: 'textarea', inline: true },
   { key: 'more_label', label: 'Delivery link', widget: 'text', inline: true, placeholder: 'Delivery & fit' },
   { key: 'more_to', label: 'Delivery link goes to', widget: 'text', link: true, placeholder: '/delivery' },
@@ -86,16 +97,19 @@ export default defineBlock({
   price_note: 'plus delivery',
   fit: 'Room it needs: 16½′ × 13½′ or bigger',
   condition: 'New cloth, rails, pockets and locks.',
+  cart_label: 'Add to cart',
+  in_cart_label: 'In your cart · view cart',
+  item_id: '042524D',
   button_label: 'Ask Randy',
   button_to: '/contact?table=042524D',
   hold_label: 'Hold this table',
   hold_to: '/contact?table=042524D&hold=yes',
-  hold_note: 'A deposit holds it. Randy confirms by phone.',
+  hold_note: 'A deposit holds it. Randy takes it by phone after you order.',
   delivery: 'Our crew drives it from North Carolina, carries it in and sets it up. Delivery is quoted to your door.',
   more_label: 'Delivery & fit',
   more_to: '/delivery',
   hold_value: 'On hold',
   sold_value: 'Sold',
  },
- wys: { back_label: [], number: [], status: [], title: [], price: [], price_note: [], fit: [], condition: [], button_label: [], hold_label: [], hold_note: [], delivery: [], more_label: [] },
+ wys: { back_label: [], number: [], status: [], title: [], price: [], price_note: [], fit: [], condition: [], cart_label: [], button_label: [], hold_label: [], hold_note: [], delivery: [], more_label: [] },
 });
