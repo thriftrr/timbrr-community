@@ -58,6 +58,12 @@
   max-width: 720px;
  }
 
+ /* The page's width, but never so wide that one photo fills the screen. */
+ .bpt-fg--wide .bpt-fg-frame,
+ .bpt-fg--wide .bpt-fg-cap {
+  max-width: 980px;
+ }
+
  .bpt-fg-ph {
   position: relative;
  }
