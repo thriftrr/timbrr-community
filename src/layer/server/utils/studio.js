@@ -49,43 +49,86 @@ function once(key, work) {
 // secret: each key stays in this isolate's memory and the five-second edge
 // copy of that read, and is never sent on anywhere.
 const epochs = new Map(); // site → { epoch, headers, analytics, tests, at }
-async function siteState(api, site, relay = '', cache) {
+// Off the visitor's path (`later`, the request's waitUntil): once an epoch is
+// known, here or in the edge copy, a visit uses it at once and the fresh one
+// is asked for after the response. So a page taken down can still be shown
+// to the one visitor who arrives first after it (the owner's call,
+// 2026-12-24); everyone after gets the new epoch. Only a data center that has
+// never seen the site waits for the studio.
+async function siteState(api, site, relay = '', cache, later) {
  const known = epochs.get(site);
  if (known && Date.now() - known.at < EPOCH_FOR) return known;
- return once(`epoch:${api}:${site}`, async () => {
-  const url = `${api}/api/public/sites/${encodeURIComponent(site)}/epoch`;
-  // The edge copy of a read that sent the relay secret holds test keys, so
-  // it's kept under a made-up address, never the studio's: the edge can
-  // answer a plain request for an address it holds (as fetchSalt's copy).
-  const copy = relay ? url.replace(/^https?:\/\//, 'https://epoch.invalid/') : url;
-  let state = { epoch: known?.epoch ?? 0, headers: known?.headers ?? {}, analytics: known?.analytics ?? null, tests: known?.tests ?? [] };
+ if (known && later) {
+  later(askState(api, site, relay, cache, { network: true }));
+  return known;
+ }
+ return askState(api, site, relay, cache, { later });
+}
+
+function epochCopy(api, site, relay) {
+ const url = `${api}/api/public/sites/${encodeURIComponent(site)}/epoch`;
+ // The edge copy of a read that sent the relay secret holds test keys, so
+ // it's kept under a made-up address, never the studio's: the edge can
+ // answer a plain request for an address it holds (as fetchSalt's copy).
+ return { url, copy: relay ? url.replace(/^https?:\/\//, 'https://epoch.invalid/') : url };
+}
+
+// The epoch read itself: the edge copy (kept a day, stamped with when it was
+// read) unless `network`, else the studio. A stale edge copy is used as it
+// is when there's a `later` to refresh it in.
+function askState(api, site, relay, cache, { network = false, later } = {}) {
+ return once(`epoch:${network ? 'net:' : ''}${api}:${site}`, async () => {
+  const known = epochs.get(site);
+  const { url, copy } = epochCopy(api, site, relay);
+  let state = { epoch: known?.epoch ?? 0, headers: known?.headers ?? {}, analytics: known?.analytics ?? null, tests: known?.tests ?? [], at: Date.now() };
   try {
-   const kept = cache ? await cache.match(copy).catch(() => undefined) : undefined;
-   const res = kept ?? (await fetch(url, { headers: { accept: 'application/json', ...(relay ? { 'x-timbrr-relay': relay } : {}) }, signal: AbortSignal.timeout(EPOCH_WAIT) }));
-   if (res.ok) {
-    const text = await res.text();
-    const body = JSON.parse(text);
-    // analytics: what the owner picked ({ on, events, fields, id }); an older studio sends none, which counts nothing.
-    // tests: the running tests, kept only from a read that sent the relay secret; an older studio sends none.
-    state = { epoch: Number(body?.epoch) || 0, headers: bookmarkHeaders(body?.bookmarks), analytics: body?.analytics ?? null, tests: relay ? runningTests(body?.tests) : [] };
-    if (cache && !kept) await cache.put(copy, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${EPOCH_FOR / 1000}` } })).catch(() => {});
+   const kept = cache && !network ? await cache.match(copy).catch(() => undefined) : undefined;
+   const keptAt = Number(kept?.headers.get('x-timbrr-at')) || 0;
+   if (kept && (Date.now() - keptAt < EPOCH_FOR || later)) {
+    state = { ...stateFrom(await kept.text(), relay), at: keptAt };
+    if (Date.now() - keptAt >= EPOCH_FOR) later(askState(api, site, relay, cache, { network: true }));
+   } else {
+    const res = await fetch(url, { headers: { accept: 'application/json', ...(relay ? { 'x-timbrr-relay': relay } : {}) }, signal: AbortSignal.timeout(EPOCH_WAIT) });
+    if (res.ok) {
+     const text = await res.text();
+     state = { ...stateFrom(text, relay), at: Date.now() };
+     if (cache) await cache.put(copy, new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${STALE}`, 'x-timbrr-at': String(state.at) } })).catch(() => {});
+    }
    }
   } catch {
    // keep what we had
   }
   if (epochs.size > 5000) epochs.clear();
-  state.at = Date.now();
   epochs.set(site, state);
   return state;
  });
 }
-const siteEpoch = async (api, site, relay, cache) => (await siteState(api, site, relay, cache)).epoch;
+
+// analytics: what the owner picked ({ on, events, fields, id }); an older studio sends none, which counts nothing.
+// tests: the running tests, kept only from a read that sent the relay secret; an older studio sends none.
+function stateFrom(text, relay) {
+ const body = JSON.parse(text);
+ return { epoch: Number(body?.epoch) || 0, headers: bookmarkHeaders(body?.bookmarks), analytics: body?.analytics ?? null, tests: relay ? runningTests(body?.tests) : [] };
+}
+const siteEpoch = async (api, site, relay, cache, later) => (await siteState(api, site, relay, cache, later)).epoch;
 
 // What the owner picked for analytics, as { on, events, fields, id } or null, from the
 // same five-second read as the epoch. The hit route counts only this, so
 // turning analytics off (or off studio-wide) stops counting within seconds,
 // whatever a visitor's open page still says.
 export const siteAnalytics = async (api, site, relay) => (await siteState(api, site, relay)).analytics;
+
+// This site's epoch for this request, the way fetchPublished reads it (never
+// waiting once one is known), for the page cache's keys. 0 with no site, no
+// studio address or no edge.
+export async function currentEpoch(event) {
+ const config = useRuntimeConfig(event);
+ const site = String(config.public.site ?? '').trim();
+ const api = String(config.timbrr?.api ?? '').trim().replace(/\/+$/, '');
+ const cache = globalThis.caches?.default;
+ if (!site || !cache || !/^https?:\/\/[^/]/.test(api)) return 0;
+ return siteEpoch(api, site, countingRelay(event, config), cache, event.waitUntil ? (work) => event.waitUntil(work.catch(() => {})) : undefined);
+}
 
 // The site's running tests, [{ id, key, split }] sorted by id, from the same
 // five-second read: [] when none run, the studio is too old to say, or the
@@ -195,7 +238,7 @@ export async function fetchPublished(event, route, { tests = false } = {}) {
   if (!cache) return read(await ask(url));
   // The copy's key carries the epoch; the studio is asked for the plain
   // address, and that plain address also keeps a day-long copy.
-  const epoch = await siteEpoch(api, site, relay, cache);
+  const epoch = await siteEpoch(api, site, relay, cache, event.waitUntil ? (work) => event.waitUntil(work.catch(() => {})) : undefined);
   const key = `${url}${url.includes('?') ? '&' : '?'}epoch=${epoch}`;
   const headers = epochs.get(site)?.headers;
   const kept = await cache.match(key).catch(() => undefined);

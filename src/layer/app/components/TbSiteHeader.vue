@@ -24,7 +24,8 @@
  // what sticks. A see-through header was removed (FB-137): a stored
  // `transparent` is dropped by headerSchema and the header draws solid.
  import { NuxtLink } from '#components';
- import { headerData, headerFromSite, megaColumns, paletteVar, socialLinks, telHref } from '../../schema/frames.js';
+ import { megaColumns, paletteVar, socialLinks, telHref } from '../../schema/frame-render.js';
+ import { frameParsers, loadFrameParsers } from '../utils/frame-parsers.js';
 
  const props = defineProps({
   site: { type: Object, required: true }, // { name, domain, nav: NavItem[], cta?: NavItem, details?, frame?: { header } }
@@ -41,9 +42,19 @@
  const hidden = ref(false); // scrolled away, with sticky set to 'up'
 
  const chosen = computed(() => props.site.frame?.header);
+ // A published page's header comes filled by the site's server
+ // (server/utils/live-blocks.js); anything else (the canvas, a draft) is
+ // filled here, with the schema loaded first, and only then.
+ if (!chosen.value?.filled && chosen.value !== false) await loadFrameParsers();
  const header = computed(() => {
   if (chosen.value === false) return null;
-  return headerData(chosen.value && typeof chosen.value === 'object' ? chosen.value : headerFromSite(props.site));
+  if (chosen.value?.filled) return chosen.value;
+  const parse = frameParsers();
+  if (!parse) {
+   loadFrameParsers();
+   return null;
+  }
+  return parse.headerData(chosen.value && typeof chosen.value === 'object' ? chosen.value : parse.headerFromSite(props.site));
  });
  const layout = computed(() => header.value?.layout);
  // The visitor's location bar (TIM-98, components/loc/LocationBar.vue): only

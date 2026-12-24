@@ -124,8 +124,10 @@ ok(cold.every((answer) => answer.status === 200 && answer.data.page.body === 'v1
 equal(calls.filter((url) => url.endsWith('/epoch')).length, 1);
 equal(calls.filter((url) => url.includes('/page?')).length, 1);
 
-// A publish moves the epoch: the day's copy is served at once, one refresh
-// runs after the response, and the next visitor sees the new page.
+// The epoch moves (a take down): no visitor waits for it. The first is
+// served what was known while the epoch is asked after the response; the
+// next gets the day's copy while one page refresh runs after it; then the
+// new page.
 pages['/'] = 'v2';
 epoch = 2;
 now += 6_000;
@@ -133,8 +135,13 @@ calls.length = 0;
 const one = event('x');
 const first = await fetchPublished(one, 'page?path=%2F');
 equal(first.data.page.body, 'v1');
+equal(calls.filter((url) => url.includes('/page?')).length, 0, 'the visitor waited on no page read');
 equal(one.later.length, 1);
 await Promise.all(one.later);
+equal(calls.filter((url) => url.endsWith('/epoch')).length, 1);
+const two = event('x');
+equal((await fetchPublished(two, 'page?path=%2F')).data.page.body, 'v1');
+await Promise.all(two.later);
 equal((await fetchPublished(event('x'), 'page?path=%2F')).data.page.body, 'v2');
 equal(calls.filter((url) => url.includes('/page?')).length, 1);
 

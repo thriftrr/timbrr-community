@@ -9,6 +9,9 @@
  // never as HTML. Never indexed (noindex here, in the answer's headers and
  // in the studio's).
  import { definitions } from '#timbrr/blocks';
+ import { checkOwnBlock, ownBlockDef } from '../../../../schema/own-block.js';
+ // The blocks here draw unfilled data, so they get the full definitions (TbBlocks).
+ provide(BLOCK_DEFS_KEY, { definitions, checkOwnBlock, ownBlockDef });
 
  definePageMeta({ layout: false });
  const route = useRoute();

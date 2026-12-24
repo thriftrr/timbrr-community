@@ -7,7 +7,7 @@
  // studio's format bar names the field and offers no tools. Typing stops at
  // the most the field holds (its block's schema says), as it does in the
  // studio's inspector, so the studio never gets text it can't save.
- import { textLimit } from '#timbrr/manifest';
+ import { textLimit } from '../../schema/render.js';
 
  const props = defineProps({
   data: { type: Object, required: true },
@@ -34,7 +34,7 @@
  // kept words, so a token is never replaced by one entry's value.
  const kept = useKeptValue(props);
  const tokened = computed(() => String(kept.value ?? '') !== value.value);
- const limit = computed(() => (scope?.def ? textLimit(scope.def.schema, props.field) : null) ?? Infinity);
+ const limit = computed(() => (scope?.def?.schema ? textLimit(scope.def.schema, props.field) : null) ?? Infinity);
  const el = ref(null);
 
  // Someone is typing here: this window has the keyboard, and it's in here.

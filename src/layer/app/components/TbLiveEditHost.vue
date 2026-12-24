@@ -16,6 +16,9 @@
  // then typed in the sheet (TbText draws them as on the site, outlined while
  // picked); rich text is still typed here, where its formatting is.
  import { definitions } from '#timbrr/blocks';
+ import { checkOwnBlock, ownBlockDef } from '../../schema/own-block.js';
+ // The blocks here draw unfilled data, so they get the full definitions (TbBlocks).
+ provide(BLOCK_DEFS_KEY, { definitions, checkOwnBlock, ownBlockDef });
  import { labelFor, toolsFor } from '../utils/canvas-fields.js';
  import { editLiveField, liveBlock, liveEdit, redoLiveEdit, takeLiveBlocks, undoLiveEdit } from '../composables/live-edit.js';
 

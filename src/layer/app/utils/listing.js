@@ -17,7 +17,7 @@
 // kind (address, map point, phone, hours on its own clock) with
 // `parentOrganization` back to it. A one-location site never reaches any of
 // that: its structured data is byte for byte what it was.
-import { socialLinks } from '../../schema/frames.js';
+import { socialLinks } from '../../schema/frame-render.js';
 import { isSpecialHours, siteToday } from './hours.js';
 
 const TYPE = /^[A-Z][A-Za-z]{1,40}$/;

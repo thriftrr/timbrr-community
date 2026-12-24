@@ -5,6 +5,7 @@ import { studioApi } from '../../utils/preview.js';
 import { applyTests, testArms, testVisitor } from '../../utils/tests.js';
 import { askMembers, giftToken, isMemberToken, memberToken, setGiftCookie } from '../../utils/members.js';
 import { shownNow } from '../../../schema/show.js';
+import { liveBlocks } from '../../utils/live-blocks.js';
 
 // /__timbrr/page?path=/about: this site's published page at that address,
 // exactly as the studio's public read API sends it, { site, page }
@@ -78,14 +79,16 @@ export default defineEventHandler(async (event) => {
   // signing in shows the whole page at once.
   'Cache-Control': status === 502 || preview || personal || gated ? 'private, no-store' : 'public, max-age=60',
   'X-Robots-Tag': 'noindex',
+  // Whether the page's whole HTML may be kept for every visitor (server/utils/page-cache.js).
+  ...(status === 502 || preview || personal || gated ? { 'X-Timbrr-Private': '1' } : {}),
  });
  if (found) {
   const data = inWindow(answer.data);
   if (preview) return data;
   const shown = await forVisitor(event, data);
   // Never public: another visitor may have the other version. (A members page is no-store already.)
-  if (shown.tested && !personal && !gated) setResponseHeaders(event, { 'Cache-Control': 'private, max-age=60' });
-  return shown.data;
+  if (shown.tested && !personal && !gated) setResponseHeaders(event, { 'Cache-Control': 'private, max-age=60', 'X-Timbrr-Private': '1' });
+  return liveBlocks(shown.data);
  }
  setResponseStatus(event, status);
  if (status === 401) return { statusCode: 401, message: 'Sign in to see this site.' };

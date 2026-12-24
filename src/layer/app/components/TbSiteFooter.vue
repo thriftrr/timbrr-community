@@ -15,16 +15,27 @@
  // way. Links go through safeHref, and a page on this site through the
  // router, as in the header.
  import { NuxtLink } from '#components';
- import { addressLines, footerData, footerFromSite, groupHours, paletteVar, socialLinks, telHref } from '../../schema/frames.js';
+ import { addressLines, groupHours, paletteVar, socialLinks, telHref } from '../../schema/frame-render.js';
+ import { frameParsers, loadFrameParsers } from '../utils/frame-parsers.js';
 
  const props = defineProps({
   site: { type: Object, required: true }, // { name, domain, nav: NavItem[], details?, frame?: { footer } }
  });
 
  const chosen = computed(() => props.site.frame?.footer);
+ // A published page's footer comes filled by the site's server
+ // (server/utils/live-blocks.js); anything else (the canvas, a draft) is
+ // filled here, with the schema loaded first, and only then.
+ if (!chosen.value?.filled && chosen.value !== false) await loadFrameParsers();
  const footer = computed(() => {
   if (chosen.value === false) return null;
-  return footerData(chosen.value && typeof chosen.value === 'object' ? chosen.value : footerFromSite(props.site));
+  if (chosen.value?.filled) return chosen.value;
+  const parse = frameParsers();
+  if (!parse) {
+   loadFrameParsers();
+   return null;
+  }
+  return parse.footerData(chosen.value && typeof chosen.value === 'object' ? chosen.value : parse.footerFromSite(props.site));
  });
  const name = computed(() => String(props.site.name || props.site.domain || ''));
  // What stands for the site (brand): its name, the brand's logo (its name

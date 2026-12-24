@@ -104,3 +104,13 @@ export async function exchangeCode(event, slug, code) {
   return null;
  }
 }
+
+// The two headers passHost sets, for a request this Worker makes to itself
+// (the page cache's background render, server/utils/page-cache.js).
+export function internalHeaders(header, host) {
+ return { [header]: host, [INTERNAL_HEADER]: internalKey() };
+}
+// Whether this request carries this isolate's own key: it came from here.
+export function fromHere(event) {
+ return getHeader(event, INTERNAL_HEADER) === internalKey();
+}

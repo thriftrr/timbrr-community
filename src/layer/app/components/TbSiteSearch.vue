@@ -11,7 +11,7 @@
  // kind with a tab per kind. The box is a combobox: ↑↓ move through the
  // results, Enter opens one, or goes to /search?q= with none picked.
  // Everything is drawn with the --site-* variables only.
- import { telHref } from '../../schema/frames.js';
+ import { telHref } from '../../schema/frame-render.js';
 
  const props = defineProps({
   site: { type: Object, required: true }, // { name, nav, details, search }

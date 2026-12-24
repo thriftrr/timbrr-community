@@ -33,7 +33,7 @@
   <TbLanguageBanner v-if="site.languages?.length" :languages="site.languages" />
   <TbSiteHeader v-if="framed" :site="site" />
   <main id="main" tabindex="-1" class="tb-page__main">
-   <TbLiveEditHost v-if="editing" :blocks="blocks" />
+   <LazyTbLiveEditHost v-if="editing" :blocks="blocks" />
    <TbBlocks v-else :blocks="blocks" />
    <TbMembersGate v-if="locked" :access="locked" />
   </main>
