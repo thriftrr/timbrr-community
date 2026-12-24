@@ -23,6 +23,10 @@
 //  toolsFor, labelFor   a field's formatting tools and its name, from its block
 export const CANVAS_KEY = Symbol('timbrr-canvas');
 export const BLOCK_KEY = Symbol('timbrr-block');
+// The full block definitions (#timbrr/blocks) and the own-block checks, for
+// the canvas and live edit, which draw unfilled data (TbBlockFull provides
+// them; docs/serving.md, "Less script up front"). The live site has none.
+export const BLOCK_DEFS_KEY = Symbol('timbrr-block-defs');
 // The site (a ref): what the site_header and site_footer blocks read their
 // name from, and Visit its details. The canvas provides what the studio sent,
 // useTimbrrPage what it published. Nothing provides it anywhere else, as on

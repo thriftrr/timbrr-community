@@ -6,7 +6,7 @@
  // The filters are one plain GET form with the box, so without script they
  // still work with the Search button; with it, each change searches at once.
  // A site with search off has no /search (404).
- import { telHref } from '../../schema/frames.js';
+ import { telHref } from '../../schema/frame-render.js';
 
  definePageMeta({ layout: false });
 

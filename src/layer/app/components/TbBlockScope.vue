@@ -26,9 +26,10 @@
  // way, and says so all the time, never by fading (the studio's D17): the
  // design's own text at full strength under a tint and a dashed outline, and
  // a pill, "From the Program page design · Edit design", on its first block.
- import { blockData, componentName } from '#timbrr/manifest';
+ import { blockData, componentName } from '../../schema/render.js';
  import { showLabel, showState } from '../../schema/show.js';
- import TbOwnBlock from './TbOwnBlock.vue';
+ // Loaded only for a site's own block: it brings the own-block schema with it.
+ const TbOwnBlock = defineAsyncComponent(() => import('./TbOwnBlock.vue'));
 
  const props = defineProps({
   block: { type: Object, required: true },
@@ -54,7 +55,9 @@
  // piece can still be dragged by its tab.
  if (canvas && props.block.lock) provide(CANVAS_KEY, { ...canvas, editable: ref(false) });
 
- const data = computed(() => (props.def ? blockData(props.def, props.block.data) : null));
+ // Filled by the site's server on a published page (server/utils/live-blocks.js),
+ // when the definition comes without its schema; else filled here.
+ const data = computed(() => (!props.def ? null : props.def.schema ? blockData(props.def, props.block.data) : (props.block.data ?? {})));
  // A site's own block (def.own) is drawn by the one interpreter, TbOwnBlock.
  const component = computed(() => (props.def?.own ? TbOwnBlock : props.def ? componentName(props.def.type) : null));
 

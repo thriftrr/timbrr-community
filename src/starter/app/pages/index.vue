@@ -6,23 +6,12 @@
  // without this the home page published in the studio would never show.
  // Drawing its own copy here is how the home page lost Edit on the preview,
  // the language banner, the members gate and the site chat (TIM-89).
- // With no site (the shared canvas, `make dev`) it's the shelf: every block
- // this site has with its starting content, the community shelf at a
- // glance, and a quick check that they all render.
- import { definitions } from '#timbrr/blocks';
-
+ // With no site (the shared canvas, `make dev`) it's the shelf
+ // (components/StarterShelf.vue), loaded only then.
  definePageMeta({ layout: false });
 
  const slug = String(useRuntimeConfig().public.site ?? '').trim();
- if (!slug) useHead({ title: 'Timbrr starter — every block' });
-
- const shelf = definitions.map(({ def }) => ({ id: def.type, type: def.type, data: def.defaults ?? {} }));
- // A Split on the shelf holds a few blocks, so it shows what a column does to them (docs/sub-blocks.md).
- const inSplit = shelf.find((block) => block.type === 'split');
- if (inSplit) {
-  const child = (type) => ({ id: `shelf-${type}`, type, data: definitions.find(({ def }) => def.type === type)?.def.defaults ?? {} });
-  inSplit.data = { ...inSplit.data, ratio: '35-65', columns: [[child('cta')], [child('cards'), child('carousel')]] };
- }
+ if (slug) useKeepablePage(); // the published home page: the page cache may keep it
  const published = slug ? await useTimbrrPage('/') : null;
  const site = published?.site;
  const page = published?.page;
@@ -32,7 +21,5 @@
 
 <template>
  <TbPageView v-if="published" :site="site" :page="page" :blocks="blocks" :page-style="style" />
- <main v-else id="main">
-  <TbBlocks :blocks="shelf" />
- </main>
+ <LazyStarterShelf v-else />
 </template>

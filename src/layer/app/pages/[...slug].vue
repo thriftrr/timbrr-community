@@ -8,6 +8,7 @@
  // one for its address, like the starter's index.vue for /: draw it through
  // TbPageView too, so it keeps everything this has.
  definePageMeta({ layout: false });
+ useKeepablePage(); // the same for every visitor, so the page cache may keep it
 
  const { site, page, blocks, style } = await useTimbrrPage();
 </script>

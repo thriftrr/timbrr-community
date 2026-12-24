@@ -62,3 +62,6 @@ jobs:
       - run: node layer/scripts/check-own-blocks.mjs
       - run: node layer/scripts/check-texting.mjs
       - run: node layer/scripts/check-preview-quiet.mjs
+      # Serving fast: the page cache, the epoch off the visitor's path, the head inline, blocks filled on the server (docs/serving.md).
+      - run: node layer/scripts/check-serving.mjs
+      - run: node layer/scripts/check-fast.mjs

@@ -10,8 +10,8 @@ import { registerHooks } from 'node:module';
 import { createHash } from 'node:crypto';
 import { deepEqual, equal, ok } from 'node:assert/strict';
 
-// '#imports' is Nuxt's; here it's the runtime config the check sets.
-registerHooks({ resolve: (name, context, next) => (name === '#imports' ? { url: 'data:text/javascript,export const useRuntimeConfig = () => globalThis.__timbrrConfig;', shortCircuit: true } : next(name, context)) });
+// '#imports' is Nuxt's; here it's the runtime config the check sets. '#timbrr/blocks' is the build's (no blocks here: the page route sends them on unfilled).
+registerHooks({ resolve: (name, context, next) => (name === '#imports' ? { url: 'data:text/javascript,export const useRuntimeConfig = () => globalThis.__timbrrConfig;', shortCircuit: true } : name === '#timbrr/blocks' ? { url: 'data:text/javascript,export const definitions = [];', shortCircuit: true } : next(name, context)) });
 
 const { createApp, createRouter, fetchWithEvent, getProxyRequestHeaders, defineEventHandler, toWebHandler } = await import('h3');
 const tests = await import('../server/utils/tests.js');

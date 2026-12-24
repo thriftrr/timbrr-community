@@ -78,6 +78,8 @@ try {
  for (const file of files) {
   const mod = await import(pathToFileURL(file).href);
   if (!mod.default) throw new Error(`${basename(file)} has no default export`);
+  // The live site knows its blocks by file name alone (modules/blocks.js, #timbrr/block-types).
+  if (mod.default.type !== basename(file).replace(/\.m?js$/, '')) throw new Error(`${basename(file)} must be named for its type (${mod.default.type})`);
   definitions.push({ def: mod.default, layer });
  }
  const manifest = buildManifest('check', [layer], definitions);

@@ -9,7 +9,7 @@
  // and never indexed (the server adds the header, modules/runtime/canvas-headers.js).
  // It wins over a site's own page at /f/<something>. `?name=value` still fills
  // fields in, as on any page, which is how a link from a page can pass a field on.
- import { addressLines } from '../../../schema/frames.js';
+ import { addressLines } from '../../../schema/frame-render.js';
 
  definePageMeta({ layout: false });
 

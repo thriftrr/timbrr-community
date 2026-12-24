@@ -15,7 +15,7 @@
  // Socials are the site's own, from Site settings (FB-209), unless the block
  // predates the switch and has its own list. Icons, when on, go before the
  // address, the number and the email (FB-211).
- import { socialLinks } from '../../../schema/frames.js';
+ import { socialLinks } from '../../../schema/frame-render.js';
 
  const props = defineProps({ data: { type: Object, required: true } });
  // Empty fields aren't drawn, but one being typed into on the canvas stays.

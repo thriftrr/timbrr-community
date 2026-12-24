@@ -30,6 +30,9 @@
 import { createInsights } from '../../utils/insights-canvas.js';
  import { createCommentBadges } from '../../utils/comments-canvas.js';
  import { definitions } from '#timbrr/blocks';
+ import { checkOwnBlock, ownBlockDef } from '../../../schema/own-block.js';
+ // The blocks here draw unfilled data, so they get the full definitions (TbBlocks).
+ provide(BLOCK_DEFS_KEY, { definitions, checkOwnBlock, ownBlockDef });
 
  definePageMeta({ layout: false });
 

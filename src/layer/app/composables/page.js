@@ -54,7 +54,13 @@ export async function useTimbrrPage(path, { source = '', quiet = false } = {}) {
  // docs/members.md); the site's server decides what each may do.
  const gift = computed(() => (typeof route.query.gift === 'string' ? route.query.gift : undefined));
  const as = computed(() => (typeof route.query.as === 'string' ? route.query.as : undefined));
- const fetched = source ? useFetch(source, { retry: false }) : useFetch('/__timbrr/page', { query: { path: address, gift, as }, retry: false });
+ // A page read marked one visitor's (an A/B test, members-only content) keeps
+ // the whole page out of the page cache (server/utils/page-cache.js).
+ const ssrEvent = import.meta.server ? useRequestEvent() : null;
+ const onResponse = ({ response }) => {
+  if (ssrEvent && response.headers.get('x-timbrr-private')) ssrEvent.context.timbrrPrivate = true;
+ };
+ const fetched = source ? useFetch(source, { retry: false, onResponse }) : useFetch('/__timbrr/page', { query: { path: address, gift, as }, retry: false, onResponse });
 
  // The site as its header and footer draw it: { name, domain, nav, accent,
  // frame, details, search }. `frame` is the page's header and footer from
