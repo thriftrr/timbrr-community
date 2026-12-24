@@ -29,6 +29,7 @@ import securityHeaders from '../../modules/runtime/canvas-headers.js';
 const FRESH = 60; // seconds the epoch's copy is served as it is
 const KEEP = 7 * 86_400; // seconds the copy behind it stands, served while a fresh one is drawn
 export const RENDER_HEADER = 'x-timbrr-render';
+const REDRAW_AFTER = 50; // ms after a stale answer before its page is drawn again
 const NOT_PAGES = /^\/(?:__timbrr|_nuxt|_ipx|api|_payload)(?:\/|$)/i;
 
 // A query string of nothing but campaign tags (an ad's or an email's link)
@@ -92,7 +93,10 @@ export async function servePageFromCache(event) {
   if (!nonce) return undefined; // no policy to match: draw it instead
   html = html.replaceAll(`nonce="${drawnWith}"`, `nonce="${nonce}"`);
  }
- if (state === 'stale') event.waitUntil?.(redraw(event, page).catch((error) => console.error(`[timbrr] Couldn't redraw ${page.host}${page.path}: ${error.message}`)));
+ // The redraw waits a moment: drawing a page holds the isolate, and started
+ // at once it held up this very answer (a stale copy took ~330 ms more than a
+ // hit on 2026-12-24), so the visitor gets the copy first.
+ if (state === 'stale') event.waitUntil?.(new Promise((done) => setTimeout(done, REDRAW_AFTER)).then(() => redraw(event, page)).catch((error) => console.error(`[timbrr] Couldn't redraw ${page.host}${page.path}: ${error.message}`)));
  setResponseHeader(event, 'content-type', 'text/html;charset=utf-8');
  setResponseHeader(event, 'x-timbrr-cache', state);
  return html;
