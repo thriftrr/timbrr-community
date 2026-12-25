@@ -181,10 +181,13 @@
   const frameSize = parseFloat(getComputedStyle(root.value).getPropertyValue('--jk-frame')) || 24;
   const REST = 0.2;
   let lastStyle = '';
+  let cur = null; // where it is drawn: eased toward where the scroll says, so it glides, never jitters
+  let lastT = 0;
   const travel = (rects, t) => {
    const el = hyper.value;
    if (!el) return;
-   const vh = innerHeight, vw = innerWidth;
+   // the steady window height: innerHeight jumps as phone toolbars come and go
+   const vh = document.documentElement.clientHeight || innerHeight, vw = innerWidth;
    let s = 0, near = 0;
    for (let k = 1; k < rects.length; k++) {
     const u = (rects[k].top - vh / 2) / vh; // where this boundary is, in windows from the middle
@@ -201,11 +204,18 @@
    const x = A.x + (B.x - A.x) * f, y = A.y + (B.y - A.y) * f;
    const intro = canvas || reduce ? 0 : 1 - smooth(t / 2.6); // fully there for the first turn on load
    const o = REST + (1 - REST) * Math.max(smooth(near), intro);
-   const style = `${x.toFixed(1)},${y.toFixed(1)},${o.toFixed(3)}`;
+   const dt = Math.min(0.1, Math.max(0, t - lastT));
+   lastT = t;
+   const ease = reduce || !cur ? 1 : 1 - Math.pow(1 - 0.1, dt * 60); // the same easing at any frame rate
+   if (!cur) cur = { x, y, o };
+   cur.x += (x - cur.x) * ease;
+   cur.y += (y - cur.y) * ease;
+   cur.o += (o - cur.o) * ease;
+   const style = `${cur.x.toFixed(1)},${cur.y.toFixed(1)},${cur.o.toFixed(3)}`;
    if (style === lastStyle) return;
    lastStyle = style;
-   el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-   el.style.opacity = o.toFixed(3);
+   el.style.transform = `translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0)`;
+   el.style.opacity = cur.o.toFixed(3);
   };
 
   let raf = 0;
