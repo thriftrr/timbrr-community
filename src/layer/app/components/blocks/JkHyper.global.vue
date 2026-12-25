@@ -102,17 +102,17 @@
    camera.position.set(0, 0, 10);
    geo = new LineSegmentsGeometry();
    geo.setPositions(positions);
-   // On phones it sits behind the words, so it goes pale.
-   const ink = new THREE.Color(narrow ? '#b8b1a5' : '#0d0d0d');
-   const pink = new THREE.Color(narrow ? '#ffa3c3' : '#ff4f8b');
-   const grey = new THREE.Color(narrow ? '#d3cdc2' : '#a39e95');
+   // Full colour everywhere: how much it shows is the canvas's opacity.
+   const ink = new THREE.Color('#0d0d0d');
+   const pink = new THREE.Color('#ff4f8b');
+   const grey = new THREE.Color('#a39e95');
    const colors = new Float32Array(SEG * 6);
    E.forEach(([a, , b], e) => {
     const c = b === 3 ? grey : V[a][3] > 0 ? ink : pink;
     for (let s = 0; s < S; s++) colors.set([c.r, c.g, c.b, c.r, c.g, c.b], (e * S + s) * 6);
    });
    geo.setColors(colors);
-   mat = new LineMaterial({ linewidth: narrow ? 2 : 3.2, vertexColors: true, worldUnits: false });
+   mat = new LineMaterial({ linewidth: narrow ? 2.4 : 3.2, vertexColors: true, worldUnits: false });
    mesh = new LineSegments2(geo, mat);
    mesh.frustumCulled = false;
    mesh.scale.setScalar(narrow ? 0.72 : 0.74);
@@ -173,6 +173,41 @@
    readout.value = `${plane.value} ${((ang / Math.PI) % 2).toFixed(2)}π`;
   };
 
+  // Where it rests: top right in the first section, then left, right,
+  // left. It slides across as each boundary passes the middle of the
+  // window, and is only fully there while it slides; inside a section it
+  // stays faint behind the words.
+  const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const frameSize = parseFloat(getComputedStyle(root.value).getPropertyValue('--jk-frame')) || 24;
+  const REST = 0.2;
+  let lastStyle = '';
+  const travel = (rects, t) => {
+   const el = hyper.value;
+   if (!el) return;
+   const vh = innerHeight, vw = innerWidth;
+   let s = 0, near = 0;
+   for (let k = 1; k < rects.length; k++) {
+    const u = (rects[k].top - vh / 2) / vh; // where this boundary is, in windows from the middle
+    s += smooth((0.3 - u) / 0.6);
+    near = Math.max(near, 1 - Math.abs(u) / 0.4);
+   }
+   const w = el.clientWidth, h = el.clientHeight;
+   const hang = narrow ? w * 0.12 : 0; // on phones it may hang past the frame a little
+   const spot = (k) => ({
+    x: k % 2 ? frameSize - hang : vw - frameSize - w + hang,
+    y: k === 0 ? frameSize + vh * (narrow ? 0.05 : 0.06) : (vh - h) / 2,
+   });
+   const k = Math.floor(s), f = s - k, A = spot(k), B = spot(k + 1);
+   const x = A.x + (B.x - A.x) * f, y = A.y + (B.y - A.y) * f;
+   const intro = canvas || reduce ? 0 : 1 - smooth(t / 2.6); // fully there for the first turn on load
+   const o = REST + (1 - REST) * Math.max(smooth(near), intro);
+   const style = `${x.toFixed(1)},${y.toFixed(1)},${o.toFixed(3)}`;
+   if (style === lastStyle) return;
+   lastStyle = style;
+   el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+   el.style.opacity = o.toFixed(3);
+  };
+
   let raf = 0;
   const t0 = performance.now();
   const frame = (now) => {
@@ -185,8 +220,10 @@
     dirty = false;
    }
    const mid = innerHeight / 2;
-   const i = secs.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
+   const rects = secs.map((s) => s.getBoundingClientRect());
+   const i = rects.findIndex((r) => r.top <= mid && r.bottom > mid);
    if (i >= 0) sectionNo.value = `0${i + 1} / 0${secs.length}`;
+   if (!canvas) travel(rects, t);
    raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
@@ -339,8 +376,9 @@
  .jk-readout { font-variant-numeric: tabular-nums; }
 
  /* the object */
- .jk-hyper { position: fixed; top: calc(var(--jk-frame) + 24vh); right: var(--jk-frame); width: 46vw; height: calc(100vh - var(--jk-frame) * 2 - 24vh); height: calc(100svh - var(--jk-frame) * 2 - 24svh); z-index: 1; pointer-events: none; }
- .jk--canvas .jk-hyper { position: absolute; top: 24vh; right: 0; height: 76vh; }
+ /* placed by script: it travels from side to side between sections */
+ .jk-hyper { position: fixed; top: 0; left: 0; width: 44vw; height: min(72vh, 48vw); height: min(72svh, 48vw); z-index: 1; pointer-events: none; opacity: 0.2; transform: translate3d(calc(100vw - var(--jk-frame) - 100%), calc(var(--jk-frame) + 6vh), 0); will-change: transform, opacity; }
+ .jk--canvas .jk-hyper { position: absolute; top: 24vh; left: auto; right: 0; height: 60vh; transform: none; opacity: 0.2; }
 
  /* content */
  .jk-main { position: relative; z-index: 2; padding: var(--jk-frame); }
@@ -415,7 +453,7 @@
   .jk-fr { font-size: 7px; }
   .jk-fr-t,
   .jk-fr-b { padding: 0 18px; }
-  .jk-hyper { top: var(--jk-frame); left: var(--jk-frame); right: auto; width: calc(100vw - var(--jk-frame) * 2); /* a canvas won't stretch between left and right */ height: calc(100vh - var(--jk-frame) * 2); height: calc(100svh - var(--jk-frame) * 2); }
+  .jk-hyper { width: 82vw; height: 82vw; } /* a canvas won't stretch between left and right: always a set size */
   .jk-col { max-width: none; }
   .jk-hello { font-size: 21vw; }
   .jk-sec { padding: 72px var(--jk-gutter); }
