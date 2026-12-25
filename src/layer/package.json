@@ -14,15 +14,15 @@
   "tier": "community"
  },
  "dependencies": {
-  "@tiptap/core": "^3.34.0",
+  "@tiptap/core": "^3.35.3",
   "@tiptap/pm": "^3.32.0",
-  "@tiptap/starter-kit": "^3.34.0",
-  "html-to-image": "^1.11.13",
-  "rrweb": "^2.2.2",
+  "@tiptap/starter-kit": "^3.35.3",
+  "html-to-image": "^2.2.5",
+  "rrweb": "^2.4.1",
   "three": "^0.188.0",
   "zod": "^4.1.0"
  },
  "peerDependencies": {
-  "nuxt": "^4.0.0"
+  "nuxt": "^4.7.1"
  }
 }
