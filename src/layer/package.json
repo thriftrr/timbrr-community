@@ -19,6 +19,7 @@
   "@tiptap/starter-kit": "^3.34.0",
   "html-to-image": "^1.11.13",
   "rrweb": "^2.2.2",
+  "three": "^0.188.0",
   "zod": "^4.1.0"
  },
  "peerDependencies": {
