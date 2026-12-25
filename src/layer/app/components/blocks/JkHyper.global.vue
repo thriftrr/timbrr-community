@@ -3,10 +3,11 @@
  // black, a strict grid and a lot of nothing; one Memphis accent per
  // section. One tesseract, drawn with three.js in heavy black lines (the
  // cube at w = +1 in ink, at w = −1 in pink, the edges through w in grey),
- // sits fixed beside the words. The page's own scroll is its rotation
- // through the fourth dimension, and a twist through w (xy turned by an
- // angle that grows with w) bends its straight edges mid-page: it mutates
- // only while you move, and holds still when you stop.
+ // sits fixed beside the words. The page's own scroll is one clean
+ // rotation through the fourth dimension, in the YW or ZW plane (the
+ // block's choice): the inner cube swells and passes out through a face
+ // while the outer one shrinks in, edges always straight. Over the page it
+ // makes one full turn, and holds still when you stop.
  //
  // The scroll is the page's own; nothing is hijacked. On the studio's
  // canvas the frame is left out and the object sits in the block, so the
@@ -32,7 +33,8 @@
  const root = ref(null);
  const hyper = ref(null);
  const sectionNo = ref('01 / 04');
- const readout = ref('w 0.00π · twist 0.00');
+ const plane = computed(() => (props.data.turn === 'zw' ? 'zw' : 'yw'));
+ const readout = ref(`${plane.value} 0.00π`);
  const settled = ref(Boolean(canvas)); // the canvas shows everything at once
 
  let stop = () => {};
@@ -87,7 +89,7 @@
   for (let i = 0; i < 16; i++) V.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
   const E = []; // the 32 edges: corners one coordinate apart
   for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (j > i) E.push([i, j, b]); }
-  const S = 22; // each edge in pieces, so the twist can bend it
+  const S = 1; // one rotation and a perspective keep every edge straight
   const SEG = E.length * S;
   const positions = new Float32Array(SEG * 6);
 
@@ -96,7 +98,7 @@
   if (renderer) {
    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
    scene = new THREE.Scene();
-   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+   camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
    camera.position.set(0, 0, 10);
    geo = new LineSegmentsGeometry();
    geo.setPositions(positions);
@@ -125,6 +127,8 @@
    if (!w || !h) return;
    renderer.setSize(w, h, false);
    camera.aspect = w / h;
+   // fit the whole turn in the narrower side: tall phones step back
+   camera.position.z = 10 / Math.min(1, camera.aspect);
    camera.updateProjectionMatrix();
    mat.resolution.set(w, h);
    dirty = true;
@@ -135,21 +139,16 @@
   const easeOut = (x) => 1 - Math.pow(1 - x, 3);
   const place = (t) => {
    const intro = canvas || reduce ? 1 : easeOut(Math.min(1, t / 1.8)); // on load it turns once into place, then waits
-   const axw = p * Math.PI * 2 + (1 - intro) * Math.PI * 0.9;
-   const ayw = p * Math.PI * 0.75;
-   const azw = Math.sin(p * Math.PI) * 0.55;
-   const twist = Math.sin(p * Math.PI) * 1.35;
-   const cxw = Math.cos(axw), sxw = Math.sin(axw), cyw = Math.cos(ayw), syw = Math.sin(ayw), czw = Math.cos(azw), szw = Math.sin(azw);
-   const ax = 0.52 + p * 0.25, ay = 0.62 + p * 0.5; // a fixed, slightly isometric view
+   const ang = p * Math.PI * 2 + (1 - intro) * Math.PI * 0.9; // one full turn over the page
+   const ca = Math.cos(ang), sa = Math.sin(ang);
+   const zw = plane.value === 'zw';
+   const ax = 0.42, ay = 0.62; // a fixed, slightly isometric view; only w moves
    const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
-   const D = 3.1; // the corners reach |w| = 2 at most, so this never divides by nothing
+   const D = 3.1; // the corners reach |w| = √2 at most, so this never divides by nothing
    const pt = (x, y, z, w) => {
     let tx;
-    tx = x * cxw - w * sxw; w = x * sxw + w * cxw; x = tx;
-    tx = y * cyw - w * syw; w = y * syw + w * cyw; y = tx;
-    tx = z * czw - w * szw; w = z * szw + w * czw; z = tx;
-    const k = twist * w, ck = Math.cos(k), sk = Math.sin(k);
-    tx = x * ck - y * sk; y = x * sk + y * ck; x = tx;
+    if (zw) { tx = z * ca - w * sa; w = z * sa + w * ca; z = tx; }
+    else { tx = y * ca - w * sa; w = y * sa + w * ca; y = tx; }
     const f = D / (D - w); // perspective from the fourth dimension
     x *= f; y *= f; z *= f;
     tx = x * cy + z * sy; z = -x * sy + z * cy; x = tx;
@@ -171,7 +170,7 @@
    const buf = geo.attributes.instanceStart.data;
    buf.array.set(positions);
    buf.needsUpdate = true;
-   readout.value = `w ${((axw / Math.PI) % 2).toFixed(2)}π · twist ${twist.toFixed(2)}`;
+   readout.value = `${plane.value} ${((ang / Math.PI) % 2).toFixed(2)}π`;
   };
 
   let raf = 0;
@@ -340,7 +339,7 @@
  .jk-readout { font-variant-numeric: tabular-nums; }
 
  /* the object */
- .jk-hyper { position: fixed; top: calc(var(--jk-frame) + 24vh); right: var(--jk-frame); width: 46vw; height: calc(100vh - var(--jk-frame) * 2 - 24vh); z-index: 1; pointer-events: none; }
+ .jk-hyper { position: fixed; top: calc(var(--jk-frame) + 24vh); right: var(--jk-frame); width: 46vw; height: calc(100vh - var(--jk-frame) * 2 - 24vh); height: calc(100svh - var(--jk-frame) * 2 - 24svh); z-index: 1; pointer-events: none; }
  .jk--canvas .jk-hyper { position: absolute; top: 24vh; right: 0; height: 76vh; }
 
  /* content */
@@ -416,7 +415,7 @@
   .jk-fr { font-size: 7px; }
   .jk-fr-t,
   .jk-fr-b { padding: 0 18px; }
-  .jk-hyper { top: var(--jk-frame); left: var(--jk-frame); right: var(--jk-frame); width: auto; height: calc(100vh - var(--jk-frame) * 2); }
+  .jk-hyper { top: var(--jk-frame); left: var(--jk-frame); right: var(--jk-frame); width: auto; height: calc(100vh - var(--jk-frame) * 2); height: calc(100svh - var(--jk-frame) * 2); }
   .jk-col { max-width: none; }
   .jk-hello { font-size: 21vw; }
   .jk-sec { padding: 72px var(--jk-gutter); }
