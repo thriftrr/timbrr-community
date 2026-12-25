@@ -103,9 +103,9 @@
    geo = new LineSegmentsGeometry();
    geo.setPositions(positions);
    // On phones it sits behind the words, so it goes pale.
-   const ink = new THREE.Color(narrow ? '#cdc8be' : '#0d0d0d');
-   const pink = new THREE.Color(narrow ? '#ffc4d8' : '#ff4f8b');
-   const grey = new THREE.Color(narrow ? '#e0dbd1' : '#a39e95');
+   const ink = new THREE.Color(narrow ? '#b8b1a5' : '#0d0d0d');
+   const pink = new THREE.Color(narrow ? '#ffa3c3' : '#ff4f8b');
+   const grey = new THREE.Color(narrow ? '#d3cdc2' : '#a39e95');
    const colors = new Float32Array(SEG * 6);
    E.forEach(([a, , b], e) => {
     const c = b === 3 ? grey : V[a][3] > 0 ? ink : pink;
@@ -415,7 +415,7 @@
   .jk-fr { font-size: 7px; }
   .jk-fr-t,
   .jk-fr-b { padding: 0 18px; }
-  .jk-hyper { top: var(--jk-frame); left: var(--jk-frame); right: var(--jk-frame); width: auto; height: calc(100vh - var(--jk-frame) * 2); height: calc(100svh - var(--jk-frame) * 2); }
+  .jk-hyper { top: var(--jk-frame); left: var(--jk-frame); right: auto; width: calc(100vw - var(--jk-frame) * 2); /* a canvas won't stretch between left and right */ height: calc(100vh - var(--jk-frame) * 2); height: calc(100svh - var(--jk-frame) * 2); }
   .jk-col { max-width: none; }
   .jk-hello { font-size: 21vw; }
   .jk-sec { padding: 72px var(--jk-gutter); }
