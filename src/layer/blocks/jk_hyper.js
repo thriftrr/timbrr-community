@@ -5,9 +5,9 @@ import { defineBlock } from '../schema/define.js';
 // (jonknoll.dev). Stillness first: brutalist paper, black, a strict grid
 // and a lot of nothing, with one small Memphis accent per section. One 4D
 // object, a tesseract drawn with three.js, sits fixed beside the words; the
-// page's scroll IS its rotation through the fourth dimension, and a twist
-// through w bends its edges, so it mutates only while you move and stops
-// when you stop. A still 24px frame holds it all.
+// page's scroll IS one clean rotation through the fourth dimension (in the
+// YW or ZW plane, edges always straight), so it turns only while you move
+// and stops when you stop. A still 24px frame holds it all.
 //
 // One block per page, alone: it fixes its frame and the object to the
 // window. On the studio's canvas the frame and the object stay in the
@@ -29,6 +29,7 @@ export default defineBlock({
  schema: z.object({
   frame_left: text(60, 'Jon Knoll'),
   frame_right: text(60, 'Web developer · Est. 2016'),
+  turn: z.enum(['yw', 'zw']).default('yw'),
   hero_label: text(60, '01 · Hello'),
   hero_hello: text(10, 'Hello'),
   hero_name: text(60, "I'm Jon Knoll."),
@@ -73,6 +74,7 @@ export default defineBlock({
  fields: [
   { key: 'frame_left', label: 'Frame, top left', widget: 'text' },
   { key: 'frame_right', label: 'Frame, top right', widget: 'text' },
+  { key: 'turn', label: 'The object turns through', widget: 'select', options: [{ label: 'YW: its top and bottom pass through each other', value: 'yw' }, { label: 'ZW: its front and back pass through each other', value: 'zw' }] },
   { section: '01 · Hello', key: 'hero_label', label: 'Label', widget: 'text', inline: true },
   { section: '01 · Hello', key: 'hero_hello', label: 'Greeting', widget: 'text', help: 'The giant word. A pink square follows it.' },
   { section: '01 · Hello', key: 'hero_name', label: 'Name line', widget: 'text', inline: true },
