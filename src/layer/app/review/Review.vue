@@ -299,15 +299,38 @@
   if (!commenting.value || composer.value || fromUs(event)) return void (hover.value = null);
   hover.value = blockBox(event.target);
  }
+ // A finger (or pencil) places its pin when it lifts, not on click: iOS Safari
+ // sends no click for a tap on plain text or a picture, only on links, buttons
+ // and the like. A tap that moved is a scroll; a click that follows a tap is
+ // only swallowed, so one tap is one pin.
+ const TAP_SLOP = 10;
+ let tap = null;
+ let tappedAt = 0;
  function swallow(event) {
   if (!commenting.value || fromUs(event)) return;
+  if (event.type === 'pointerdown') tap = event.pointerType === 'mouse' ? null : { id: event.pointerId, x: event.clientX, y: event.clientY };
   event.preventDefault();
   event.stopPropagation();
  }
+ function onTapUp(event) {
+  const down = tap;
+  tap = null;
+  if (!down || down.id !== event.pointerId || !commenting.value || fromUs(event)) return;
+  if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > TAP_SLOP) return;
+  event.preventDefault();
+  event.stopPropagation();
+  tappedAt = Date.now();
+  place(event);
+ }
+ const forgetTap = () => (tap = null);
  function onClick(event) {
   if (!commenting.value || fromUs(event)) return;
   event.preventDefault();
   event.stopPropagation();
+  if (Date.now() - tappedAt < 800) return;
+  place(event);
+ }
+ function place(event) {
   if (state.value !== 'ready') return;
   const anchor = anchorAt(event.target, event.clientX, event.clientY);
   if (!anchor) return;
@@ -493,6 +516,8 @@
   }
   document.addEventListener('pointermove', onMove, true);
   document.addEventListener('pointerdown', swallow, true);
+  document.addEventListener('pointerup', onTapUp, true);
+  document.addEventListener('pointercancel', forgetTap, true);
   document.addEventListener('mousedown', swallow, true);
   document.addEventListener('click', onClick, true);
   document.addEventListener('keydown', onKey);
@@ -514,6 +539,8 @@
   barWatcher?.disconnect();
   document.removeEventListener('pointermove', onMove, true);
   document.removeEventListener('pointerdown', swallow, true);
+  document.removeEventListener('pointerup', onTapUp, true);
+  document.removeEventListener('pointercancel', forgetTap, true);
   document.removeEventListener('mousedown', swallow, true);
   document.removeEventListener('click', onClick, true);
   document.removeEventListener('keydown', onKey);
