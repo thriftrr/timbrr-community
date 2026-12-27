@@ -54,7 +54,7 @@ ok(/method !== 'GET' && !sameOrigin\(event\)/.test(live), 'live edit: writes mus
 ok(/authorization: `Bearer \$\{token\}`/.test(live) && !/set-cookie/i.test(live), 'live edit: the token goes on from the cookie, never back');
 // The page's blocks are only editable while the overlay says Edit, and only the overlay (a preview's own chunk) can.
 const page = read('app/components/TbPageView.vue');
-ok(/const editing = computed\(\(\) => liveEdit\.on/.test(page) && /<TbLiveEditHost v-if="editing"/.test(page), 'the page edits only in Edit mode');
+ok(/const editing = computed\(\(\) => liveEdit\.on/.test(page) && /<(Lazy)?TbLiveEditHost v-if="editing"/.test(page), 'the page edits only in Edit mode');
 // Every page that draws a published page does it through TbPageView,
 // so none can lose Edit: the starter's own index.vue wins for / and drew
 // its own copy without it, so the home page never became editable (TIM-89).
@@ -108,6 +108,7 @@ ok(/if \(!viewer\.canEdit\) return;/.test(read('app/review/live.js')), 'Edit onl
  ok(/\.rv\.is-phone\.has-sheet \.rv-bar[^{]*\{\s*display: none;/.test(css), 'the toolbar steps aside for a sheet on a phone');
  ok(/sheetUp = computed\(\(\) => phone\.value && Boolean\(composer\.value \|\| current\.value \|\| side\.value \|\| moreOpen\.value \|\| review\.panel\)\)/.test(vue), 'every sheet counts: composer, thread, list, More, a panel');
  ok(/\.rv\.is-phone \.rv-sheet, \.rv\.is-phone \.rv-panel\.is-sheet \{[^}]*bottom: var\(--rv-below, 0px\) !important;[^}]*max-height: calc\(var\(--rv-vh, 100vh\) \* \.75\)/.test(css), 'sheets sit on what the keyboard and the browser leave, at most three quarters of it');
+ ok(/document\.addEventListener\('pointerup', onTapUp, true\)/.test(vue) && /function onTapUp\(event\)[\s\S]{0,400}place\(event\)/.test(vue) && /Date\.now\(\) - tappedAt < 800\) return;\s*place\(event\)/.test(vue), 'a tap places its pin on pointerup (iOS sends no click on plain text), and its click is only swallowed');
  ok(/visualViewport\?\.addEventListener\('resize', onWindowResize\)/.test(vue) && /viewport\.below = /.test(vue), 'the visible part of the window is followed (visualViewport)');
  ok(/corner\.top \+ viewport\.top/.test(vue) && /viewport\.height - safeBottom\.value/.test(vue), "the bar sits in the visible part, above the home bar's safe area");
  ok(/\.rv\.is-phone \.rv-bar \{[^}]*flex-wrap: nowrap/.test(css) && !/\.rv\.is-phone \.rv-bar \{[^}]*flex-wrap: wrap/.test(css), "a phone's bar is one row");
