@@ -16,7 +16,7 @@
 
 <style>
  .or-cta__in { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
- .or-cta__mark { height: 64px; width: auto; }
+ .or-cta__mark { height: calc(64 * var(--or-u)); width: auto; }
  .or-cta__title { max-width: 18ch; }
  .or-cta__lead { max-width: 44ch; }
  .or-cta .or-buttons { justify-content: center; margin-top: 6px; }

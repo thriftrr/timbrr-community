@@ -103,10 +103,10 @@ export const toneField = {
  label: 'Background',
  widget: 'buttons',
  options: [
-  { label: 'Linen', value: 'ground' },
-  { label: 'Pine', value: 'surface' },
-  { label: 'Sage', value: 'sage' },
-  { label: 'Leaf', value: 'dark' },
+  { label: 'Page', value: 'ground' },
+  { label: 'Soft band', value: 'surface' },
+  { label: 'Brand tint', value: 'sage' },
+  { label: 'Dark band', value: 'dark' },
  ],
 };
 

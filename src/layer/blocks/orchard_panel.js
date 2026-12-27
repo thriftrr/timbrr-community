@@ -31,7 +31,7 @@ export default defineBlock({
  fields: [
   ...headFields,
   buttonsField(),
-  { key: 'look', label: 'Look', widget: 'buttons', options: [{ label: 'Honey', value: 'honey' }, { label: 'Leaf', value: 'dark' }] },
+  { key: 'look', label: 'Look', widget: 'buttons', options: [{ label: 'Highlight', value: 'honey' }, { label: 'Dark band', value: 'dark' }] },
   { key: 'side', label: 'Beside the words', widget: 'buttons', options: [{ label: 'A verse', value: 'verse' }, { label: 'A card', value: 'card' }, { label: 'Nothing', value: 'none' }] },
   { key: 'quote', label: 'Verse', widget: 'textarea', inline: true, when: { side: 'verse' } },
   { key: 'ref', label: 'Reference', widget: 'text', inline: true, when: { side: 'verse' } },

@@ -37,20 +37,20 @@
   padding: clamp(24px, 4vw, 40px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: #fff;
-  box-shadow: 0 30px 60px -40px rgb(30 42 34 / 0.35);
+  background: var(--color-ground);
+  box-shadow: var(--or-lift);
  }
 
  .or-formsec__empty { margin: 0; color: var(--color-muted); }
 
  /* The shared form, in The Orchard's fields and buttons. */
  .or-formsec .tb-form__label { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
- .or-formsec .tb-form__control { min-height: 52px; padding: 13px 16px; border: 1.5px solid var(--color-line); border-radius: 12px; background: #fff; font-size: 17px; }
+ .or-formsec .tb-form__control { min-height: 52px; padding: 13px 16px; border: 1.5px solid var(--color-line); border-radius: calc(var(--radius-md) * 0.86); background: var(--color-ground); font-size: calc(17 * var(--or-u)); }
  .or-formsec .tb-form__control:hover { border-color: var(--color-muted); }
  .or-formsec .tb-form__control:focus { border-color: var(--color-leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-honey) 45%, transparent); outline: none; }
  .or-formsec .tb-form__option { border-radius: var(--radius-pill); }
  .or-formsec .tb-form__option.is-on { border-color: var(--color-leaf); background: var(--color-sage); }
- .or-formsec .tb-form__submit { min-height: 52px; padding: 0 28px; border-radius: var(--radius-pill); background: var(--color-leaf); border-color: var(--color-leaf); color: var(--color-on-dark); font-size: var(--text-sm); font-weight: 600; }
+ .or-formsec .tb-form__submit { min-height: 52px; padding: 0 28px; border-radius: var(--radius-pill); background: var(--color-leaf); border-color: var(--color-leaf); color: var(--color-on-leaf); font-size: var(--text-sm); font-weight: 600; }
  .or-formsec .tb-form__submit:hover { background: var(--color-leaf-deep); }
 
  @media (max-width: 900px) {

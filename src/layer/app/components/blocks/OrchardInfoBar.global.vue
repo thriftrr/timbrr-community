@@ -13,7 +13,7 @@
 </template>
 
 <style>
- .or-infobar { padding-bottom: clamp(40px, 6vw, 64px); }
+ .or-infobar { padding-bottom: calc(clamp(40px, 6vw, 64px) * var(--or-space)); }
 
  .or-infobar__in {
   margin: 0;

@@ -9,10 +9,17 @@
  // .or-term and .or-sr. Attributes fall through to the root, so the look
  // classes and the anchor TbBlockScope hands a block land here.
  //
+ // Everything here reads the site's brand (utils/brand.js), so another brand
+ // restyles every orchard_* block: colors are brand colors or mixes of them,
+ // sizes scale from the brand's body size and heading size, corners from its
+ // corners, section room from its spacing, shadows from its shadow, and the
+ // label lines use its label font. Nothing is the church's own value.
+ //
  // The brand loads its heading font upright; the blocks set one phrase of a
- // heading in the italic (.or-em), so the kit asks for that face itself.
+ // heading in the italic (.or-em), so the kit asks for that font's italic.
  defineProps({ tag: { type: String, default: 'section' } });
- useHead({ link: [{ key: 'orchard-italic', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400..600&display=swap' }] });
+ const site = useTimbrrSite();
+ useHead({ link: () => { const href = brandItalicHref(site?.value?.brand); return href ? [{ key: 'orchard-italic', rel: 'stylesheet', href }] : []; } });
 </script>
 
 <template>
@@ -21,43 +28,62 @@
 
 <style>
 .or {
- /* The Orchard's tokens (Doop names, so the canvas and the code read alike). */
+ /* The Orchard's tokens (Doop names, so the canvas and the code read alike),
+    every one from the brand. Leaf is the brand color, evening leaf the dark
+    band, honey the highlight; sage is a whisper of the brand color in the
+    page, honey-soft a wash of the highlight. */
  --color-ground: var(--site-bg);
  --color-surface: var(--site-surface);
  --color-line: var(--site-border);
  --color-ink: var(--site-heading);
  --color-body: var(--site-body);
  --color-muted: var(--site-muted);
+ --color-eyebrow: var(--site-eyebrow);
  --color-leaf: var(--site-accent);
+ --color-on-leaf: var(--site-accent-ink);
  --color-leaf-deep: var(--site-dark);
  --color-on-dark: var(--site-dark-ink);
- --color-sage: #e3e9dc;
- --color-honey: #e3a73b;
- --color-honey-soft: #f6e3b8;
- --color-apple: #b23a2e;
+ --color-honey: var(--site-highlight);
+ --color-sage: color-mix(in srgb, var(--site-accent) 11%, var(--site-bg));
+ --color-honey-soft: color-mix(in srgb, var(--site-highlight) 30%, var(--site-bg));
+ /* See-through layers on a dark band: the band's own text color, thinned. */
+ --color-veil: color-mix(in srgb, var(--site-dark-ink) 8%, transparent);
+ --color-veil-line: color-mix(in srgb, var(--site-dark-ink) 16%, transparent);
 
  --font-display: var(--site-font-display);
  --font-body: var(--site-font-body);
+ --font-label: var(--site-font-mono);
 
- --text-xs: 13px;
- --text-sm: 15px;
- --text-base: 18px;
- --text-lg: 21px;
- --text-h4: 24px;
- --text-h3: 30px;
- --text-h2: clamp(32px, 4.2vw, 44px);
- --text-h1: clamp(40px, 5.4vw, 60px);
- --text-display: clamp(44px, 6vw, 68px);
+ /* Type: one unit is a pixel at an 18px body (the design's), so every size
+    follows the brand's body size; headings also follow its heading size. */
+ --or-u: calc(var(--site-text-size) / 18);
+ --or-hu: calc(var(--or-u) * var(--site-heading-scale));
+ --or-heading-weight: var(--site-heading-weight);
+ --or-heading-strong: min(900, calc(var(--site-heading-weight) + 100));
+ --or-heading-tracking: var(--site-heading-tracking);
 
- --radius-sm: 6px;
- --radius-md: 14px;
- --radius-lg: clamp(20px, 2.4vw, 28px);
- --radius-pill: 999px;
+ --text-xs: calc(13 * var(--or-u));
+ --text-sm: calc(15 * var(--or-u));
+ --text-base: var(--site-text-size);
+ --text-lg: calc(21 * var(--or-u));
+ --text-h4: calc(24 * var(--or-hu));
+ --text-h3: calc(30 * var(--or-hu));
+ --text-h2: clamp(calc(32 * var(--or-hu)), calc(4.2vw * var(--site-heading-scale)), calc(44 * var(--or-hu)));
+ --text-h1: clamp(calc(40 * var(--or-hu)), calc(5.4vw * var(--site-heading-scale)), calc(60 * var(--or-hu)));
+ --text-display: clamp(calc(44 * var(--or-hu)), calc(6vw * var(--site-heading-scale)), calc(68 * var(--or-hu)));
+
+ /* Corners: md is the brand's corners; the rest are in proportion. Pills
+    and other control shapes are the brand's button corners. */
+ --radius-sm: calc(var(--site-radius) * 0.43);
+ --radius-md: var(--site-radius);
+ --radius-lg: clamp(calc(var(--site-radius) * 1.43), 2.4vw, calc(var(--site-radius) * 2));
+ --radius-pill: var(--site-control-radius);
 
  --or-wrap: min(var(--site-max), 100% - 2 * var(--or-gutter));
  --or-gutter: clamp(20px, 3vw, 32px);
- --or-section: clamp(64px, 9vw, 96px);
- --or-lift: 0 24px 48px -28px rgb(30 42 34 / 0.45);
+ --or-space: var(--site-space-scale);
+ --or-section: calc(clamp(64px, 9vw, 96px) * var(--or-space));
+ --or-lift: var(--site-shadow);
 }
 
 .or {
@@ -96,12 +122,12 @@
  display: inline-flex;
  align-items: center;
  gap: 10px;
- font-family: var(--font-body);
+ font-family: var(--font-label);
  font-size: var(--text-xs);
  font-weight: 600;
  letter-spacing: 0.14em;
  text-transform: uppercase;
- color: var(--color-leaf);
+ color: var(--color-eyebrow);
 }
 
 .or-eyebrow::before {
@@ -119,15 +145,15 @@
 .or-h3 {
  margin: 0;
  font-family: var(--font-display);
- font-weight: 500;
- letter-spacing: -0.02em;
+ font-weight: var(--or-heading-weight);
+ letter-spacing: var(--or-heading-tracking);
  color: var(--color-ink);
  text-wrap: balance;
 }
 
 .or-h1 { font-size: var(--text-h1); line-height: 1.05; }
 .or-h2 { font-size: var(--text-h2); line-height: 1.1; }
-.or-h3 { font-size: var(--text-h4); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.or-h3 { font-size: var(--text-h4); line-height: 1.2; font-weight: var(--or-heading-strong); letter-spacing: calc(var(--or-heading-tracking) / 2); }
 
 .or-h1 em,
 .or-h2 em,
@@ -162,7 +188,7 @@
  border-radius: var(--radius-pill);
  background: var(--color-sage);
  color: var(--color-leaf-deep);
- font-size: 14px;
+ font-size: calc(14 * var(--or-u));
  font-weight: 500;
  line-height: 1.3;
 }
@@ -226,7 +252,7 @@
 .or-btn--solid {
  background-color: var(--color-leaf);
  border-color: var(--color-leaf);
- color: var(--color-on-dark);
+ color: var(--color-on-leaf);
 }
 
 .or-buttons .tb-button--solid:hover,
@@ -266,8 +292,8 @@
 
 .or-buttons .tb-button svg,
 .or-link svg {
- width: 18px;
- height: 18px;
+ width: calc(18 * var(--or-u));
+ height: calc(18 * var(--or-u));
 }
 
 /* On dark: the solid button turns linen, the outline turns linen. */
@@ -282,7 +308,7 @@
  color: var(--color-on-dark);
 }
 
-[data-tone='dark'] .or-buttons .tb-button--outline:hover { background-color: rgb(255 255 255 / 0.08); }
+[data-tone='dark'] .or-buttons .tb-button--outline:hover { background-color: var(--color-veil); }
 [data-tone='dark'] .or-buttons .tb-button--text,
 [data-tone='dark'] .or-link { color: var(--color-on-dark); }
 
@@ -320,17 +346,18 @@
 .or-st__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 
 .or-st__label {
- font-size: 12px;
+ font-family: var(--font-label);
+ font-size: calc(12 * var(--or-u));
  font-weight: 600;
  letter-spacing: 0.14em;
  text-transform: uppercase;
  color: var(--color-muted);
 }
 
-.or-st__value { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--color-ink); }
+.or-st__value { font-size: calc(17 * var(--or-u)); font-weight: 600; line-height: 1.35; color: var(--color-ink); }
 .or-st__note { font-size: var(--text-sm); color: var(--color-muted); }
 
-[data-tone='dark'] .or-st__icon { background: rgb(255 255 255 / 0.1); color: var(--color-honey); }
+[data-tone='dark'] .or-st__icon { background: var(--color-veil); color: var(--color-honey); }
 [data-tone='dark'] .or-st__value { color: var(--color-on-dark); }
 [data-tone='dark'] .or-st__label,
 [data-tone='dark'] .or-st__note { color: var(--color-on-dark); opacity: 0.8; }
@@ -358,9 +385,10 @@
  text-wrap: pretty;
 }
 
-.or-verse[data-size='lg'] .or-verse__q { font-size: clamp(24px, 3vw, 32px); line-height: 1.3; }
+.or-verse[data-size='lg'] .or-verse__q { font-size: clamp(calc(24 * var(--or-hu)), calc(3vw * var(--site-heading-scale)), calc(32 * var(--or-hu))); line-height: 1.3; }
 
 .or-verse__ref {
+ font-family: var(--font-label);
  font-size: var(--text-sm);
  font-weight: 600;
  letter-spacing: 0.08em;
@@ -390,18 +418,18 @@
  background: var(--color-ground);
 }
 
-.or-term__seed { display: block; width: 36px; height: 36px; margin-bottom: 6px; border-radius: 50% 50% 50% 6px; background: var(--color-sage); }
+.or-term__seed { display: block; width: 36px; height: 36px; margin-bottom: 6px; border-radius: 50% 50% 50% var(--radius-sm); background: var(--color-sage); }
 .or-term[data-look='tile'] .or-term__t,
-.or-term[data-look='dark'] .or-term__t { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.2; color: var(--color-ink); }
-.or-term[data-look='tile'] .or-term__d { margin: 0; font-size: 16px; line-height: 1.6; color: var(--color-body); }
+.or-term[data-look='dark'] .or-term__t { margin: 0; font-family: var(--font-display); font-size: var(--text-h4); font-weight: var(--or-heading-strong); line-height: 1.2; color: var(--color-ink); }
+.or-term[data-look='tile'] .or-term__d { margin: 0; font-size: calc(16 * var(--or-u)); line-height: 1.6; color: var(--color-body); }
 
 .or-term[data-look='dark'] { border-color: transparent; background: var(--color-leaf-deep); }
 .or-term[data-look='dark'] .or-term__seed { background: var(--color-honey); }
 .or-term[data-look='dark'] .or-term__t { color: var(--color-on-dark); }
-.or-term[data-look='dark'] .or-term__d { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 21px; line-height: 1.35; color: var(--color-on-dark); }
+.or-term[data-look='dark'] .or-term__d { margin: 0; font-family: var(--font-display); font-style: italic; font-size: calc(21 * var(--or-hu)); line-height: 1.35; color: var(--color-on-dark); }
 
 .or-term[data-look='row'] { display: flex; flex-direction: column; gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--color-line); }
-.or-term[data-look='row'] .or-term__t { font-size: 17px; font-weight: 600; color: var(--color-ink); }
+.or-term[data-look='row'] .or-term__t { font-size: calc(17 * var(--or-u)); font-weight: 600; color: var(--color-ink); }
 .or-term[data-look='row'] .or-term__d { font-size: var(--text-sm); color: var(--color-muted); }
 
 .or-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -16,9 +16,9 @@
 </template>
 
 <style>
- .or-verseband { padding-block: clamp(48px, 7vw, 64px); }
+ .or-verseband { padding-block: calc(clamp(48px, 7vw, 64px) * var(--or-space)); }
  .or-verseband__in { display: grid; grid-template-columns: 220px 1fr; gap: 48px; align-items: center; }
- .or-verseband__label { margin: 0; max-width: 14ch; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-leaf); }
+ .or-verseband__label { margin: 0; max-width: 14ch; font-family: var(--font-label); font-size: calc(12 * var(--or-u)); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-eyebrow); }
  .or-verseband[data-tone='dark'] .or-verseband__label { color: var(--color-honey); }
  .or-verseband .or-verse { color: var(--color-ink); }
  .or-verseband[data-tone='dark'] .or-verse { color: var(--color-on-dark); }

@@ -112,14 +112,14 @@
   justify-content: center;
   width: 64px;
   height: 68px;
-  border-radius: 12px;
+  border-radius: calc(var(--radius-md) * 0.86);
   background: var(--color-surface);
  }
 
  .or-events[data-tone='surface'] .or-ev__date { background: var(--color-ground); }
 
- .or-ev__mon { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-leaf); }
- .or-ev__day { font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1; }
+ .or-ev__mon { font-family: var(--font-label); font-size: calc(12 * var(--or-u)); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-eyebrow); }
+ .or-ev__day { font-family: var(--font-display); font-size: calc(28 * var(--or-hu)); font-weight: var(--or-heading-strong); line-height: 1; }
  .or-ev__main { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
  .or-ev__title { font-size: var(--text-base); font-weight: 600; }
  .or-ev__meta { font-size: var(--text-sm); color: var(--color-muted); }
@@ -129,7 +129,7 @@
 
  .or-events__empty { margin: 0; padding: 22px 24px; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-body); }
 
- .or-events__wk { margin: 36px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
+ .or-events__wk { margin: 36px 0 0; font-family: var(--font-label); font-size: calc(12 * var(--or-u)); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-muted); }
  .or-events__weekly { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
 
 

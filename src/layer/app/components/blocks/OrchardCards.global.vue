@@ -91,7 +91,7 @@
   transition: transform 0.2s, box-shadow 0.2s;
  }
 
- .or-card:has(.or-card__hit):hover { transform: translateY(-3px); box-shadow: 0 14px 30px -18px rgb(30 42 34 / 0.35); }
+ .or-card:has(.or-card__hit):hover { transform: translateY(-3px); box-shadow: var(--or-lift); }
 
  .or-card__media { aspect-ratio: 3 / 2; overflow: hidden; background: var(--color-surface); }
  .or-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
