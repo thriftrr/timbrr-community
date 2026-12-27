@@ -31,8 +31,8 @@
   padding: 22px 0;
   cursor: pointer;
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
+  font-size: calc(22 * var(--or-hu));
+  font-weight: var(--or-heading-weight);
   line-height: 1.3;
   color: var(--color-ink);
  }
@@ -49,7 +49,7 @@
 
  @media (max-width: 860px) {
   .or-faq__in { grid-template-columns: 1fr; }
-  .or-faq__q { font-size: 20px; }
+  .or-faq__q { font-size: calc(20 * var(--or-hu)); }
   .or-faq__a { padding-right: 0; }
  }
 </style>

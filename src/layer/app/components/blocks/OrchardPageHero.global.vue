@@ -16,7 +16,7 @@
 </template>
 
 <style>
- .or-phero { padding-block: clamp(40px, 7vw, 72px) clamp(48px, 7vw, 80px); }
+ .or-phero { padding-block: calc(clamp(40px, 7vw, 72px) * var(--or-space)) calc(clamp(48px, 7vw, 80px) * var(--or-space)); }
 
  .or-phero__in { display: grid; gap: clamp(32px, 5vw, 64px); align-items: center; }
 

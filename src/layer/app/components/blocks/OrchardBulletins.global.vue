@@ -58,7 +58,7 @@
  .or-bulletins__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-sage); color: var(--color-leaf); }
  .or-bulletins__icon svg { width: 26px; height: 26px; }
  .or-bulletins__main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
- .or-bulletins__date { font-family: var(--font-display); font-size: 24px; font-weight: 600; }
+ .or-bulletins__date { font-family: var(--font-display); font-size: var(--text-h4); font-weight: var(--or-heading-strong); }
 
  .or-bulletins__list { margin: 20px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 20px; }
  .or-bulletins__list a { display: block; padding: 12px 0; border-bottom: 1px solid var(--color-line); color: var(--color-leaf); font-weight: 500; text-decoration: none; }

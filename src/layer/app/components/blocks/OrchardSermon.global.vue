@@ -65,14 +65,14 @@
   border-radius: var(--radius-lg);
   color: var(--color-on-dark);
   text-decoration: none;
-  background: rgb(255 255 255 / 0.06);
+  background: var(--color-veil);
  }
 
  .or-sermon__photo,
  .or-sermon__photo > * { position: absolute; inset: 0; width: 100%; height: 100%; }
  .or-sermon__photo img { width: 100%; height: 100%; object-fit: cover; }
 
- .or-sermon__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(29 61 41 / 0) 40%, rgb(29 61 41 / 0.88)); }
+ .or-sermon__shade { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--color-leaf-deep) 0%, transparent) 40%, color-mix(in srgb, var(--color-leaf-deep) 88%, transparent)); }
 
  .or-sermon__play {
   position: absolute;
@@ -84,7 +84,7 @@
   height: 84px;
   border-radius: 50%;
   background: var(--color-honey);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  box-shadow: var(--or-lift);
   transform: translate(-50%, -50%);
   transition: transform 0.2s;
  }
@@ -94,9 +94,9 @@
 
  .or-sermon__cap { position: absolute; left: 28px; right: 28px; bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
  .or-sermon__cap > span:first-child { display: flex; flex-direction: column; gap: 4px; }
- .or-sermon__label { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-honey); }
- .or-sermon__title { font-family: var(--font-display); font-size: 26px; line-height: 1.2; }
- .or-sermon__who { font-size: 14px; opacity: 0.9; text-align: right; }
+ .or-sermon__label { font-family: var(--font-label); font-size: calc(12 * var(--or-u)); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-honey); }
+ .or-sermon__title { font-family: var(--font-display); font-weight: var(--or-heading-weight); font-size: calc(26 * var(--or-hu)); line-height: 1.2; }
+ .or-sermon__who { font-size: calc(14 * var(--or-u)); opacity: 0.9; text-align: right; }
 
  @media (max-width: 900px) {
   .or-sermon__in { grid-template-columns: 1fr; }
@@ -105,7 +105,7 @@
  @media (max-width: 560px) {
   .or-sermon__play { width: 64px; height: 64px; }
   .or-sermon__cap { left: 18px; right: 18px; bottom: 16px; }
-  .or-sermon__title { font-size: 21px; }
+  .or-sermon__title { font-size: calc(21 * var(--or-hu)); }
   .or-sermon__who { display: none; }
  }
 </style>

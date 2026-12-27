@@ -56,12 +56,12 @@
   width: 52px;
   height: 52px;
   margin-bottom: 6px;
-  border-radius: 50% 50% 50% 8px;
+  border-radius: 50% 50% 50% var(--radius-sm);
   background: var(--color-leaf);
-  color: var(--color-on-dark);
+  color: var(--color-on-leaf);
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
+  font-size: var(--text-h4);
+  font-weight: var(--or-heading-strong);
   box-shadow: 0 0 0 6px var(--or-step-ring, var(--color-ground));
  }
 
@@ -72,11 +72,12 @@
 
  .or-step__when {
   margin: 0;
-  font-size: 13px;
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-leaf);
+  color: var(--color-eyebrow);
  }
 
  .or-steps[data-tone='dark'] .or-step__when { color: var(--color-honey); }

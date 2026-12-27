@@ -14,6 +14,8 @@
  --site-body: #6b5a48;
  --site-muted: #716442;
  --site-eyebrow: #8a6d2f;
+ /* Small touches (rules, underlines, focus rings): the eyebrow color unless the brand sets its own. */
+ --site-highlight: var(--site-eyebrow);
  --site-bg: #ffffff;
  --site-surface: #fbf8f0;
  --site-border: #efe9da;

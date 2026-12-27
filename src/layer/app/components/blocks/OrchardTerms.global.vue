@@ -48,7 +48,7 @@
 
  .or-terms__rows { margin: 8px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--color-line); }
  .or-terms__row { display: grid; grid-template-columns: 120px 1fr; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--color-line); }
- .or-terms__tag { padding-top: 5px; font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-leaf); }
+ .or-terms__tag { padding-top: 5px; font-family: var(--font-label); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-eyebrow); }
  .or-terms__text { margin: 4px 0 0; font-size: var(--text-sm); color: var(--color-muted); }
 
  @media (max-width: 1000px) {

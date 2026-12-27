@@ -54,14 +54,14 @@
   gap: 16px;
   padding: 28px;
   border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 0.5);
+  background: color-mix(in srgb, var(--color-ground) 50%, transparent);
   border: 1px solid var(--color-line);
  }
 
- .or-panel[data-tone='dark'] .or-panel__card { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.14); }
- .or-panel__label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-leaf); }
+ .or-panel[data-tone='dark'] .or-panel__card { background: var(--color-veil); border-color: var(--color-veil-line); }
+ .or-panel__label { margin: 0; font-family: var(--font-label); font-size: calc(12 * var(--or-u)); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-eyebrow); }
  .or-panel[data-tone='dark'] .or-panel__label { color: var(--color-honey); }
- .or-panel__title { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.3; white-space: pre-line; }
+ .or-panel__title { margin: 0; font-family: var(--font-display); font-weight: var(--or-heading-weight); font-size: var(--text-h4); line-height: 1.3; white-space: pre-line; }
  .or-panel__text { margin: 0; font-size: var(--text-sm); opacity: 0.88; }
 
  @media (max-width: 860px) {

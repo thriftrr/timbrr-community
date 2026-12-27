@@ -30,7 +30,7 @@
 </template>
 
 <style>
- .or-hero { padding-block: clamp(32px, 6vw, 64px) clamp(56px, 8vw, 88px); }
+ .or-hero { padding-block: calc(clamp(32px, 6vw, 64px) * var(--or-space)) calc(clamp(56px, 8vw, 88px) * var(--or-space)); }
 
  .or-hero__in {
   display: grid;
@@ -65,8 +65,8 @@
  .or-hero__card-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 600;
+  font-size: calc(21 * var(--or-hu));
+  font-weight: var(--or-heading-strong);
   line-height: 1.2;
   color: var(--color-ink);
  }
@@ -81,6 +81,6 @@
 
  @media (max-width: 640px) {
   .or-hero__words { gap: 20px; }
-  .or-hero__photo { border-radius: 22px; }
+  .or-hero__photo { border-radius: calc(var(--radius-md) * 1.57); }
  }
 </style>

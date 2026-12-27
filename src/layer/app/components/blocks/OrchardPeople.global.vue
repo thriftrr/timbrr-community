@@ -53,7 +53,7 @@
  .or-person { position: relative; display: flex; flex-direction: column; gap: 4px; }
  .or-person__photo { aspect-ratio: 4 / 5; margin-bottom: 12px; overflow: hidden; border-radius: var(--radius-md); background: var(--color-sage); }
  .or-person__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
- .or-person__name { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--color-ink); }
+ .or-person__name { margin: 0; font-family: var(--font-display); font-size: calc(22 * var(--or-hu)); font-weight: var(--or-heading-strong); color: var(--color-ink); }
  .or-person__name a { color: inherit; text-decoration: none; }
  .or-person__name a::after { content: ''; position: absolute; inset: 0; }
  .or-person:hover .or-person__name a { text-decoration: underline; text-decoration-color: var(--color-honey); text-underline-offset: 4px; }

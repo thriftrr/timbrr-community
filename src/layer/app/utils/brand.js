@@ -21,6 +21,7 @@ export const BRAND_COLORS = [
  { key: 'body', variable: '--site-body', label: 'Body copy', note: 'Paragraphs.', fallback: '#6b5a48' },
  { key: 'muted', variable: '--site-muted', label: 'Quiet text', note: 'Captions and small print.', fallback: '#9a8b66' },
  { key: 'eyebrow', variable: '--site-eyebrow', label: 'Eyebrow', note: 'The small line over a heading.', fallback: '#8a6d2f' },
+ { key: 'highlight', variable: '--site-highlight', label: 'Highlight', note: 'Small touches: rules, underlines, focus rings, badges. The eyebrow color unless set.', fallback: '#8a6d2f' },
  { key: 'bg', variable: '--site-bg', label: 'Page', note: 'The page background.', fallback: '#ffffff' },
  { key: 'surface', variable: '--site-surface', label: 'Soft band', note: 'Soft sections and cards.', fallback: '#fbf8f0' },
  { key: 'border', variable: '--site-border', label: 'Lines', note: 'Borders and dividers.', fallback: '#efe9da' },
@@ -36,7 +37,7 @@ export const BRAND_FONTS = [
  { name: 'Fraunces', axis: 'wght@100..900', kind: 'serif' },
  { name: 'Playfair Display', axis: 'wght@400..900', kind: 'serif' },
  { name: 'Lora', axis: 'wght@400..700', kind: 'serif' },
- { name: 'Roboto Slab', axis: 'wght@100..900', kind: 'serif' },
+ { name: 'Roboto Slab', italic: false, axis: 'wght@100..900', kind: 'serif' },
  { name: 'DM Serif Display', axis: 'wght@400', kind: 'serif' },
  { name: 'Public Sans', axis: 'wght@100..900', kind: 'sans' },
  { name: 'Inter', axis: 'wght@100..900', kind: 'sans' },
@@ -45,11 +46,11 @@ export const BRAND_FONTS = [
  { name: 'Source Sans 3', axis: 'wght@200..900', kind: 'sans' },
  { name: 'Nunito Sans', axis: 'wght@200..1000', kind: 'sans' },
  { name: 'Karla', axis: 'wght@200..800', kind: 'sans' },
- { name: 'Manrope', axis: 'wght@200..800', kind: 'sans' },
- { name: 'Outfit', axis: 'wght@100..900', kind: 'sans' },
+ { name: 'Manrope', italic: false, axis: 'wght@200..800', kind: 'sans' },
+ { name: 'Outfit', italic: false, axis: 'wght@100..900', kind: 'sans' },
  { name: 'Montserrat', axis: 'wght@100..900', kind: 'sans' },
  { name: 'Archivo', axis: 'wght@100..900', kind: 'sans' },
- { name: 'Space Grotesk', axis: 'wght@300..700', kind: 'sans' },
+ { name: 'Space Grotesk', italic: false, axis: 'wght@300..700', kind: 'sans' },
  { name: 'Lato', axis: 'wght@400;700;900', kind: 'sans' },
  { name: 'Poppins', axis: 'wght@400;500;600;700;800', kind: 'sans' },
  { name: 'IBM Plex Mono', axis: 'wght@400;500;600', kind: 'mono' },
@@ -249,6 +250,22 @@ export function brandCss(input) {
   .join(';');
 }
 
+// The italic of one of the brand's fonts (the heading font unless asked), for
+// a block that sets a phrase in italic: brandFontsHref loads fonts upright
+// only. '' for a font with no italic, an uploaded font, or no font at all.
+// The weights follow the font's own axis, so the request is one Google
+// serves.
+export function brandItalicHref(input, role = 'display') {
+ const brand = normalizeBrand(input);
+ const spec = BRAND_FONT_ROLES.find((entry) => entry.key === role);
+ if (!spec) return '';
+ const name = brand.fonts?.[role] || spec.fallback;
+ const font = brandFontList(brand).find((entry) => entry.name === name);
+ if (!font || font.source !== 'google' || font.italic === false) return '';
+ const weights = String(font.axis || 'wght@400').replace(/^wght@/, '').split(';').map((w) => `1,${w}`).join(';');
+ return `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font.name).replace(/%20/g, '+')}:ital,wght@${weights}&display=swap`;
+}
+
 // The Google Fonts stylesheet for the brand's own fonts, or '' when it uses
 // the defaults (which the site's code already loads) or only uploaded files.
 export function brandFontsHref(input) {
@@ -378,6 +395,7 @@ export function deriveBrandColors(value, page = 'white') {
   body: readable(0.45, 0.035, light),
   muted: readable(0.56, 0.03, light),
   eyebrow: readable(Math.min(l, 0.52), 0.12, light),
+  highlight: readable(Math.min(l, 0.52), 0.12, light),
   bg,
   surface,
   border: tone(0.915, 0.018),
