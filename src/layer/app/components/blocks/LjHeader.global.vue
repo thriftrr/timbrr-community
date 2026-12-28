@@ -405,8 +405,9 @@
   .lj-hd-bar-in { min-height: 70px; gap: 12px; }
   .lj-hd-badge { width: 44px; height: 44px; }
   .lj-hd-name { font-size: calc(20 * var(--lj-u)); }
-  .lj-hd-call { width: auto; padding: 0 16px 0 4px !important; background: var(--lj-trout); border-color: var(--lj-trout); color: var(--lj-on-trout); }
-  .lj-hd-call:hover { background: var(--lj-trout); color: var(--lj-on-trout); }
+  .lj-hd .lj-hd-call { width: auto; padding: 0 16px 0 4px !important; background: var(--lj-trout); border-color: var(--lj-trout); color: var(--lj-on-trout); }
+  .lj-hd .lj-hd-call:hover { background: color-mix(in srgb, var(--lj-trout) 86%, black); border-color: color-mix(in srgb, var(--lj-trout) 86%, black); color: var(--lj-on-trout); }
+  .lj-hd .lj-hd-r { margin-left: auto; }
   .lj-hd-call-ic { color: var(--lj-on-trout); width: 36px; height: 36px; }
   .lj-hd-call-s { display: inline; font-weight: 600; }
   .lj-hd-ann-link { display: none; }
