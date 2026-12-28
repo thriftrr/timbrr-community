@@ -441,6 +441,46 @@ line of script in the head marks the page `html.bpt-js` before first paint
 holds the CSS and a four-second failsafe, and nothing is hidden without
 script or on the studio's canvas.
 
+**Lake Julian Trout Farm** (`owner: 'Lake Julian Trout Farm'`; the kit is
+`app/components/lj/KitBlock.vue`: the `.lj` scope, its `--lj-*` variables
+read from the brand (trout stripe, spring water, reel brass), paper grain,
+the water line and the branded scrollbar; shapes in `schema/lj.js`; "open
+now" in Central time from a block's season in `app/utils/lj-season.js`,
+with `?now=2027-06-12T10:30` to preview another moment)
+
+- `lj_header` Lake Julian header: an announcement bar on spring water that
+  starts with a live "Open now · until 4 PM" / "Off-season · reopening
+  April 3 · 96 days to go", then the family's message and a link; under it
+  the round badge and name, the pages, a Call button with the number and
+  Plan your visit. The announcement scrolls away and the bar sticks; on
+  phones a Call pill and a full-screen menu.
+- `lj_hero` Lake Julian hero: a big photo with the headline, buttons and
+  good-to-know chips held to the page's measure, a handwritten caption, or
+  the words beside a tilted framed photo.
+- `lj_facts` Lake Julian facts: three to five icon facts on one card that
+  can tuck up over the block above.
+- `lj_steps` Lake Julian steps: numbered red-and-white bobbers on a dotted
+  fishing line, with a handwritten note.
+- `lj_ponds` Lake Julian ponds: a card per pond with a paper catch tag on
+  its photo and dotted spec rows.
+- `lj_story` Lake Julian story: words and a pull quote beside a tilted old
+  print with a handwritten caption and a second print tucked on its corner.
+- `lj_timeline` Lake Julian timeline: the story decade by decade on a
+  stream line, prints swapping sides.
+- `lj_then_now` Lake Julian then & now: drag between an old (sepia) and a
+  new photo of the same place; a real range input.
+- `lj_faq` Lake Julian questions: real `<details>` beside a Still-curious
+  card, with topic chips and `#faq-<n>` links that open their answer.
+- `lj_panels` Lake Julian invitation panels: one or two big panels (spring
+  water, trout or paper), icon chips and buttons; one panel takes a photo.
+- `lj_gallery` Lake Julian photo reel: prints that run off the page's edge
+  with handwritten captions, arrow buttons and a branded scrollbar.
+- `lj_visit` Lake Julian visit: the live status, the week's hours from the
+  season with today marked, the address, phone, how to find the gate and
+  a map (or a photo).
+- `lj_page_hero` Lake Julian page opener: an inner page's heading on spring
+  water with a tilted photo and a water line into the page.
+
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)
 
