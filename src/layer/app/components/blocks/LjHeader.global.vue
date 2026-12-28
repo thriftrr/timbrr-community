@@ -269,12 +269,12 @@
  .lj-hd--lifted .lj-hd-bar { box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--lj-spring) 55%, transparent); }
 
  .lj-hd-bar-in {
-  width: min(var(--site-max) + 80px, 100% - 2 * var(--lj-gutter));
+  width: var(--lj-wrap);
   min-height: 84px;
   margin-inline: auto;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
  }
 
  .lj-hd-brand {

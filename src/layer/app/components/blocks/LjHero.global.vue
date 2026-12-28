@@ -8,11 +8,14 @@
  const shows = useFieldShown();
  const canvas = useCanvas();
  const split = computed(() => props.data.layout === 'split');
+ // On phones the photo is shown whole, at its own shape (from the library's
+ // width and height; 4:3 for a pasted address), with the words under it.
+ const ratio = computed(() => (props.data.photo?.width && props.data.photo?.height ? `${props.data.photo.width} / ${props.data.photo.height}` : '4 / 3'));
  const chips = computed(() => (props.data.chips ?? []).map((item, index) => ({ item, index })).filter(({ item }) => canvas || hasWords(item.label)));
 </script>
 
 <template>
- <LjKitBlock class="lj-hero" :class="[`lj-hero--${data.layout}`, `lj-hero--${data.height}`]" :tone="split ? 'paper' : 'spring'">
+ <LjKitBlock class="lj-hero" :class="[`lj-hero--${data.layout}`, `lj-hero--${data.height}`]" :tone="split ? 'paper' : 'spring'" :style="{ '--lj-hero-ratio': ratio }">
   <div v-if="!split" class="lj-hero__media">
    <TbImage :image="data.photo" field="photo" eager sizes="100vw" />
    <div class="lj-hero__shade" aria-hidden="true"></div>
@@ -156,7 +159,15 @@
   .lj-hero__cap { font-size: calc(20 * var(--lj-u)); }
  }
 
+ /* Phones: the whole photo, uncropped, at its own shape, fading into the
+    spring water the words sit on below it. */
  @media (max-width: 640px) {
   .lj-hero__cap-row { display: none; }
+  .lj-hero--photo { display: block; min-height: 0 !important; }
+  .lj-hero--photo .lj-hero__media { position: relative !important; inset: auto; aspect-ratio: var(--lj-hero-ratio, 4 / 3); }
+  .lj-hero--photo .lj-hero__media img { object-fit: contain; animation: none; }
+  .lj-hero--photo .lj-hero__shade { background: linear-gradient(0deg, var(--lj-spring) 0%, color-mix(in srgb, var(--lj-spring) 0%, transparent) 12%); }
+  .lj-hero--photo .lj-hero__in { padding-top: 12px; }
+  .lj-hero--photo .lj-hero__h1 { text-shadow: none; }
  }
 </style>
