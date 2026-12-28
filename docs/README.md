@@ -480,6 +480,10 @@ with `?now=2027-06-12T10:30` to preview another moment)
   a map (or a photo).
 - `lj_page_hero` Lake Julian page opener: an inner page's heading on spring
   water with a tilted photo and a water line into the page.
+- `lj_footer` Lake Julian footer: spring water rising out of the page in a
+  wave, a big sign-off with buttons, the badge and a line about the farm,
+  the pages, today's status with hours and address, the phone and socials,
+  small print and Back to top.
 
 **Retired** (`retired: true`; never in the tray, and they still draw and save
 until pages are converted)

@@ -70,7 +70,6 @@
     <div class="lj-visit__side">
      <iframe v-if="data.side === 'map' && map" :src="map" class="lj-visit__map" title="Map of the farm" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
      <TbImage v-else :image="data.photo" field="photo" sizes="(min-width: 1000px) 600px, 100vw" />
-     <span class="lj-tag lj-visit__pin" data-tone="trout"><LjIcon name="fish" :size="14" /> You’ll find us here</span>
     </div>
    </div>
   </div>
@@ -150,7 +149,6 @@
 
  .lj-visit__side img,
  .lj-visit__map { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; filter: saturate(0.85); }
- .lj-visit__pin { position: absolute; left: 16px; top: 16px; pointer-events: none; }
 
  @media (max-width: 900px) {
   .lj-visit__grid { grid-template-columns: 1fr; }

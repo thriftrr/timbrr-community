@@ -24,8 +24,21 @@
 
 <style>
  .lj-facts { padding-block: calc(clamp(32px, 5vw, 56px) * var(--lj-space)); z-index: 3; }
- .lj-facts--tuck { padding-top: 0; }
- .lj-facts--tuck .lj-facts__card { margin-top: calc(-1 * clamp(40px, 6vw, 72px)); }
+ /* Tucked: the whole block rises over the foot of the one above, and its
+    top band is clear, so the card sits on the photo itself and the page
+    ground starts halfway down the card. (A negative margin on the card
+    alone collapses through the section and drags its ground up with it.) */
+ .lj-facts--tuck {
+  --lj-tuck: clamp(36px, 5vw, 64px);
+  margin-top: calc(-1 * var(--lj-tuck));
+  padding-top: 0;
+ }
+
+ .lj.lj-facts--tuck[data-tone] { background: linear-gradient(to bottom, transparent 0 var(--lj-tuck), var(--lj-ground) var(--lj-tuck)); }
+ .lj.lj-facts--tuck[data-tone]::before { top: var(--lj-tuck); }
+ .lj-facts[data-tone='paper'] { --lj-ground: var(--lj-paper); }
+ .lj-facts[data-tone='soft'] { --lj-ground: var(--lj-soft); }
+ .lj-facts[data-tone='spring'] { --lj-ground: var(--lj-spring); }
 
  .lj-facts__card {
   margin: 0;
