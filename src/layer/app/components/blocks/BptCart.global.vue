@@ -149,34 +149,6 @@
  // ── Sending (as MilkBag and TbForm) ──
  const TIMEOUT = 20000;
  const SORRY = 'Couldn’t send your order. Try again in a minute, or call Randy.';
- function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return new Promise((resolve, reject) => {
-   const script = document.createElement('script');
-   script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-   script.async = true;
-   const fail = () => {
-    clearTimeout(timer);
-    script.remove();
-    reject(new Error('Couldn’t load the check. Try again.'));
-   };
-   const timer = setTimeout(fail, 12000);
-   script.onload = () => {
-    clearTimeout(timer);
-    window.turnstile ? resolve(window.turnstile) : fail();
-   };
-   script.onerror = fail;
-   document.head.append(script);
-  });
- }
- async function humanToken(siteKey) {
-  const turnstile = await loadTurnstile();
-  return new Promise((resolve, reject) => {
-   check.value.textContent = '';
-   turnstile.render(check.value, { sitekey: siteKey, callback: resolve, 'error-callback': () => reject(new Error('The check failed. Try again.')), 'timeout-callback': () => reject(new Error('The check ran out of time. Try again.')) });
-  });
- }
-
  // The form's key for an answer → the box here that holds it.
  const OWN = { your_name: 'name', phone: 'phone', email: 'email', delivery_city: 'city', where_is_it_going: 'place', notes: 'notes' };
  const answers = () =>
@@ -212,7 +184,7 @@
   } finally {
    clearTimeout(timer);
   }
-  if (res.status === 428 && answer?.siteKey && !token) return post(await humanToken(answer.siteKey));
+  if (res.status === 428 && answer?.siteKey && !token) return post(await turnstileToken(answer.siteKey, check.value));
   if (res.status === 422 && answer?.errors) {
    const unplaced = [];
    const keyOf = Object.fromEntries(Object.entries(fields.value).map(([key, field]) => [field.id, key]));

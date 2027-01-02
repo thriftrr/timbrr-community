@@ -130,35 +130,6 @@
  }
 
  // ── Sending (as TbForm) ──
- class CheckError extends Error {}
- function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return new Promise((resolve, reject) => {
-   const script = document.createElement('script');
-   script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-   script.async = true;
-   const fail = () => {
-    clearTimeout(timer);
-    script.remove();
-    reject(new CheckError("Couldn't load the check. Try again."));
-   };
-   const timer = setTimeout(fail, 12000);
-   script.onload = () => {
-    clearTimeout(timer);
-    window.turnstile ? resolve(window.turnstile) : fail();
-   };
-   script.onerror = fail;
-   document.head.append(script);
-  });
- }
- async function humanToken(siteKey) {
-  const turnstile = await loadTurnstile();
-  return new Promise((resolve, reject) => {
-   check.value.textContent = '';
-   turnstile.render(check.value, { sitekey: siteKey, callback: resolve, 'error-callback': () => reject(new CheckError('The check failed. Try again.')), 'timeout-callback': () => reject(new CheckError('The check ran out of time. Try again.')) });
-  });
- }
-
  const KEYS = { order_number: null, your_name: 'name', email: 'email', phone: 'phone', delivery: null, address: 'line1', ship_to: 'ship_to', address_line_1: 'line1', address_line_2: 'line2', city: 'city', state: 'state', zip: 'zip', venmo: 'venmo', notes: 'notes', bag: null, total: null };
  // The way picked, as the form's own option where it has one.
  function deliveryAnswer(field) {
@@ -207,7 +178,7 @@
    body: JSON.stringify({ answers: answers(), page: window.location.pathname, ticket: form.value.ticket, elapsed: Date.now() - opened, trap: trap.value, token }),
   });
   const answer = await res.json().catch(() => null);
-  if (res.status === 428 && answer?.siteKey && !token) return post(await humanToken(answer.siteKey));
+  if (res.status === 428 && answer?.siteKey && !token) return post(await turnstileToken(answer.siteKey, check.value));
   if (res.status === 422 && answer?.errors) {
    const unplaced = [];
    const keyOf = Object.fromEntries(Object.entries(fields.value).map(([key, field]) => [field.id, key]));

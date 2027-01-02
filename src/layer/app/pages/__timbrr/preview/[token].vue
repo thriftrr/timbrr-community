@@ -148,7 +148,9 @@
    form.body = '';
    open.value = { blockId: form.blockId, mode: 'thread' };
   } catch (error) {
-   problem.value = error?.data?.message ?? "Couldn't send that. Try again in a minute.";
+   // A check that couldn't load or run says so (utils/turnstile.js); post()
+   // rejects { data: { message } } for the studio's own refusals.
+   problem.value = (error instanceof TurnstileError ? error.message : error?.data?.message) ?? "Couldn't send that. Try again in a minute.";
   } finally {
    sending.value = false;
   }
@@ -164,27 +166,9 @@
    body: JSON.stringify({ blockId: form.blockId, name: form.name, body: form.body, ...(human ? { token: human } : {}) }),
   });
   const answer = await res.json().catch(() => null);
-  if (res.status === 428 && answer?.siteKey && !human) return post(await humanToken(answer.siteKey));
+  if (res.status === 428 && answer?.siteKey && !human) return post(await turnstileToken(answer.siteKey, check.value));
   if (!res.ok || !answer?.comment) throw { data: { message: answer?.message ?? { 413: 'That comment is too long.', 429: "That's a lot of comments at once. Try again in a while." }[res.status] } };
   return answer;
- }
- function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return new Promise((resolve, reject) => {
-   const script = document.createElement('script');
-   script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-   script.async = true;
-   script.onload = () => resolve(window.turnstile);
-   script.onerror = () => reject(new Error("Couldn't load the check."));
-   document.head.append(script);
-  });
- }
- async function humanToken(siteKey) {
-  const turnstile = await loadTurnstile();
-  return new Promise((resolve, reject) => {
-   check.value.textContent = '';
-   turnstile.render(check.value, { sitekey: siteKey, callback: resolve, 'error-callback': () => reject({ data: { message: "The check didn't pass. Try again." } }) });
-  });
  }
 
  const when = (at) => new Date(at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
