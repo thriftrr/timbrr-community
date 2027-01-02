@@ -7,6 +7,8 @@
 // into `checkEl`. A 422 comes back as errors by key, so the block shows them
 // on its own fields. Anything else that isn't OK throws with what to say.
 
+import { turnstileToken } from './turnstile.js';
+
 // The form's fields by the name the block keeps each answer under
 // ('email' → { id, type, … }). The studio's public copy of a form (what a
 // site gets, publicFormDoc) leaves field `key`s out, so a field is matched,
@@ -121,59 +123,61 @@ export function milkAnswers(form, values) {
  return answers;
 }
 
-const TURNSTILE = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-
-function loadTurnstile() {
- if (window.turnstile) return Promise.resolve(window.turnstile);
- return new Promise((resolve, reject) => {
-  const script = document.createElement('script');
-  script.src = TURNSTILE;
-  script.async = true;
-  const fail = () => {
-   clearTimeout(timer);
-   script.remove();
-   reject(new Error("Couldn't load the human check. Try again."));
-  };
-  const timer = setTimeout(fail, 12000);
-  script.onload = () => {
-   clearTimeout(timer);
-   window.turnstile ? resolve(window.turnstile) : fail();
-  };
-  script.onerror = fail;
-  document.head.append(script);
- });
-}
-
-async function humanToken(siteKey, el) {
- const turnstile = await loadTurnstile();
- return new Promise((resolve, reject) => {
-  el.textContent = '';
-  turnstile.render(el, { sitekey: siteKey, callback: resolve, 'error-callback': () => reject(new Error('The human check failed. Try again.')), 'timeout-callback': () => reject(new Error('The human check ran out of time. Try again.')) });
- });
-}
-
 // Sends answers already keyed by the form's field ids ({ fieldId: value }).
 // Resolves { ok: true } or { errors: { fieldId: message } }; throws an Error
-// whose message is what to show by the Send button. Shared with blocks that
-// match their own fields (bpt_builder).
-export async function formSendAnswers({ form, answers, opened, trap = '', checkEl }) {
+// whose message is what to show by the Send button, or '' where the block's
+// own words fit better (a dropped connection, a server error). A send still
+// going after `timeout` is stopped, so Send isn't left busy, and says
+// `tooLong` (a block can name who to call). Shared with blocks that match
+// their own fields (bpt_builder, bpt_cart, milk_bag). TbForm sends files, so
+// it keeps its own send with no time limit.
+export async function formSendAnswers({ form, answers, opened, trap = '', checkEl, timeout = 20000, tooLong }) {
  const send = async (token = '') => {
-  const res = await fetch(`/__timbrr/forms/${encodeURIComponent(form.id)}`, {
-   method: 'POST',
-   headers: { 'content-type': 'application/json' },
-   body: JSON.stringify({ answers, page: window.location.pathname, ticket: form.ticket, elapsed: Date.now() - (opened || Date.now()), trap, token }),
-  });
-  const answer = await res.json().catch(() => null);
-  if (res.status === 428 && answer?.siteKey && !token && checkEl) return send(await humanToken(answer.siteKey, checkEl));
+  const control = new AbortController();
+  const timer = timeout ? setTimeout(() => control.abort(), timeout) : 0;
+  let res;
+  let answer;
+  try {
+   res = await fetch(`/__timbrr/forms/${encodeURIComponent(form.id)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ answers, page: window.location.pathname, ticket: form.ticket, elapsed: Date.now() - (opened || Date.now()), trap, token }),
+    signal: control.signal,
+   });
+   answer = await res.json().catch(() => null);
+  } catch {
+   // Not the browser's own words ("Failed to fetch", "Load failed").
+   throw new Error(control.signal.aborted ? (tooLong ?? 'That took too long. Check your connection and try again.') : '');
+  } finally {
+   clearTimeout(timer);
+  }
+  if (res.status === 428 && answer?.siteKey && !token && checkEl) return send(await turnstileToken(answer.siteKey, checkEl));
   if (res.status === 422 && answer?.errors) return { errors: Object.fromEntries(Object.entries(answer.errors).map(([id, message]) => [id, String(message)])) };
-  if (!res.ok || !answer?.ok) throw new Error(answer?.message ?? { 413: 'That is too much to send in one go.', 429: 'Lots of sends right now. Try again in a minute.' }[res.status] ?? "Couldn't send that. Try again in a minute.");
+  if (!res.ok || !answer?.ok) throw new Error(answer?.message ?? { 413: 'That is too much to send in one go.', 429: 'Lots of sends right now. Try again in a minute.' }[res.status] ?? '');
   return { ok: true };
  };
  return send();
 }
 
+// A 422's errors by field id → the ones a block shows on its own boxes
+// ({ box: message }) and the rest, to say by the Send button. `fields` is the
+// block's { key: field } map; placeOf(key) names the box for a key, or
+// nothing.
+export function placeFormErrors(errorsById, fields, placeOf) {
+ const keyOf = Object.fromEntries(Object.entries(fields ?? {}).map(([key, field]) => [field.id, key]));
+ const placed = {};
+ const rest = [];
+ for (const [id, message] of Object.entries(errorsById ?? {})) {
+  const own = placeOf(keyOf[id]);
+  if (own) placed[own] = message;
+  else if (message) rest.push(message);
+ }
+ return { placed, rest };
+}
+
 // Sends. Resolves { ok: true } or { errors: { key: message } }; throws an
-// Error whose message is what to show by the Send button.
+// Error whose message is what to show by the Send button ('' for the block's
+// own words), as formSendAnswers.
 export async function milkPostForm({ form, values, opened, trap = '', checkEl }) {
  const answers = milkAnswers(form, values);
  const byId = Object.fromEntries(Object.entries(milkFormKeys(form)).map(([key, field]) => [field.id, key]));

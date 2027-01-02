@@ -114,16 +114,9 @@
   try {
    const result = await formSendAnswers({ form: form.value, answers: answers(), opened, trap: trap.value, checkEl: check.value });
    if (result.errors) {
-    const fields = bptBuilderFields(form.value, props.data.labels);
-    const keyOf = Object.fromEntries(Object.entries(fields).map(([key, field]) => [field.id, key]));
-    const unplaced = [];
-    for (const [id, message] of Object.entries(result.errors)) {
-     const key = keyOf[id];
-     if (key && key in values) errors[key] = message;
-     else if (key === 'size') errors.size = message;
-     else if (message) unplaced.push(message);
-    }
-    if (unplaced.length) failed.value = unplaced.join(' ');
+    const { placed, rest } = placeFormErrors(result.errors, bptBuilderFields(form.value, props.data.labels), (key) => ((key && key in values) || key === 'size' ? key : null));
+    Object.assign(errors, placed);
+    if (rest.length) failed.value = rest.join(' ');
     return focusFirstError();
    }
    sent.value = true;

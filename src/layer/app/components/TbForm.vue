@@ -275,41 +275,6 @@
   remember();
  }
 
- // The Human check not loading or not running isn't a mistake in the form: Try
- // again, and Send waits (checkFailed).
- class CheckError extends Error {}
- const LOAD_WAIT = 12000;
-
- function loadTurnstile() {
-  if (window.turnstile) return Promise.resolve(window.turnstile);
-  return new Promise((resolve, reject) => {
-   const script = document.createElement('script');
-   script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-   script.async = true;
-   const fail = () => {
-    clearTimeout(timer);
-    script.remove(); // a retry loads it afresh
-    reject(new CheckError("Couldn't load the check."));
-   };
-   const timer = setTimeout(fail, LOAD_WAIT);
-   script.onload = () => {
-    clearTimeout(timer);
-    window.turnstile ? resolve(window.turnstile) : fail();
-   };
-   script.onerror = fail;
-   document.head.append(script);
-  });
- }
-
- // The Human check, which usually needs nothing from anyone.
- async function humanToken(siteKey) {
-  const turnstile = await loadTurnstile();
-  return new Promise((resolve, reject) => {
-   check.value.textContent = '';
-   turnstile.render(check.value, { sitekey: siteKey, callback: resolve, 'error-callback': () => reject(new CheckError('The check failed.')), 'timeout-callback': () => reject(new CheckError('The check ran out of time.')) });
-  });
- }
-
  function body(token) {
   const answers = {};
   for (const field of props.form.fields) {
@@ -332,7 +297,7 @@
   const answer = await res.json().catch(() => null);
   if (res.status === 428 && answer?.siteKey && !token) {
    challengeKey = answer.siteKey;
-   return send(await humanToken(answer.siteKey));
+   return send(await turnstileToken(answer.siteKey, check.value));
   }
   if (res.status === 422 && answer?.errors) {
    Object.assign(errors, answer.errors);
@@ -359,7 +324,9 @@
  }
 
  // One run of the send, from Send or from Try again: a check that can't run is
- // Try again's to fix; anything else is said where the Send button is.
+ // Try again's to fix; anything else is said where the Send button is. The
+ // Human check not loading or not running (TurnstileError, utils/turnstile.js)
+ // isn't a mistake in the form: Try again, and Send waits (checkFailed).
  async function run(work) {
   if (props.locked || sending.value) return;
   sending.value = true;
@@ -368,7 +335,7 @@
   try {
    await work();
   } catch (error) {
-   if (error instanceof CheckError) {
+   if (error instanceof TurnstileError) {
     checkFailed.value = true;
     nextTick(() => root.value?.querySelector('.tb-form__retry')?.focus());
    } else failed.value = error.message || "Couldn't send that. Try again in a minute.";
@@ -384,7 +351,7 @@
  }
 
  // Reload the check, and carry on with the send it was holding up.
- const retryCheck = () => run(async () => send(await humanToken(challengeKey)));
+ const retryCheck = () => run(async () => send(await turnstileToken(challengeKey, check.value)));
 
  // A link can fill fields in (?guests=40), and hidden ones only ever fill in
  // this way.
