@@ -1,7 +1,8 @@
 // Checks MILK's bag store (app/utils/milk-bag.js) with a stand-in browser:
 //   node layer/scripts/check-milk-bag.mjs
 // Money, totals, one-of-a-kind rules, order numbers, saved orders, the Venmo
-// link, the events the drawer listens for, and that the server side is inert.
+// link, the events the drawer listens for, that the server side is inert, and
+// how a form send (milk-form-post.js) places a 422 and says what went wrong.
 import assert from 'node:assert/strict';
 
 const bag = await import('../app/utils/milk-bag.js');
@@ -197,7 +198,7 @@ const cases = {
 let failed = 0;
 // The studio sends a form's fields without their keys (publicFormDoc), so the
 // blocks that post to one (milk_bag, milk_brief, milk_signup) find them by label and type.
-const { milkFormKeys, milkAnswers } = await import('../app/utils/milk-form-post.js');
+const { milkFormKeys, milkAnswers, placeFormErrors, formSendAnswers } = await import('../app/utils/milk-form-post.js');
 const keyed = (form) => Object.fromEntries(Object.entries(milkFormKeys(form)).map(([key, field]) => [key, field.id]));
 const forms = {
  'a form sent without keys still gets every answer (Order request, Hire me, Drops list)': () => {
@@ -218,6 +219,11 @@ const forms = {
   const form = { fields: [{ id: 'a', type: 'email', label: 'Email', key: 'work' }, { id: 'b', type: 'email', label: 'Home email' }, { id: 'c', type: 'page', label: 'Step' }] };
   assert.deepEqual(keyed(form), { work: 'a', email: 'b' });
   assert.deepEqual(milkAnswers(form, { email: 'x@y.co', work: 'w@y.co', nope: 1 }), { b: 'x@y.co', a: 'w@y.co' });
+ },
+ 'a 422 goes on the block\'s own boxes, the rest by Send (milk_bag, bpt_cart, bpt_builder)': () => {
+  const fields = { your_name: { id: 'a' }, address_line_1: { id: 'b' }, bag: { id: 'c' } };
+  const KEYS = { your_name: 'name', address_line_1: 'line1', bag: null };
+  assert.deepEqual(placeFormErrors({ a: 'Add your name.', b: 'Add the street.', c: 'Too long.', z: 'Gone.', y: '' }, fields, (key) => KEYS[key]), { placed: { name: 'Add your name.', line1: 'Add the street.' }, rest: ['Too long.', 'Gone.'] });
  },
 };
 
@@ -268,6 +274,41 @@ if (failed) {
  assert.equal(milkBoxWords(['large', 'large']), '2 large boxes');
  assert.equal(milkBoxWords(['medium'], { medium: 'Priority medium' }), 'Priority medium box');
  console.log('ok  ship sizes, box points and boxes');
+}
+
+// ── Sending (formSendAnswers, shared by milk_bag, bpt_cart, bpt_builder, milk_brief, milk_signup) ──
+// A stand-in fetch: no browser words escape, and a stalled send stops.
+{
+ const realFetch = globalThis.fetch;
+ const realWindow = globalThis.window;
+ globalThis.window = { location: { pathname: '/bag' } };
+ const answerWith = (status, body) => async () => ({ status, ok: status < 300, json: async () => body });
+ const form = { id: 'f1', ticket: 't' };
+ const said = async (options) => {
+  try {
+   return await formSendAnswers({ form, answers: {}, opened: 1, ...options });
+  } catch (error) {
+   return error.message;
+  }
+ };
+ globalThis.fetch = answerWith(200, { ok: true });
+ assert.deepEqual(await said(), { ok: true });
+ globalThis.fetch = answerWith(422, { errors: { a: 7 } });
+ assert.deepEqual(await said(), { errors: { a: '7' } });
+ globalThis.fetch = answerWith(413, null);
+ assert.equal(await said(), 'That is too much to send in one go.');
+ globalThis.fetch = answerWith(500, null);
+ assert.equal(await said(), '', "a server error leaves the block's own words");
+ globalThis.fetch = async () => {
+  throw new TypeError('Failed to fetch');
+ };
+ assert.equal(await said(), '', "a dropped connection never shows the browser's words");
+ globalThis.fetch = (url, init) => new Promise((resolve, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
+ assert.equal(await said({ timeout: 10 }), 'That took too long. Check your connection and try again.');
+ assert.equal(await said({ timeout: 10, tooLong: 'Call Randy.' }), 'Call Randy.');
+ globalThis.fetch = realFetch;
+ globalThis.window = realWindow;
+ console.log('ok  sending: 413 words, no browser words, a stalled send stops');
 }
 
 console.log('\nmilk bag: all good');

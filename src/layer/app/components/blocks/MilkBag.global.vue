@@ -171,27 +171,14 @@
   }
   return out;
  }
- async function post(token = '') {
-  const res = await fetch(`/__timbrr/forms/${encodeURIComponent(form.value.id)}`, {
-   method: 'POST',
-   headers: { 'content-type': 'application/json' },
-   body: JSON.stringify({ answers: answers(), page: window.location.pathname, ticket: form.value.ticket, elapsed: Date.now() - opened, trap: trap.value, token }),
-  });
-  const answer = await res.json().catch(() => null);
-  if (res.status === 428 && answer?.siteKey && !token) return post(await turnstileToken(answer.siteKey, check.value));
-  if (res.status === 422 && answer?.errors) {
-   const unplaced = [];
-   const keyOf = Object.fromEntries(Object.entries(fields.value).map(([key, field]) => [field.id, key]));
-   for (const [id, message] of Object.entries(answer.errors)) {
-    if (KEYS[keyOf[id]]) errors[KEYS[keyOf[id]]] = String(message);
-    else if (message) unplaced.push(String(message));
-   }
-   if (unplaced.length) failed.value = unplaced.join(' ');
-   focusFirstError();
-   return false;
-  }
-  if (!res.ok || !answer?.ok) throw new Error(answer?.message ?? (res.status === 429 ? 'Lots of sends right now. Try again in a minute.' : ''));
-  return true;
+ async function post() {
+  const result = await formSendAnswers({ form: form.value, answers: answers(), opened, trap: trap.value, checkEl: check.value });
+  if (!result.errors) return true;
+  const { placed, rest } = placeFormErrors(result.errors, fields.value, (key) => KEYS[key]);
+  Object.assign(errors, placed);
+  if (rest.length) failed.value = rest.join(' ');
+  focusFirstError();
+  return false;
  }
  function orderPage() {
   const to = safeHref(props.data.order_to);

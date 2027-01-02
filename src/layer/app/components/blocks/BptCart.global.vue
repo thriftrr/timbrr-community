@@ -147,7 +147,6 @@
  const described = (key) => (errors[key] ? `${uid}-${key}-e` : undefined);
 
  // ── Sending (as MilkBag and TbForm) ──
- const TIMEOUT = 20000;
  const SORRY = 'Couldn’t send your order. Try again in a minute, or call Randy.';
  // The form's key for an answer → the box here that holds it.
  const OWN = { your_name: 'name', phone: 'phone', email: 'email', delivery_city: 'city', where_is_it_going: 'place', notes: 'notes' };
@@ -166,38 +165,14 @@
    },
    { place: place.value, placeLabel: placeLabel(place.value) },
   );
- async function post(token = '') {
-  const control = new AbortController();
-  const timer = setTimeout(() => control.abort(), TIMEOUT);
-  let res;
-  let answer;
-  try {
-   res = await fetch(`/__timbrr/forms/${encodeURIComponent(form.value.id)}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ answers: answers(), page: window.location.pathname, ticket: form.value.ticket, elapsed: Date.now() - opened, trap: trap.value, token }),
-    signal: control.signal,
-   });
-   answer = await res.json().catch(() => null);
-  } catch {
-   throw new Error(control.signal.aborted ? 'That took too long. Check your connection and try again, or call Randy.' : '');
-  } finally {
-   clearTimeout(timer);
-  }
-  if (res.status === 428 && answer?.siteKey && !token) return post(await turnstileToken(answer.siteKey, check.value));
-  if (res.status === 422 && answer?.errors) {
-   const unplaced = [];
-   const keyOf = Object.fromEntries(Object.entries(fields.value).map(([key, field]) => [field.id, key]));
-   for (const [id, message] of Object.entries(answer.errors)) {
-    if (OWN[keyOf[id]]) errors[OWN[keyOf[id]]] = String(message);
-    else if (message) unplaced.push(String(message));
-   }
-   if (unplaced.length) failed.value = unplaced.join(' ');
-   focusFirstError();
-   return false;
-  }
-  if (!res.ok || !answer?.ok) throw new Error(answer?.message ?? (res.status === 429 ? 'Lots of sends right now. Try again in a minute.' : ''));
-  return true;
+ async function post() {
+  const result = await formSendAnswers({ form: form.value, answers: answers(), opened, trap: trap.value, checkEl: check.value, tooLong: 'That took too long. Check your connection and try again, or call Randy.' });
+  if (!result.errors) return true;
+  const { placed, rest } = placeFormErrors(result.errors, fields.value, (key) => OWN[key]);
+  Object.assign(errors, placed);
+  if (rest.length) failed.value = rest.join(' ');
+  focusFirstError();
+  return false;
  }
  function orderPage() {
   const to = safeHref(props.data.order_to);
